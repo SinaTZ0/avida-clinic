@@ -1,0 +1,348 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: 'IRANSansXFaNum', system-ui, -apple-system, sans-serif;
+  --text-xs: 0.8125rem;
+  --text-xs--line-height: 1.75;
+  --text-sm: 0.9375rem;
+  --text-sm--line-height: 1.85;
+  --text-base: 1.03125rem;
+  --text-base--line-height: 1.95;
+  --text-lg: 1.15rem;
+  --text-lg--line-height: 1.8;
+  --text-xl: 1.3rem;
+  --text-xl--line-height: 1.6;
+  --text-2xl: 1.55rem;
+  --text-2xl--line-height: 1.48;
+  --text-3xl: 1.95rem;
+  --text-3xl--line-height: 1.4;
+  --text-4xl: 2.35rem;
+  --text-4xl--line-height: 1.34;
+  --text-5xl: 3rem;
+  --text-5xl--line-height: 1.28;
+}
+
+@font-face {
+  font-family: 'IRANSansXFaNum';
+  src: url('/fonts/IRANSansXFaNum-Light.woff2') format('woff2');
+  font-weight: 300;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'IRANSansXFaNum';
+  src: url('/fonts/IRANSansXFaNum-Regular.woff2') format('woff2');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'IRANSansXFaNum';
+  src: url('/fonts/IRANSansXFaNum-Medium.woff2') format('woff2');
+  font-weight: 500;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'IRANSansXFaNum';
+  src: url('/fonts/IRANSansXFaNum-DemiBold.woff2') format('woff2');
+  font-weight: 600;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'IRANSansXFaNum';
+  src: url('/fonts/IRANSansXFaNum-Bold.woff2') format('woff2');
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+
+:root {
+  --brand-forest-night: #0d1712;
+  --brand-emerald-deep: #173227;
+  --brand-avida-green: #4cb75a;
+  --brand-mint-glow: #a9e0b2;
+  --brand-champagne-gold: #d8be8a;
+  --brand-gold-light: #ead8b0;
+  --brand-ivory: #f5f0e6;
+  --brand-marble-warm: #d8ccbf;
+  --brand-crimson: #c81e32;
+}
+
+@layer base {
+  html {
+    font-family: 'IRANSansXFaNum', system-ui, -apple-system, sans-serif;
+    scroll-behavior: smooth;
+    color-scheme: dark;
+    text-rendering: optimizeLegibility;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  body {
+    background-color: var(--brand-forest-night);
+    color: var(--brand-ivory);
+    overflow-x: hidden;
+    line-height: 1.85;
+  }
+
+  /* Prevent browser faux-bold smearing on IRANSansXFaNum (max true weight is 700) */
+  .font-black,
+  .font-extrabold,
+  strong,
+  b,
+  h1,
+  h2,
+  h3 {
+    font-weight: 700;
+  }
+}
+
+/* Original Avida Luxury Translucent Smoky-Warm Glass Panels */
+.luxury-glass {
+  background:
+    linear-gradient(180deg, rgba(234, 216, 176, 0.09) 0%, rgba(255, 255, 255, 0.025) 24%, transparent 60%),
+    linear-gradient(160deg, rgba(255, 255, 255, 0.12), rgba(255, 255, 255, 0.04)),
+    rgba(24, 28, 23, 0.62);
+  border: 1px solid rgba(234, 216, 176, 0.24);
+  -webkit-backdrop-filter: blur(24px) saturate(130%);
+  backdrop-filter: blur(24px) saturate(130%);
+  box-shadow:
+    0 24px 60px rgba(0, 0, 0, 0.48),
+    inset 0 1px 0 rgba(234, 216, 176, 0.28),
+    inset 0 0 24px rgba(255, 255, 255, 0.03);
+}
+
+.luxury-glass-subtle {
+  background:
+    linear-gradient(180deg, rgba(234, 216, 176, 0.06) 0%, transparent 45%),
+    rgba(20, 23, 19, 0.58);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  -webkit-backdrop-filter: blur(18px) saturate(125%);
+  backdrop-filter: blur(18px) saturate(125%);
+  box-shadow:
+    0 16px 40px rgba(0, 0, 0, 0.38),
+    inset 0 1px 0 rgba(234, 216, 176, 0.18);
+}
+
+/* Warm Champagne Gold Pill CTA (matches the 2 luxury screenshots) */
+.btn-champagne {
+  background: linear-gradient(135deg, #d8be8a 0%, #ead8b0 100%);
+  color: #141712;
+  box-shadow:
+    0 10px 28px rgba(216, 190, 138, 0.25),
+    inset 0 1px 0 rgba(255, 255, 255, 0.65);
+  transition: transform 0.22s ease, box-shadow 0.22s ease, filter 0.22s ease;
+}
+
+.btn-champagne:hover {
+  transform: translateY(-2px);
+  filter: brightness(1.05);
+  box-shadow:
+    0 14px 34px rgba(216, 190, 138, 0.36),
+    inset 0 1px 0 rgba(255, 255, 255, 0.8);
+}
+
+/* Black Friday Studio Showcase with Warm Gold & Crimson Accents */
+.bf-studio-bg {
+  background:
+    radial-gradient(55% 50% at 18% 0%, rgba(200, 30, 50, 0.18) 0%, transparent 65%),
+    radial-gradient(60% 50% at 82% 10%, rgba(216, 190, 138, 0.16) 0%, transparent 65%),
+    linear-gradient(165deg, rgba(22, 24, 20, 0.88) 0%, rgba(12, 15, 13, 0.94) 100%);
+  border: 1px solid rgba(234, 216, 176, 0.26);
+  -webkit-backdrop-filter: blur(24px);
+  backdrop-filter: blur(24px);
+  box-shadow:
+    0 28px 75px rgba(0, 0, 0, 0.6),
+    inset 0 1px 0 rgba(234, 216, 176, 0.3);
+}
+
+.bf-shelf-line {
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(216, 190, 138, 0.25) 18%,
+    rgba(234, 216, 176, 0.65) 50%,
+    rgba(216, 190, 138, 0.25) 82%,
+    transparent 100%
+  );
+  box-shadow: 0 4px 18px rgba(0, 0, 0, 0.65);
+}
+
+/* Luxury Marble & Warm Luminosity Backdrop Layers */
+.avida-bg-marble {
+  background-image: url('/images/bg-marble-forest-1024.webp');
+  background-position: 50% 30%;
+  background-repeat: no-repeat;
+  background-size: cover;
+  transform: scale(1.04);
+}
+
+.avida-bg-warm {
+  background-color: #d8ccbf;
+  background-blend-mode: luminosity;
+  filter: brightness(2.85) contrast(1.1) saturate(0.8);
+  opacity: 0.88;
+  background-image: url('/images/bg-marble-forest-1024.webp');
+  background-position: 50% 30%;
+  background-size: cover;
+  transform: scale(1.04);
+  -webkit-mask-image:
+    radial-gradient(32% 54% at 0% 62%, #000 0%, rgba(0, 0, 0, 0.75) 42%, transparent 100%),
+    radial-gradient(28% 50% at 100% 56%, #000 0%, rgba(0, 0, 0, 0.68) 42%, transparent 100%);
+  mask-image:
+    radial-gradient(32% 54% at 0% 62%, #000 0%, rgba(0, 0, 0, 0.75) 42%, transparent 100%),
+    radial-gradient(28% 50% at 100% 56%, #000 0%, rgba(0, 0, 0, 0.68) 42%, transparent 100%);
+}
+
+.avida-bg-glow {
+  background:
+    radial-gradient(28% 36% at 0% 66%, rgba(216, 204, 191, 0.32) 0%, transparent 100%),
+    radial-gradient(24% 34% at 100% 58%, rgba(234, 216, 176, 0.24) 0%, transparent 100%);
+  mix-blend-mode: soft-light;
+}
+
+.avida-bg-depth {
+  background:
+    radial-gradient(60% 45% at 50% 40%, rgba(23, 50, 39, 0.36) 0%, transparent 70%),
+    linear-gradient(180deg, rgba(13, 23, 18, 0.45) 0%, rgba(13, 23, 18, 0.25) 45%, rgba(13, 23, 18, 0.62) 100%);
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Realistic Helium Rising Balloons, Pendulum Sway, Confetti & Marquee */
+@keyframes heliumRise {
+  0% {
+    transform: translate3d(0, 60px, 0) scale(0.94);
+    opacity: 0;
+  }
+  10% {
+    opacity: 1;
+  }
+  50% {
+    transform: translate3d(var(--sway, 24px), -55vh, 0) scale(1);
+  }
+  88% {
+    opacity: 1;
+  }
+  100% {
+    transform: translate3d(calc(var(--sway, 24px) * -0.6), -122vh, 0) scale(1.03);
+    opacity: 0;
+  }
+}
+
+@keyframes balloonPendulum {
+  0%, 100% {
+    transform: rotate(-4deg);
+  }
+  50% {
+    transform: rotate(4.5deg);
+  }
+}
+
+@keyframes confettiDrift {
+  0% {
+    transform: translate3d(0, -30px, 0) rotate(0deg);
+    opacity: 0;
+  }
+  15% {
+    opacity: 0.85;
+  }
+  85% {
+    opacity: 0.85;
+  }
+  100% {
+    transform: translate3d(35px, 105vh, 0) rotate(540deg);
+    opacity: 0;
+  }
+}
+
+@keyframes marqueeGlide {
+  0% {
+    transform: translate3d(0, 0, 0);
+  }
+  100% {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
+.animate-helium-rise {
+  animation: heliumRise var(--dur, 12s) cubic-bezier(0.32, 0.08, 0.24, 0.96) var(--delay, 0s) forwards;
+}
+
+.animate-balloon-pendulum {
+  transform-origin: 50% 85%;
+  animation: balloonPendulum 3.8s ease-in-out infinite;
+}
+
+.animate-confetti-drift {
+  animation: confettiDrift var(--dur, 10s) linear var(--delay, 0s) forwards;
+}
+
+@keyframes fadeUp {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes modalIn {
+  from {
+    opacity: 0;
+    transform: scale(0.95) translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+@keyframes floatGentle {
+  0%, 100% {
+    transform: translateY(0px) rotate(0deg);
+  }
+  50% {
+    transform: translateY(-6px) rotate(1.5deg);
+  }
+}
+
+.animate-balloon-fall {
+  animation: balloonFall var(--dur, 9s) cubic-bezier(0.25, 0.46, 0.45, 0.94) var(--delay, 0s) forwards;
+}
+
+.animate-fade-up {
+  animation: fadeUp 0.55s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.animate-fade-up-delay-1 {
+  animation: fadeUp 0.55s cubic-bezier(0.22, 1, 0.36, 1) 0.1s both;
+}
+
+.animate-modal-in {
+  animation: modalIn 0.32s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.animate-float-gentle {
+  animation: floatGentle 4.8s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-balloon-fall,
+  .animate-fade-up,
+  .animate-fade-up-delay-1,
+  .animate-modal-in,
+  .animate-float-gentle {
+    animation: none !important;
+  }
+}

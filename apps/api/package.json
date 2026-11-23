@@ -1,0 +1,16 @@
+{
+  "name": "@avida/api",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "node src/index.mjs",
+    "build": "node -e \"console.log('@avida/api ready')\"",
+    "typecheck": "node -e \"console.log('@avida/api ok')\"",
+    "start": "node src/index.mjs"
+  },
+  "dependencies": {
+    "@avida/shared": "*",
+    "express": "^4.21.2"
+  }
+}
