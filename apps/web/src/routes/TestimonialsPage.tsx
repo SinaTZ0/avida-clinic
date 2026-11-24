@@ -27,7 +27,7 @@ export const TestimonialsPage: React.FC = () => {
           <div className="max-w-2xl">
             <span className="inline-flex items-center gap-1.5 rounded-full border border-[#EAD8B0]/35 bg-black/40 px-3.5 py-1 text-xs font-semibold text-[#EAD8B0]">
               <Sparkles className="h-3.5 w-3.5 text-[#4CB75A]" />
-              تجربه مراجعان {CLINIC_INFO.fullName} ({CLINIC_INFO.city})
+              تجربه مراجعان {CLINIC_INFO.fullName}
             </span>
             <h1 className="mt-3 text-3xl font-bold text-[#F5F0E6] sm:text-4xl">
               نظرات، تصاویر و ویدیوهای مراجعین

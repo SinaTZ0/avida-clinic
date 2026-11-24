@@ -9,7 +9,7 @@ export const AboutPage: React.FC = () => {
       <section className="luxury-glass grid items-center gap-8 rounded-[2rem] p-6 sm:p-10 lg:grid-cols-12">
         <div className="lg:col-span-6">
           <span className="text-xs font-semibold text-[#EAD8B0]">
-            درباره {CLINIC_INFO.fullName} ({CLINIC_INFO.city})
+            درباره {CLINIC_INFO.fullName}
           </span>
           <h1 className="mt-2 text-3xl font-bold text-[#F5F0E6] sm:text-4xl">
             {CLINIC_INFO.tagline}

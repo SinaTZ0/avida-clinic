@@ -20,6 +20,7 @@ import { CountdownCard } from '../components/CountdownCard';
 import { BeforeAfterSlider } from '../components/BeforeAfterSlider';
 import { DiscountVisualizerCard, formatFa } from '../components/AnimatedCounter';
 import { TestimonialsMarquee } from '../components/TestimonialsMarquee';
+import { TypingTagline } from '../components/TypingTagline';
 
 export const HomePage: React.FC = () => {
   const { state, remainingCapacity, isCapacityFull, maxDiscount } =
@@ -78,11 +79,11 @@ export const HomePage: React.FC = () => {
               </div>
 
               <h1 className="mt-5 text-3xl font-bold leading-[1.3] text-[#F5F0E6] sm:text-5xl">
-                کلینیک دندانپزشکی <span className="text-[#4CB75A]">آویـدا</span> ({CLINIC_INFO.city})
+                کلینیک دندانپزشکی <span className="text-[#4CB75A]">آویـدا</span>
               </h1>
 
-              <p className="mt-2 text-base font-semibold text-[#EAD8B0]">
-                {CLINIC_INFO.tagline}
+              <p className="mt-2.5 text-base font-bold sm:text-lg">
+                <TypingTagline />
               </p>
 
               {/* Bold Discount Callout in Hero */}
@@ -264,7 +265,7 @@ export const HomePage: React.FC = () => {
               </div>
 
               <h2 className="mt-3 text-2xl font-bold text-[#F5F0E6] sm:text-3xl">
-                شرایط ویژه جشنواره آویدا در گرگان
+                شرایط ویژه جشنواره آویدا
               </h2>
               <p className="mt-2 text-sm leading-relaxed text-[#D8CCBF]">
                 این جشنواره با{' '}

@@ -2,6 +2,7 @@ import React from 'react';
 import { Link } from '@tanstack/react-router';
 import { ArrowLeft, PhoneCall, MapPin, Gift, Instagram } from 'lucide-react';
 import { AvidaLogo } from './AvidaLogo';
+import { TypingTagline } from './TypingTagline';
 import { CAMPAIGN_CONFIG, CLINIC_INFO } from '../data/clinic';
 import { useCampaignStore } from '../data/campaignStore';
 
@@ -31,7 +32,7 @@ export const Footer: React.FC = () => {
                 جشنواره بلک فرایدی و روز مادر · {CAMPAIGN_CONFIG.dateLabelFa}
               </span>
               <h2 className="mt-3 text-2xl font-bold text-[#F5F0E6] sm:text-3xl">
-                {CLINIC_INFO.tagline}
+                <TypingTagline />
               </h2>
               <p className="mt-2 text-sm leading-relaxed text-[#D8CCBF]">
                 بهره‌مندی از تخفیف‌های جشنواره بلک فرایدی برای خدمات ایمپلنت (۲۰٪ نقدی / ۱۰٪
@@ -60,10 +61,10 @@ export const Footer: React.FC = () => {
               </p>
             </div>
 
-            {/* Verified Gorgan Contact Card */}
-            <div className="shrink-0 rounded-2xl border border-[#EAD8B0]/30 bg-black/45 p-5 text-[#F5F0E6] shadow-2xl backdrop-blur-md sm:min-w-[295px]">
+            {/* Verified Contact Card */}
+            <div className="shrink-0 rounded-2xl border border-[#EAD8B0]/30 bg-black/45 p-5 text-[#F5F0E6] shadow-2xl backdrop-blur-md sm:min-w-[310px]">
               <div className="text-xs font-semibold text-[#EAD8B0]">
-                راه‌های ارتباطی کلینیک آویدا ({CLINIC_INFO.city})
+                راه‌های ارتباطی کلینیک آویدا
               </div>
 
               <div className="mt-3 space-y-2">
@@ -88,27 +89,78 @@ export const Footer: React.FC = () => {
                     <PhoneCall className="h-4 w-4 text-[#EAD8B0]" />
                     <span>{CLINIC_INFO.mobileDisplay}</span>
                   </span>
-                  <span className="text-xs font-normal text-[#D8CCBF]/80">موبایل مشاوره</span>
+                  <span className="text-xs font-normal text-[#D8CCBF]/80">تماس کارشناس</span>
                 </a>
               </div>
 
-              <div className="mt-3 space-y-1.5 border-t border-white/10 pt-3 text-xs text-[#D8CCBF]/85">
+              <div className="mt-3 space-y-2 border-t border-white/10 pt-3 text-xs text-[#D8CCBF]/85">
                 <div className="flex items-start gap-1.5 leading-relaxed">
                   <MapPin className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#EAD8B0]" />
                   <span>{CLINIC_INFO.address}</span>
                 </div>
-                <div className="flex items-center justify-between gap-2 pt-1">
+                <div className="flex items-center justify-between gap-2 pt-0.5">
                   <span className="text-[#EAD8B0]">{CLINIC_INFO.hoursLabel}</span>
-                  <a
-                    href={CLINIC_INFO.instagramUrl}
-                    target="_blank"
-                    rel="noreferrer"
-                    dir="ltr"
-                    className="inline-flex items-center gap-1 text-[#EAD8B0] hover:underline"
-                  >
-                    <Instagram className="h-3.5 w-3.5" />
-                    <span>@{CLINIC_INFO.instagramHandle}</span>
-                  </a>
+                </div>
+
+                {/* Social Messengers & Instagram (09114845030) */}
+                <div className="border-t border-white/10 pt-2.5">
+                  <div className="mb-1.5 flex items-center justify-between text-[11px] text-[#D8CCBF]/75">
+                    <span>پیام‌رسان‌ها و فضای مجازی:</span>
+                    <span dir="ltr" className="font-semibold text-[#EAD8B0]">
+                      {CLINIC_INFO.socialPhoneDisplay}
+                    </span>
+                  </div>
+                  <div className="grid grid-cols-4 gap-1.5">
+                    <a
+                      href={CLINIC_INFO.whatsappUrl}
+                      target="_blank"
+                      rel="noreferrer"
+                      aria-label="ارتباط در واتساپ"
+                      className="flex items-center justify-center gap-1 rounded-xl border border-[#25D366]/35 bg-[#25D366]/15 px-2 py-1.5 text-[11px] font-bold text-[#86EFAC] transition hover:bg-[#25D366]/25"
+                    >
+                      <svg className="h-3.5 w-3.5 shrink-0 fill-current" viewBox="0 0 24 24">
+                        <path d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91c0 1.75.46 3.45 1.32 4.95L2.05 22l5.25-1.38c1.45.79 3.08 1.21 4.74 1.21 5.46 0 9.91-4.45 9.91-9.91 0-2.65-1.03-5.14-2.9-7.01A9.816 9.816 0 0012.04 2zm5.82 14.12c-.24.68-1.4 1.3-1.95 1.38-.51.08-1.16.11-1.87-.12-.43-.14-.98-.32-1.69-.63-2.97-1.28-4.91-4.27-5.06-4.47-.15-.2-1.21-1.61-1.21-3.07 0-1.46.77-2.18 1.04-2.48.27-.3.6-.37.8-.37.2 0 .4 0 .58.01.19.01.44-.07.68.52.24.59.83 2.03.9 2.18.07.15.12.32.02.52-.1.2-.15.32-.3.5-.15.17-.31.39-.45.52-.15.15-.3.31-.13.6.17.3.77 1.27 1.65 2.05 1.13 1.01 2.09 1.32 2.39 1.47.3.15.47.12.65-.07.17-.2.74-.86.94-1.16.2-.3.4-.25.67-.15.27.1 1.73.82 2.03.97.3.15.5.22.57.35.07.12.07.72-.17 1.4z" />
+                      </svg>
+                      <span>واتساپ</span>
+                    </a>
+
+                    <a
+                      href={CLINIC_INFO.rubikaUrl}
+                      target="_blank"
+                      rel="noreferrer"
+                      aria-label="ارتباط در روبیکا"
+                      className="flex items-center justify-center gap-1 rounded-xl border border-[#A855F7]/35 bg-[#A855F7]/15 px-2 py-1.5 text-[11px] font-bold text-[#E9D5FF] transition hover:bg-[#A855F7]/25"
+                    >
+                      <svg className="h-3.5 w-3.5 shrink-0 fill-current" viewBox="0 0 24 24">
+                        <path d="M12 2L20.5 7v10L12 22l-8.5-5V7L12 2zm0 3.2L6.3 8.5v7L12 18.8l5.7-3.3v-7L12 5.2zm0 3.3a3.5 3.5 0 110 7 3.5 3.5 0 010-7z" />
+                      </svg>
+                      <span>روبیکا</span>
+                    </a>
+
+                    <a
+                      href={CLINIC_INFO.baleUrl}
+                      target="_blank"
+                      rel="noreferrer"
+                      aria-label="ارتباط در بله"
+                      className="flex items-center justify-center gap-1 rounded-xl border border-[#38BDF8]/35 bg-[#38BDF8]/15 px-2 py-1.5 text-[11px] font-bold text-[#BAE6FD] transition hover:bg-[#38BDF8]/25"
+                    >
+                      <svg className="h-3.5 w-3.5 shrink-0 fill-current" viewBox="0 0 24 24">
+                        <path d="M12 3C6.48 3 2 6.92 2 11.75c0 2.48 1.19 4.71 3.1 6.3L4 21.5l3.82-1.48c1.29.47 2.7.73 4.18.73 5.52 0 10-3.92 10-8.75S17.52 3 12 3zm-1.15 11.9l-3.2-3.2 1.41-1.41 1.79 1.79 4.59-4.59 1.41 1.41-6 6z" />
+                      </svg>
+                      <span>بله</span>
+                    </a>
+
+                    <a
+                      href={CLINIC_INFO.instagramUrl}
+                      target="_blank"
+                      rel="noreferrer"
+                      aria-label="اینستاگرام کلینیک آویدا"
+                      className="flex items-center justify-center gap-1 rounded-xl border border-[#EAD8B0]/35 bg-[#EAD8B0]/15 px-2 py-1.5 text-[11px] font-bold text-[#EAD8B0] transition hover:bg-[#EAD8B0]/25"
+                    >
+                      <Instagram className="h-3.5 w-3.5 shrink-0" />
+                      <span>اینستاگرام</span>
+                    </a>
+                  </div>
                 </div>
               </div>
             </div>
@@ -120,7 +172,7 @@ export const Footer: React.FC = () => {
         <div className="flex items-center gap-3">
           <AvidaLogo size={24} showText={false} />
           <span>
-            {CLINIC_INFO.fullName} ({CLINIC_INFO.city}) · {CLINIC_INFO.tagline}
+            {CLINIC_INFO.fullName} · {CLINIC_INFO.tagline}
           </span>
         </div>
         <div className="flex flex-wrap items-center gap-5">

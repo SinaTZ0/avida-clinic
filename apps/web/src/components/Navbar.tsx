@@ -101,8 +101,8 @@ export const Navbar: React.FC = () => {
 
             <a
               href={CLINIC_INFO.mobileHref}
-              aria-label={`تماس با موبایل کلینیک آویدا گرگان: ${CLINIC_INFO.mobileDisplay}`}
-              title={`موبایل مشاوره: ${CLINIC_INFO.mobileDisplay}`}
+              aria-label={`تماس با کارشناس کلینیک آویدا: ${CLINIC_INFO.mobileDisplay}`}
+              title={`تماس کارشناس: ${CLINIC_INFO.mobileDisplay}`}
               className="flex h-9 w-9 items-center justify-center rounded-full border border-[#EAD8B0]/25 bg-white/[0.04] text-[#EAD8B0] transition hover:border-[#EAD8B0]/50 hover:bg-white/10 lg:hidden"
             >
               <PhoneCall className="h-4 w-4" />

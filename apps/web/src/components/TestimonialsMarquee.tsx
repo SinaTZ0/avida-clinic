@@ -61,7 +61,7 @@ export const TestimonialsMarquee: React.FC = () => {
             {CLINIC_INFO.tagline}
           </span>
           <h2 className="mt-1 text-2xl font-bold text-[#F5F0E6] sm:text-3xl">
-            مسیر همراهی با مراجعان در کلینیک آویدا ({CLINIC_INFO.city})
+            مسیر همراهی با مراجعان در کلینیک آویدا
           </h2>
         </div>
 

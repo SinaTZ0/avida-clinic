@@ -253,7 +253,7 @@ export const BlackFridayPage: React.FC = () => {
 
           <div className="luxury-glass-subtle mt-5 space-y-2.5 rounded-2xl p-4 text-sm">
             <div className="text-xs font-semibold text-[#EAD8B0]">
-              تماس مستقیم با کلینیک دندانپزشکی آویدا ({CLINIC_INFO.city}):
+              تماس مستقیم با کلینیک دندانپزشکی آویدا:
             </div>
             <div className="flex flex-wrap items-center gap-4">
               <a

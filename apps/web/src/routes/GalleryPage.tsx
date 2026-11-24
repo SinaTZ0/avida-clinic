@@ -11,7 +11,7 @@ export const GalleryPage: React.FC = () => {
         <div>
           <span className="text-xs font-semibold text-[#EAD8B0]">{CLINIC_INFO.tagline}</span>
           <h1 className="mt-1 text-3xl font-bold text-[#F5F0E6] sm:text-4xl">
-            نمونه‌کارها و فضای کلینیک آویدا ({CLINIC_INFO.city})
+            نمونه‌کارها و فضای کلینیک آویدا
           </h1>
         </div>
         <Link
