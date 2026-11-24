@@ -17,6 +17,7 @@ import { HomePage } from './routes/HomePage';
 import { BlackFridayPage } from './routes/BlackFridayPage';
 import { ServicesPage } from './routes/ServicesPage';
 import { ServiceDetailPage } from './routes/ServiceDetailPage';
+import { TestimonialsPage } from './routes/TestimonialsPage';
 import { GalleryPage } from './routes/GalleryPage';
 import { AboutPage } from './routes/AboutPage';
 import { ContactPage } from './routes/ContactPage';
@@ -63,6 +64,12 @@ const serviceDetailRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/services/$serviceId',
   component: ServiceDetailPage,
+});
+
+const testimonialsRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/testimonials',
+  component: TestimonialsPage,
 });
 
 const galleryRoute = createRoute({
@@ -139,6 +146,7 @@ const routeTree = rootRoute.addChildren([
   blackFridayRoute,
   servicesRoute,
   serviceDetailRoute,
+  testimonialsRoute,
   galleryRoute,
   aboutRoute,
   contactRoute,

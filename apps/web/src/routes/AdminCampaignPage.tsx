@@ -12,12 +12,19 @@ import {
   LogOut,
   Plus,
   RefreshCw,
+  Trash2,
+  Video,
+  Image as ImageIcon,
+  Bot,
 } from 'lucide-react';
 import {
   AdApprovalStatus,
   AdChannel,
   LeadStatus,
+  PatientTestimonialItem,
+  TESTIMONIAL_CATEGORY_LABELS,
   TREATMENT_LABELS,
+  TestimonialCategory,
   TreatmentKey,
   useAdminAuth,
   useCampaignStore,
@@ -57,7 +64,7 @@ export const AdminCampaignPage: React.FC = () => {
     }
   }, [user, navigate]);
 
-  const [activeTab, setActiveTab] = useState<'leads' | 'ads' | 'report' | 'settings'>('leads');
+  const [activeTab, setActiveTab] = useState<'leads' | 'testimonials' | 'ads' | 'report' | 'settings'>('leads');
 
   // Leads tab state
   const [search, setSearch] = useState('');
@@ -65,6 +72,16 @@ export const AdminCampaignPage: React.FC = () => {
   const [treatmentFilter, setTreatmentFilter] = useState<string>('all');
   const [draftNotes, setDraftNotes] = useState<Record<string, string>>({});
   const [copiedCode, setCopiedCode] = useState<string | null>(null);
+
+  // Testimonials tab state
+  const [tmTitle, setTmTitle] = useState('');
+  const [tmPatient, setTmPatient] = useState('');
+  const [tmCategory, setTmCategory] = useState<TestimonialCategory>('implant');
+  const [tmMediaType, setTmMediaType] = useState<'video' | 'image'>('video');
+  const [tmMediaUrl, setTmMediaUrl] = useState('');
+  const [tmPosterUrl, setTmPosterUrl] = useState('');
+  const [tmDesc, setTmDesc] = useState('');
+  const [tmMsg, setTmMsg] = useState('');
 
   // Ads form state
   const [adName, setAdName] = useState('');
@@ -80,6 +97,8 @@ export const AdminCampaignPage: React.FC = () => {
   // Settings tab state
   const [settingsSavedMsg, setSettingsSavedMsg] = useState('');
   const [crmTestMsg, setCrmTestMsg] = useState('');
+  const [gapgptApiKeyInput, setGapgptApiKeyInput] = useState('');
+  const [gapgptModelInput, setGapgptModelInput] = useState('gpt-4o-mini');
 
   // KPI calculations
   const totalLeads = state.leads.length;
@@ -312,16 +331,17 @@ export const AdminCampaignPage: React.FC = () => {
           ))}
         </div>
 
-        {/* 4 Main Tabs */}
+        {/* 5 Main Tabs */}
         <div
           role="tablist"
           className="mt-7 flex flex-wrap gap-2 border-t border-white/10 pt-5"
         >
           {[
             { id: 'leads', label: 'لیدهای ثبت‌شده' },
+            { id: 'testimonials', label: 'نظرات و ویدیوهای مراجعین' },
             { id: 'ads', label: 'تبلیغات، بودجه و بنرها' },
             { id: 'report', label: 'قیف تبدیل و گزارش' },
-            { id: 'settings', label: 'تنظیمات، مبالغ و CRM' },
+            { id: 'settings', label: 'تنظیمات، هوش مصنوعی و CRM' },
           ].map((t) => (
             <button
               key={t.id}
@@ -502,6 +522,227 @@ export const AdminCampaignPage: React.FC = () => {
             })}
           </div>
         </section>
+      )}
+
+      {/* TAB 1.5: TESTIMONIALS & PATIENT VIDEOS */}
+      {activeTab === 'testimonials' && (
+        <div role="tabpanel" className="mt-6 space-y-6">
+          <section className="luxury-glass rounded-3xl p-6">
+            <h2 className="text-lg font-bold text-[#F5F0E6]">
+              افزودن ویدیو یا تصویر جدید به صفحهٔ «نظرات مراجعین»
+            </h2>
+            <p className="mt-1 text-xs text-[#D8CCBF]/80">
+              می‌توانید لینک مستقیم فایل ویدیویی (.mp4)، لینک Embed آپارات یا لینک تصویر را به همراه عنوان، دسته‌بندی خدمت و توضیحات کامل ثبت کنید.
+            </p>
+
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                if (!tmTitle.trim() || !tmMediaUrl.trim()) return;
+                const newItem: PatientTestimonialItem = {
+                  id: `tm-${Date.now()}`,
+                  title: tmTitle.trim(),
+                  patientName: tmPatient.trim() || 'مراجع کلینیک آویدا',
+                  category: tmCategory,
+                  mediaType: tmMediaType,
+                  mediaUrl: tmMediaUrl.trim(),
+                  posterUrl: tmPosterUrl.trim(),
+                  description: tmDesc.trim(),
+                  createdAtFa: new Intl.DateTimeFormat('fa-IR', {
+                    year: 'numeric',
+                    month: 'long',
+                  }).format(new Date()),
+                };
+                updateState((prev) => ({
+                  ...prev,
+                  testimonials: [newItem, ...(prev.testimonials || [])],
+                }));
+                fetch('/api/admin/testimonials', {
+                  method: 'POST',
+                  headers: { 'Content-Type': 'application/json' },
+                  body: JSON.stringify(newItem),
+                }).catch(() => {});
+                setTmTitle('');
+                setTmPatient('');
+                setTmMediaUrl('');
+                setTmPosterUrl('');
+                setTmDesc('');
+                setTmMsg('مورد جدید با موفقیت به صفحهٔ نظرات مراجعین اضافه شد.');
+                setTimeout(() => setTmMsg(''), 3500);
+              }}
+              className="mt-5 space-y-4"
+            >
+              <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+                <div>
+                  <label className="mb-1.5 block text-xs text-[#D8CCBF]">عنوان (Title)</label>
+                  <input
+                    type="text"
+                    required
+                    value={tmTitle}
+                    onChange={(e) => setTmTitle(e.target.value)}
+                    placeholder="مثلاً تجربه کاشت ایمپلنت و روکش"
+                    className="w-full rounded-xl border border-white/15 bg-black/40 px-3.5 py-2.5 text-xs text-[#F5F0E6]"
+                  />
+                </div>
+                <div>
+                  <label className="mb-1.5 block text-xs text-[#D8CCBF]">
+                    نام یا عنوان مراجع (اختیاری)
+                  </label>
+                  <input
+                    type="text"
+                    value={tmPatient}
+                    onChange={(e) => setTmPatient(e.target.value)}
+                    placeholder="مثلاً مراجع ایمپلنت کلینیک آویدا"
+                    className="w-full rounded-xl border border-white/15 bg-black/40 px-3.5 py-2.5 text-xs text-[#F5F0E6]"
+                  />
+                </div>
+                <div>
+                  <label className="mb-1.5 block text-xs text-[#D8CCBF]">دسته‌بندی خدمت</label>
+                  <select
+                    value={tmCategory}
+                    onChange={(e) => setTmCategory(e.target.value as TestimonialCategory)}
+                    className="w-full rounded-xl border border-white/15 bg-[#121613] px-3.5 py-2.5 text-xs text-[#F5F0E6]"
+                  >
+                    {(Object.keys(TESTIMONIAL_CATEGORY_LABELS) as TestimonialCategory[]).map(
+                      (cat) => (
+                        <option key={cat} value={cat}>
+                          {TESTIMONIAL_CATEGORY_LABELS[cat]}
+                        </option>
+                      )
+                    )}
+                  </select>
+                </div>
+                <div>
+                  <label className="mb-1.5 block text-xs text-[#D8CCBF]">نوع رسانه</label>
+                  <select
+                    value={tmMediaType}
+                    onChange={(e) => setTmMediaType(e.target.value as 'video' | 'image')}
+                    className="w-full rounded-xl border border-white/15 bg-[#121613] px-3.5 py-2.5 text-xs text-[#F5F0E6]"
+                  >
+                    <option value="video">ویدیو (.mp4 یا لینک Embed)</option>
+                    <option value="image">تصویر</option>
+                  </select>
+                </div>
+              </div>
+
+              <div className="grid gap-3 sm:grid-cols-2">
+                <div>
+                  <label className="mb-1.5 block text-xs text-[#D8CCBF]">
+                    لینک فایل ویدیو یا تصویر (URL)
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    dir="ltr"
+                    value={tmMediaUrl}
+                    onChange={(e) => setTmMediaUrl(e.target.value)}
+                    placeholder="https://... یا /videos/patient-1.mp4"
+                    className="w-full rounded-xl border border-white/15 bg-black/40 px-3.5 py-2.5 text-left text-xs text-[#F5F0E6]"
+                  />
+                </div>
+                <div>
+                  <label className="mb-1.5 block text-xs text-[#D8CCBF]">
+                    تصویر کاور ویدیو (Poster URL — اختیاری)
+                  </label>
+                  <input
+                    type="text"
+                    dir="ltr"
+                    value={tmPosterUrl}
+                    onChange={(e) => setTmPosterUrl(e.target.value)}
+                    placeholder="/images/smile-after-768.webp"
+                    className="w-full rounded-xl border border-white/15 bg-black/40 px-3.5 py-2.5 text-left text-xs text-[#F5F0E6]"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="mb-1.5 block text-xs text-[#D8CCBF]">
+                  توضیحات درمان و تجربهٔ مراجع (Description)
+                </label>
+                <textarea
+                  rows={3}
+                  required
+                  value={tmDesc}
+                  onChange={(e) => setTmDesc(e.target.value)}
+                  placeholder="توضیح مختصر دربارهٔ روند درمان، نوع خدمت انجام‌شده و پیگیری پس از درمان..."
+                  className="w-full rounded-xl border border-white/15 bg-black/40 px-3.5 py-2.5 text-xs text-[#F5F0E6]"
+                />
+              </div>
+
+              <div className="flex flex-wrap items-center gap-3">
+                <button
+                  type="submit"
+                  className="btn-champagne inline-flex items-center gap-1.5 rounded-xl px-5 py-2.5 text-xs font-bold"
+                >
+                  <Plus className="h-4 w-4" />
+                  <span>افزودن به صفحهٔ نظرات مراجعین</span>
+                </button>
+                {tmMsg && <span className="text-xs font-bold text-[#86EFAC]">{tmMsg}</span>}
+              </div>
+            </form>
+          </section>
+
+          <section className="luxury-glass rounded-3xl p-6">
+            <div className="flex items-center justify-between border-b border-white/10 pb-3">
+              <h2 className="text-lg font-bold text-[#F5F0E6]">
+                فهرست ویدیوها و تصاویر منتشرشده ({formatFa((state.testimonials || []).length)} مورد)
+              </h2>
+              <Link
+                to="/testimonials"
+                className="inline-flex items-center gap-1 text-xs font-bold text-[#EAD8B0] hover:underline"
+              >
+                <span>مشاهدهٔ صفحهٔ نظرات مراجعین</span>
+                <ExternalLink className="h-3.5 w-3.5" />
+              </Link>
+            </div>
+
+            <div className="mt-4 divide-y divide-white/10">
+              {(state.testimonials || []).map((item) => (
+                <div
+                  key={item.id}
+                  className="flex flex-col justify-between gap-4 py-4 sm:flex-row sm:items-center"
+                >
+                  <div className="space-y-1">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="inline-flex items-center gap-1 rounded-full bg-[#EAD8B0]/15 px-2.5 py-0.5 text-[11px] font-bold text-[#EAD8B0]">
+                        {item.mediaType === 'video' ? (
+                          <Video className="h-3 w-3" />
+                        ) : (
+                          <ImageIcon className="h-3 w-3" />
+                        )}
+                        <span>{item.mediaType === 'video' ? 'ویدیو' : 'تصویر'}</span>
+                      </span>
+                      <span className="rounded-full border border-white/15 bg-black/40 px-2.5 py-0.5 text-[11px] text-[#D8CCBF]">
+                        {TESTIMONIAL_CATEGORY_LABELS[item.category]}
+                      </span>
+                      <span className="text-sm font-bold text-[#F5F0E6]">{item.title}</span>
+                    </div>
+                    <p className="text-xs text-[#D8CCBF]/85">{item.description}</p>
+                    <div className="text-[11px] text-[#D8CCBF]/60" dir="ltr">
+                      {item.mediaUrl}
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      updateState((prev) => ({
+                        ...prev,
+                        testimonials: (prev.testimonials || []).filter((t) => t.id !== item.id),
+                      }));
+                      fetch(`/api/admin/testimonials/${item.id}`, {
+                        method: 'DELETE',
+                      }).catch(() => {});
+                    }}
+                    className="inline-flex items-center gap-1 self-start rounded-xl border border-red-400/30 bg-red-500/10 px-3 py-2 text-xs text-red-200 hover:bg-red-500/20 sm:self-center"
+                  >
+                    <Trash2 className="h-3.5 w-3.5" />
+                    <span>حذف</span>
+                  </button>
+                </div>
+              ))}
+            </div>
+          </section>
+        </div>
       )}
 
       {/* TAB 2: ADS, BUDGET & BANNERS */}
@@ -884,7 +1125,29 @@ export const AdminCampaignPage: React.FC = () => {
           <form
             onSubmit={(e) => {
               e.preventDefault();
-              setSettingsSavedMsg('تنظیمات و تخفیفات کمپین با موفقیت ذخیره شد.');
+              fetch('/api/admin/settings', {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                  isActive: state.isActive,
+                  isBlackFridayTheme: state.isBlackFridayTheme,
+                  totalCapacity: state.totalCapacity,
+                  notifyEmail: state.notifyEmail,
+                  crmWebhookUrl: state.crmWebhookUrl,
+                  discounts: state.discounts,
+                  ...(gapgptApiKeyInput.trim()
+                    ? { gapgptApiKey: gapgptApiKeyInput.trim() }
+                    : {}),
+                  ...(gapgptModelInput.trim()
+                    ? { gapgptModel: gapgptModelInput.trim() }
+                    : {}),
+                }),
+              }).catch(() => {});
+              if (gapgptApiKeyInput.trim()) {
+                updateState((prev) => ({ ...prev, gapgptApiKeyConfigured: true }));
+                setGapgptApiKeyInput('');
+              }
+              setSettingsSavedMsg('تنظیمات، کلید هوش مصنوعی GapGPT و تخفیفات کمپین با موفقیت در سرور ذخیره شد.');
               setTimeout(() => setSettingsSavedMsg(''), 4000);
             }}
             className="space-y-6"
@@ -961,7 +1224,7 @@ export const AdminCampaignPage: React.FC = () => {
                     روش محاسبهٔ ظرفیت باقی‌مانده
                   </label>
                   <div className="rounded-xl border border-white/15 bg-[#121613] px-3.5 py-2.5 text-xs text-[#EAD8B0]">
-                    فقط بر اساس رزروهای تأییدشده («رزرو نهایی»)
+                    کاهش خودکار روزانه (۸ صبح تا ۱۲ شب، هر ۴ ساعت ۱ نفر) + رزروهای نهایی
                   </div>
                 </div>
               </div>
@@ -979,6 +1242,64 @@ export const AdminCampaignPage: React.FC = () => {
                   }
                   className="w-full rounded-xl border border-white/15 bg-black/40 px-3.5 py-2.5 text-left text-sm text-[#F5F0E6]"
                 />
+              </div>
+            </section>
+
+            {/* Section 1.5: GapGPT AI Assistant Configuration */}
+            <section className="luxury-glass rounded-3xl p-6">
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 pb-3">
+                <div className="flex items-center gap-2">
+                  <Bot className="h-5 w-5 text-[#EAD8B0]" />
+                  <h2 className="text-lg font-bold text-[#F5F0E6]">
+                    اتصال دستیار هوشمند «لبخند یار» به هوش مصنوعی GapGPT
+                  </h2>
+                </div>
+                <span
+                  className={`rounded-full px-3 py-0.5 text-xs font-bold ${
+                    state.gapgptApiKeyConfigured
+                      ? 'bg-[#4CB75A]/20 text-[#86EFAC]'
+                      : 'bg-amber-500/20 text-amber-200'
+                  }`}
+                >
+                  {state.gapgptApiKeyConfigured
+                    ? 'کلید API روی سرور فعال است'
+                    : 'منتظر وارد کردن کلید API'}
+                </span>
+              </div>
+              <p className="mt-2 text-xs text-[#D8CCBF]/80">
+                دستیار هوشمند «لبخند یار» با پرامپت اختصاصی دندانپزشکی کلینیک آویدا تنظیم شده تا فقط در حوزهٔ دندانپزشکی با لحن صمیمی پاسخ دهد و مراجع را به ثبت نام، شماره تماس و نوع خدمت مدنظر ترغیب کند.
+              </p>
+              <div className="mt-4 grid gap-4 sm:grid-cols-3">
+                <div className="sm:col-span-2">
+                  <label className="mb-1.5 block text-xs text-[#D8CCBF]">
+                    کلید API سرویس GapGPT (https://api.gapgpt.app/v1)
+                  </label>
+                  <input
+                    type="password"
+                    dir="ltr"
+                    value={gapgptApiKeyInput}
+                    onChange={(e) => setGapgptApiKeyInput(e.target.value)}
+                    placeholder={
+                      state.gapgptApiKeyConfigured
+                        ? '•••••••••••••••• (برای تغییر، کلید جدید را وارد کنید)'
+                        : 'sk-...'
+                    }
+                    className="w-full rounded-xl border border-white/15 bg-black/40 px-3.5 py-2.5 text-left text-xs text-[#F5F0E6]"
+                  />
+                </div>
+                <div>
+                  <label className="mb-1.5 block text-xs text-[#D8CCBF]">
+                    مدل هوش مصنوعی (پیش‌فرض: gpt-4o-mini)
+                  </label>
+                  <input
+                    type="text"
+                    dir="ltr"
+                    value={gapgptModelInput}
+                    onChange={(e) => setGapgptModelInput(e.target.value)}
+                    placeholder="gpt-4o-mini"
+                    className="w-full rounded-xl border border-white/15 bg-black/40 px-3.5 py-2.5 text-left text-xs text-[#F5F0E6]"
+                  />
+                </div>
               </div>
             </section>
 

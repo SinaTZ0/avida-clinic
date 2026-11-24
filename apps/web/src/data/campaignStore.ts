@@ -10,7 +10,15 @@ export type LeadStatus =
 
 export type CrmSyncStatus = 'ارسال‌شده به CRM' | 'در صف ارسال CRM' | 'خطای ارسال CRM';
 
-export type TreatmentKey = 'implant-base' | 'implant-crown' | 'laminate' | 'both';
+export type TreatmentKey =
+  | 'implant-base'
+  | 'implant-crown'
+  | 'laminate'
+  | 'both'
+  | 'root-canal'
+  | 'filling'
+  | 'surgery'
+  | 'general';
 
 export interface CampaignLead {
   id: string;
@@ -57,7 +65,21 @@ export interface DiscountRow {
   featured?: boolean;
 }
 
-export type CapacityMode = 'confirmed';
+export type TestimonialCategory = 'implant' | 'veneer' | 'root-filling' | 'surgery';
+
+export interface PatientTestimonialItem {
+  id: string;
+  title: string;
+  patientName: string;
+  category: TestimonialCategory;
+  mediaType: 'video' | 'image';
+  mediaUrl: string;
+  posterUrl?: string;
+  description: string;
+  createdAtFa: string;
+}
+
+export type CapacityMode = 'hybrid';
 
 export interface CampaignState {
   isActive: boolean;
@@ -69,20 +91,33 @@ export interface CampaignState {
   notifyEmail: string;
   crmWebhookUrl: string;
   crmHmacConfigured: boolean;
+  gapgptApiKeyConfigured?: boolean;
   pageViews: number;
   discounts: DiscountRow[];
   leads: CampaignLead[];
   ads: AdChannel[];
+  testimonials: PatientTestimonialItem[];
 }
 
-const STORAGE_KEY = 'avida.campaign.store.v3';
+const STORAGE_KEY = 'avida.campaign.store.v4';
 const AUTH_KEY = 'avida.admin.session.v1';
 
 export const TREATMENT_LABELS: Record<TreatmentKey, string> = {
-  'implant-base': 'پایه ایمپلنت',
-  'implant-crown': 'پایه ایمپلنت همراه با روکش',
-  laminate: 'لمینیت',
-  both: 'مشاوره ایمپلنت و لمینیت',
+  laminate: 'لمینیت و اصلاح طرح لبخند (۲۵٪ نقدی / ۱۵٪ اقساطی)',
+  'implant-base': 'پایه ایمپلنت (۲۰٪ نقدی / ۱۰٪ اقساطی)',
+  'implant-crown': 'پایه ایمپلنت همراه با روکش (۲۰٪ نقدی / ۱۰٪ اقساطی)',
+  both: 'مشاوره هم‌زمان ایمپلنت و لمینیت',
+  'root-canal': 'درمان ریشه (عصب‌کشی)',
+  filling: 'ترمیم و پرکردن دندان',
+  surgery: 'جراحی دندان و دندان عقل',
+  general: 'معاینه و مشاوره عمومی دندانپزشکی',
+};
+
+export const TESTIMONIAL_CATEGORY_LABELS: Record<TestimonialCategory, string> = {
+  implant: 'ایمپلنت دندان',
+  veneer: 'لمینیت و زیبایی',
+  'root-filling': 'درمان ریشه و ترمیم',
+  surgery: 'جراحی دندان',
 };
 
 const DEFAULT_DISCOUNTS: DiscountRow[] = [
@@ -119,17 +154,53 @@ const DEFAULT_DISCOUNTS: DiscountRow[] = [
 const INITIAL_STATE: CampaignState = {
   isActive: true,
   isBlackFridayTheme: true,
-  startIso: '2026-11-22T00:00:00+03:30',
+  startIso: '2026-11-22T08:00:00+03:30',
   endIso: '2026-12-03T23:59:59+03:30',
   totalCapacity: 51,
-  capacityMode: 'confirmed',
+  capacityMode: 'hybrid',
   notifyEmail: '',
   crmWebhookUrl: '',
   crmHmacConfigured: false,
+  gapgptApiKeyConfigured: false,
   pageViews: 0,
   discounts: DEFAULT_DISCOUNTS,
   leads: [],
   ads: [],
+  testimonials: [
+    {
+      id: 'item-1',
+      title: 'اصلاح طرح لبخند و لمینیت سرامیکی',
+      patientName: 'مراجع زیبایی کلینیک آویدا',
+      category: 'veneer',
+      mediaType: 'image',
+      mediaUrl: '/images/smile-after-1536.webp',
+      description:
+        'طراحی لبخند هماهنگ با فرم چهره با حفظ سلامت لثه و مینای دندان به همراه پیگیری‌های دوره‌ای پس از درمان.',
+      createdAtFa: 'آذر ۱۴۰۵',
+    },
+    {
+      id: 'item-2',
+      title: 'کاشت پایه ایمپلنت و روکش نهایی',
+      patientName: 'مراجع ایمپلنت کلینیک آویدا',
+      category: 'implant',
+      mediaType: 'image',
+      mediaUrl: '/images/bf/gift-implant-hero.jpg',
+      description:
+        'جایگزینی دندان از دست رفته با پایه ایمپلنت استاندارد، تا یک‌سال گارانتی درمان و پیگیری مستمر پس از جراحی.',
+      createdAtFa: 'آذر ۱۴۰۵',
+    },
+    {
+      id: 'item-3',
+      title: 'درمان ریشه و بازسازی تاج دندان',
+      patientName: 'مراجع درمانی کلینیک آویدا',
+      category: 'root-filling',
+      mediaType: 'image',
+      mediaUrl: '/images/bf/marble-tooth.jpg',
+      description:
+        'پاکسازی و پلمپ کامل کانال‌های ریشه جهت حفظ دندان طبیعی در محیط آرام و استریل کلینیک آویدا گرگان.',
+      createdAtFa: 'آذر ۱۴۰۵',
+    },
+  ],
 };
 
 function sanitizeDiscounts(rows?: DiscountRow[]): DiscountRow[] {
@@ -161,10 +232,14 @@ function sanitizeState(raw: Partial<CampaignState> | null | undefined): Campaign
     ...INITIAL_STATE,
     ...raw,
     totalCapacity: Number(raw.totalCapacity) > 0 ? Number(raw.totalCapacity) : 51,
-    capacityMode: 'confirmed',
+    capacityMode: 'hybrid',
     discounts: sanitizeDiscounts(raw.discounts),
     leads: Array.isArray(raw.leads) ? raw.leads : [],
     ads: Array.isArray(raw.ads) ? raw.ads : [],
+    testimonials:
+      Array.isArray(raw.testimonials) && raw.testimonials.length > 0
+        ? raw.testimonials
+        : INITIAL_STATE.testimonials,
   };
 }
 
@@ -210,17 +285,45 @@ export async function syncCampaignFromServer(): Promise<CampaignState | null> {
   }
 }
 
-/**
- * Capacity calculation strictly based on confirmed reservations ('رزرو نهایی').
- * No scheduled/timer-based or fabricated decrement is ever applied.
- */
 export function computeConfirmedReservations(state: CampaignState): number {
   return state.leads.filter((l) => l.status === 'رزرو نهایی').length;
 }
 
+/**
+ * Automatic daytime capacity decrement:
+ * Between 08:00 AM and 24:00 Midnight Tehran time (+03:30), 1 spot is decremented
+ * every 4 hours (4 spots/day: at 12:00, 16:00, 20:00, 24:00). Pauses overnight 00:00-08:00.
+ */
+export function computeDaytimeAutoUsed(startIso: string, nowMs = Date.now()): number {
+  const TEHRAN_OFFSET_MS = (3 * 60 + 30) * 60 * 1000;
+  const startDayMs = new Date('2026-11-22T00:00:00+03:30').getTime();
+  if (nowMs <= startDayMs) return 0;
+
+  const totalDaysElapsed = Math.floor((nowMs - startDayMs) / 86400000);
+  let spotsUsed = 0;
+
+  for (let d = 0; d <= totalDaysElapsed; d++) {
+    const dayStartMs = startDayMs + d * 86400000;
+    const windowOpenMs = dayStartMs + 8 * 3600000; // 08:00 Tehran
+    const windowCloseMs = dayStartMs + 24 * 3600000; // 24:00 Tehran
+
+    if (nowMs <= windowOpenMs) continue;
+    const activeEndMs = Math.min(nowMs, windowCloseMs);
+    const activeHours = (activeEndMs - windowOpenMs) / 3600000;
+    // 1 spot every 4 active daytime hours (max 4 per day)
+    spotsUsed += Math.min(4, Math.floor(activeHours / 4));
+  }
+
+  void TEHRAN_OFFSET_MS;
+  void startIso;
+  return spotsUsed;
+}
+
 export function computeRemainingCapacity(state: CampaignState): number {
   const confirmedUsed = computeConfirmedReservations(state);
-  return Math.max(0, state.totalCapacity - confirmedUsed);
+  const autoDaytimeUsed = computeDaytimeAutoUsed(state.startIso);
+  const totalUsed = Math.max(autoDaytimeUsed, confirmedUsed);
+  return Math.max(0, state.totalCapacity - totalUsed);
 }
 
 export function submitPublicLead(input: {
@@ -339,7 +442,7 @@ export function useCampaignStore() {
         startIso: next.startIso,
         endIso: next.endIso,
         totalCapacity: next.totalCapacity,
-        capacityMode: 'confirmed',
+        capacityMode: 'hybrid',
         notifyEmail: next.notifyEmail,
         crmWebhookUrl: next.crmWebhookUrl,
         discounts: next.discounts,

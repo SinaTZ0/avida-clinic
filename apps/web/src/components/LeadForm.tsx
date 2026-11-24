@@ -4,13 +4,14 @@ import { CheckCircle2, AlertCircle, MessageSquarePlus } from 'lucide-react';
 import {
   normalizeIranPhone,
   submitPublicLead,
+  TREATMENT_LABELS,
   TreatmentKey,
   useCampaignStore,
 } from '../data/campaignStore';
 import { formatFa } from './AnimatedCounter';
 
 export const LeadForm: React.FC = () => {
-  const { state, confirmedCount, remainingCapacity, isCapacityFull } = useCampaignStore();
+  const { state, remainingCapacity, isCapacityFull } = useCampaignStore();
   const [fullName, setFullName] = useState('');
   const [phone, setPhone] = useState('');
   const [treatment, setTreatment] = useState<TreatmentKey | ''>('');
@@ -21,9 +22,7 @@ export const LeadForm: React.FC = () => {
 
   const capacityBadge = isCapacityFull
     ? 'ظرفیت جشنواره تکمیل شده است'
-    : confirmedCount > 0
-    ? `ظرفیت باقی‌مانده: ${formatFa(remainingCapacity)} از ${formatFa(state.totalCapacity)} نفر`
-    : `ظرفیت کل جشنواره: ${formatFa(state.totalCapacity)} نفر`;
+    : `ظرفیت باقی‌مانده: ${formatFa(remainingCapacity)} از ${formatFa(state.totalCapacity)} نفر`;
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -49,7 +48,7 @@ export const LeadForm: React.FC = () => {
     if (!fullName.trim() || !/^09\d{9}$/.test(normalized) || !treatment || !consent) {
       setStatus({
         type: 'error',
-        message: 'لطفاً نام، شماره موبایل معتبر (۰۹...)، درمان موردنظر و رضایت تماس را وارد کنید.',
+        message: 'لطفاً نام، شماره موبایل معتبر (۰۹...)، نوع خدمت مدنظر و رضایت تماس را وارد کنید.',
       });
       return;
     }
@@ -98,9 +97,8 @@ export const LeadForm: React.FC = () => {
         </span>
       </div>
       <p className="mt-2 text-xs leading-relaxed text-[#D8CCBF]/85">
-        ثبت این فرم به معنای رزرو قطعی نوبت یا ظرفیت نیست. کارشناسان کلینیک آویدا گرگان پس از بررسی
-        با شما تماس می‌گیرند تا شرایط نقدی و اقساطی را توضیح دهند و پس از معاینه و تأیید کلینیک،
-        رزرو شما نهایی شود.
+        لطفاً نام، شماره تماس و نوع خدمت دندانپزشکی مدنظر خود را وارد کنید. کارشناسان کلینیک آویدا
+        گرگان پس از بررسی با شما تماس می‌گیرند تا شرایط درمان و زمان معاینه را هماهنگ کنند.
       </p>
 
       {isCapacityFull || isExpired ? (
@@ -146,7 +144,7 @@ export const LeadForm: React.FC = () => {
 
           <div>
             <label htmlFor="bf-treatment" className="mb-1.5 block text-xs font-medium text-[#F5F0E6]/90">
-              درمان موردنظر جهت مشاوره
+              نوع خدمت دندانپزشکی مدنظر شما
             </label>
             <select
               id="bf-treatment"
@@ -155,11 +153,12 @@ export const LeadForm: React.FC = () => {
               onChange={(e) => setTreatment(e.target.value as TreatmentKey | '')}
               className="w-full rounded-2xl border border-[#EAD8B0]/25 bg-[#121613] px-4 py-3 text-sm text-[#F5F0E6] focus:border-[#EAD8B0] focus:outline-none"
             >
-              <option value="">انتخاب درمان...</option>
-              <option value="laminate">لمینیت دندان (۲۵٪ نقدی / ۱۵٪ اقساطی)</option>
-              <option value="implant-base">پایه ایمپلنت (۲۰٪ نقدی / ۱۰٪ اقساطی)</option>
-              <option value="implant-crown">پایه ایمپلنت همراه با روکش (۲۰٪ نقدی / ۱۰٪ اقساطی)</option>
-              <option value="both">مشاوره هم‌زمان ایمپلنت و لمینیت</option>
+              <option value="">نوع خدمت موردنظر را انتخاب کنید...</option>
+              {(Object.keys(TREATMENT_LABELS) as TreatmentKey[]).map((key) => (
+                <option key={key} value={key}>
+                  {TREATMENT_LABELS[key]}
+                </option>
+              ))}
             </select>
           </div>
 

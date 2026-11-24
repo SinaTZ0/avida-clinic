@@ -21,7 +21,7 @@ export const CountdownCard: React.FC<CountdownCardProps> = ({
   ctaHref = '/black-friday',
   ctaLabel = 'مشاهده شرایط و ثبت درخواست مشاوره',
 }) => {
-  const { state, confirmedCount, remainingCapacity, isCapacityFull } = useCampaignStore();
+  const { state, remainingCapacity, isCapacityFull } = useCampaignStore();
   const endMs = new Date(state.endIso || CAMPAIGN_CONFIG.endDateIso).getTime();
   const startMs = new Date(state.startIso || CAMPAIGN_CONFIG.startDateIso).getTime();
 
@@ -53,9 +53,7 @@ export const CountdownCard: React.FC<CountdownCardProps> = ({
 
   const capacityBadge = isCapacityFull
     ? 'ظرفیت ویژه جشنواره تکمیل شده است'
-    : confirmedCount > 0
-    ? `ظرفیت باقی‌مانده: ${toPersianDigits(remainingCapacity, 1)} از ${toPersianDigits(state.totalCapacity, 1)} نفر`
-    : `ظرفیت کل جشنواره: ${toPersianDigits(state.totalCapacity, 1)} نفر`;
+    : `ظرفیت باقی‌مانده: ${toPersianDigits(remainingCapacity, 1)} از ${toPersianDigits(state.totalCapacity, 1)} نفر`;
 
   return (
     <div

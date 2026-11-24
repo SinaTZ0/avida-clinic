@@ -127,6 +127,7 @@ export const Footer: React.FC = () => {
           <Link to="/" className="hover:text-[#EAD8B0]">صفحه اصلی</Link>
           <Link to="/black-friday" className="hover:text-[#EAD8B0]">جشنواره بلک فرایدی</Link>
           <Link to="/services" className="hover:text-[#EAD8B0]">خدمات</Link>
+          <Link to="/testimonials" className="hover:text-[#EAD8B0]">نظرات مراجعین</Link>
           <Link to="/gallery" className="hover:text-[#EAD8B0]">نمونه‌کارها</Link>
           <Link to="/about" className="hover:text-[#EAD8B0]">درباره ما</Link>
           <Link to="/contact-us" className="hover:text-[#EAD8B0]">تماس با ما</Link>

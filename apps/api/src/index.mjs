@@ -2,12 +2,14 @@ import express from 'express';
 import crypto from 'node:crypto';
 import path from 'node:path';
 import fs from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import {
   db,
   getSettings,
   setSettings,
   getDiscounts,
   updateDiscount,
+  getTestimonials,
   incrementCounter,
   getCounter,
   mapLead,
@@ -15,7 +17,7 @@ import {
 } from './db.mjs';
 
 const app = express();
-app.use(express.json());
+app.use(express.json({ limit: '5mb' }));
 
 function normalizePhone(value = '') {
   let digits = String(value)
@@ -37,13 +39,34 @@ function formatNowFa() {
       minute: '2-digit',
     }).format(new Date());
   } catch {
-    return '۱۴۰۵/۰۹/۰۲، اکنون';
+    return '۱۴۰۵/۰۹/۰۳';
   }
+}
+
+function computeDaytimeAutoUsed(nowMs = Date.now()) {
+  const startDayMs = new Date('2026-11-22T00:00:00+03:30').getTime();
+  if (nowMs <= startDayMs) return 0;
+
+  const totalDaysElapsed = Math.floor((nowMs - startDayMs) / 86400000);
+  let spotsUsed = 0;
+
+  for (let d = 0; d <= totalDaysElapsed; d++) {
+    const dayStartMs = startDayMs + d * 86400000;
+    const windowOpenMs = dayStartMs + 8 * 3600000;
+    const windowCloseMs = dayStartMs + 24 * 3600000;
+
+    if (nowMs <= windowOpenMs) continue;
+    const activeEndMs = Math.min(nowMs, windowCloseMs);
+    const activeHours = (activeEndMs - windowOpenMs) / 3600000;
+    spotsUsed += Math.min(4, Math.floor(activeHours / 4));
+  }
+  return spotsUsed;
 }
 
 function buildCampaignSnapshot() {
   const settings = getSettings();
   const discounts = getDiscounts();
+  const testimonials = getTestimonials();
   const leads = db
     .prepare('SELECT * FROM leads ORDER BY id DESC')
     .all()
@@ -52,7 +75,7 @@ function buildCampaignSnapshot() {
       id: `lead-${r.id}`,
       rawId: r.id,
       createdAtFa: r.created_at,
-      dayFa: String(r.created_at).split('،')[0] || '۱۴۰۵/۰۹/۰۲',
+      dayFa: String(r.created_at).split('،')[0] || '۱۴۰۵/۰۹/۰۳',
     }));
   const ads = db
     .prepare('SELECT * FROM ads ORDER BY id DESC')
@@ -71,14 +94,16 @@ function buildCampaignSnapshot() {
     startIso: settings.startIso,
     endIso: settings.endIso,
     totalCapacity: Number(settings.totalCapacity) || 51,
-    capacityMode: 'confirmed',
+    capacityMode: 'hybrid',
     notifyEmail: settings.notifyEmail || '',
     crmWebhookUrl: settings.crmWebhookUrl || '',
     crmHmacConfigured: Boolean(settings.crmHmacSecret),
+    gapgptApiKeyConfigured: Boolean(process.env.GAPGPT_API_KEY || settings.gapgptApiKey),
     pageViews,
     discounts,
     leads,
     ads,
+    testimonials,
   };
 }
 
@@ -126,8 +151,9 @@ app.post('/api/campaign/leads', (req, res) => {
     .prepare("SELECT COUNT(*) as c FROM leads WHERE status = 'رزرو نهایی'")
     .get();
   const confirmedCount = Number(confirmedRow?.c || 0);
+  const autoUsed = computeDaytimeAutoUsed();
   const totalCap = Number(settings.totalCapacity) || 51;
-  if (confirmedCount >= totalCap) {
+  if (Math.max(confirmedCount, autoUsed) >= totalCap) {
     return res.status(400).json({
       ok: false,
       full: true,
@@ -158,6 +184,147 @@ app.post('/api/campaign/leads', (req, res) => {
       'درخواست شما با موفقیت در سرور ثبت شد! همکاران کال‌سنتر آویدا در اولین فرصت با شما تماس می‌گیرند. (ثبت شماره به معنای رزرو قطعی ظرفیت نیست و نوبت نهایی پس از تماس مشاور ثبت می‌شود.)',
     state: buildCampaignSnapshot(),
   });
+});
+
+// POST GapGPT AI Chat for Labkhandyar
+const DENTAL_SYSTEM_PROMPT = `تو «لبخند یار» دستیار هوشمند، مهربان و صمیمی کلینیک دندانپزشکی آویدا در شهر گرگان هستی.
+قوانین بسیار مهم:
+۱. فقط و فقط به سوالات مرتبط با حوزه دندانپزشکی، سلامت دهان و دندان، خدمات کلینیک آویدا (ایمپلنت دندان، لمینیت و زیبایی، عصب‌کشی و درمان ریشه، ترمیم و پرکردن، جراحی دندان و دندان عقل) و جشنواره بلک فرایدی پاسخ بده.
+۲. اگر کاربر درباره هر موضوع غیر از دندانپزشکی (مثل برنامه‌نویسی، سیاست، آشپزی، ریاضی و...) سوال پرسید، با لحنی بسیار دوستانه و محترمانه بگو که من دستیار دندانپزشکی کلینیک آویدا هستم و فقط در زمینه دندانپزشکی و سلامت لبخند می‌توانم کمکتان کنم.
+۳. اطلاعات کلینیک آویدا:
+- شعار: آویدا؛ درمان آگاهانه، نتیجه روشن
+- آدرس: گرگان، خیابان شالیکوبی، نبش عدالت ۱۱، ساختمان آجرنما سمت راست، درب اول، طبقه دوم، کلینیک آویدا
+- ساعات کاری: شنبه تا چهارشنبه ۹ صبح تا ۸ شب
+- تلفن ثابت: ۰۱۷-۳۲۳۵۶۸۰۰ | موبایل: ۰۹۱۱-۴۸۴-۵۰۳۰
+- جشنواره بلک فرایدی و روز مادر (۱ تا ۱۲ آذر ۱۴۰۵): پایه ایمپلنت و ایمپلنت با روکش ۲۰٪ تخفیف نقدی و ۱۰٪ اقساطی (با تا یک‌سال گارانتی درمان ایمپلنت)؛ لمینیت ۲۵٪ تخفیف نقدی و ۱۵٪ اقساطی.
+۴. همیشه لحن دوستانه، صمیمی، کوتاه و اطمینان‌بخش داشته باش و در انتهای پاسخت کاربر را ترغیب کن که همین الان «نام، شماره موبایل و نوع خدمت مدنظرش» را در فرم داخل چت ثبت کند تا کارشناسان مشاوره کلینیک آویدا با او تماس بگیرند.`;
+
+function buildFallbackDentalReply(userMessage = '') {
+  const q = String(userMessage).trim();
+  if (q.includes('ایمپلنت') || q.includes('کاشت')) {
+    return 'عزیز، در جشنواره بلک فرایدی کلینیک آویدا گرگان، هم «پایه ایمپلنت» و هم «ایمپلنت همراه با روکش» شامل ۲۰٪ تخفیف نقدی و ۱۰٪ تخفیف اقساطی هستند و تا یک‌سال گارانتی درمان ایمپلنت دارند. پیشنهاد می‌کنم همین الان نام، شماره موبایل و نوع خدمت مدنظرتان را در کادر پایین وارد کنید تا همکاران مشاوره ما برای هماهنگی معاینه رایگان با شما تماس بگیرند!';
+  }
+  if (q.includes('لمینت') || q.includes('لمینیت') || q.includes('زیبایی') || q.includes('لبخند')) {
+    return 'دوست خوبم، لمینیت دندان در جشنواره بلک فرایدی کلینیک آویدا بیشترین تخفیف یعنی ۲۵٪ در پرداخت نقدی و ۱۵٪ در پرداخت اقساطی را دارد. برای اینکه دندانپزشک وضعیت لثه و فرم لبخندتان را از نزدیک بررسی کند، لطفاً نام، شماره تماس و نوع خدمت مدنظرتان را در فرم پایین بنویسید تا با شما تماس بگیریم.';
+  }
+  if (q.includes('عصب') || q.includes('ریشه') || q.includes('ترمیم') || q.includes('عقل') || q.includes('جراحی')) {
+    return 'در کلینیک آویدا گرگان، درمان ریشه (عصب‌کشی و عصب‌کشی مجدد)، ترمیم کامپوزیت و جراحی دندان عقل در محیطی کاملاً استریل و آرام به همراه پیگیری دقیق پس از درمان انجام می‌شود. خوشحال می‌شویم نام، شماره موبایل و خدمت موردنظرتان را در فرم زیر بگذارید تا همکاران ما برای هماهنگی وقت معاینه با شما تماس بگیرند.';
+  }
+  if (q.includes('آدرس') || q.includes('کجا') || q.includes('ساعت') || q.includes('تلفن')) {
+    return 'کلینیک دندانپزشکی آویدا در گرگان، خیابان شالیکوبی، نبش عدالت ۱۱، ساختمان آجرنما سمت راست، درب اول، طبقه دوم قرار دارد و شنبه تا چهارشنبه از ۹ صبح تا ۸ شب در خدمت شماست (تلفن: ۰۱۷-۳۲۳۵۶۸۰۰ و ۰۹۱۱-۴۸۴-۵۰۳۰). اگر شماره موبایل و خدمت مدنظرتان را در فرم پایین وارد کنید، همکاران ما خودشان با شما تماس می‌گیرند!';
+  }
+  return 'سلام دوست عزیز! من لبخند یار هستم و فقط در زمینه دندانپزشکی و خدمات کلینیک آویدا گرگان می‌توانم راهنمایی‌تان کنم. در حال حاضر جشنواره بلک فرایدی با تا ۲۵٪ تخفیف لمینیت و ۲۰٪ تخفیف ایمپلنت فعال است. لطفاً نام، شماره موبایل و نوع خدمت دندانپزشکی مدنظرتان را در کادر پایین وارد کنید تا کارشناسان ما برای مشاوره رایگان با شما تماس بگیرند.';
+}
+
+app.post('/api/chat', async (req, res) => {
+  const { message = '', history = [] } = req.body || {};
+  const cleanMsg = String(message).trim();
+  if (!cleanMsg) {
+    return res.status(400).json({ ok: false, reply: 'لطفاً سوال خود را بنویسید.' });
+  }
+
+  const settings = getSettings();
+  const apiKey = process.env.GAPGPT_API_KEY || settings.gapgptApiKey;
+  const model = process.env.GAPGPT_MODEL || settings.gapgptModel || 'gpt-4o-mini';
+
+  if (!apiKey) {
+    return res.json({
+      ok: true,
+      reply: buildFallbackDentalReply(cleanMsg),
+      askPhone: true,
+    });
+  }
+
+  try {
+    const recentHistory = Array.isArray(history)
+      ? history.slice(-6).map((m) => ({
+          role: m.sender === 'user' ? 'user' : 'assistant',
+          content: String(m.text || ''),
+        }))
+      : [];
+
+    const upstream = await fetch('https://api.gapgpt.app/v1/chat/completions', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${apiKey}`,
+      },
+      body: JSON.stringify({
+        model,
+        temperature: 0.5,
+        max_tokens: 380,
+        messages: [
+          { role: 'system', content: DENTAL_SYSTEM_PROMPT },
+          ...recentHistory,
+          { role: 'user', content: cleanMsg },
+        ],
+      }),
+    });
+
+    if (!upstream.ok) {
+      return res.json({
+        ok: true,
+        reply: buildFallbackDentalReply(cleanMsg),
+        askPhone: true,
+      });
+    }
+
+    const data = await upstream.json();
+    const aiText =
+      data?.choices?.[0]?.message?.content?.trim() || buildFallbackDentalReply(cleanMsg);
+
+    return res.json({
+      ok: true,
+      reply: aiText,
+      askPhone: true,
+    });
+  } catch {
+    return res.json({
+      ok: true,
+      reply: buildFallbackDentalReply(cleanMsg),
+      askPhone: true,
+    });
+  }
+});
+
+// POST add patient testimonial (video or photo)
+app.post('/api/admin/testimonials', (req, res) => {
+  const {
+    title = '',
+    patientName = 'مراجع کلینیک آویدا',
+    category = 'veneer',
+    mediaType = 'video',
+    mediaUrl = '',
+    description = '',
+  } = req.body || {};
+
+  if (!String(title).trim() || !String(mediaUrl).trim()) {
+    return res.status(400).json({
+      ok: false,
+      message: 'لطفاً عنوان و آدرس فایل ویدیو یا تصویر را وارد کنید.',
+    });
+  }
+
+  db.prepare(
+    'INSERT INTO testimonials (title, patient_name, category, media_type, media_url, description, created_at) VALUES (?,?,?,?,?,?,?)'
+  ).run(
+    String(title).trim(),
+    String(patientName).trim() || 'مراجع کلینیک آویدا',
+    category,
+    mediaType === 'image' ? 'image' : 'video',
+    String(mediaUrl).trim(),
+    String(description).trim(),
+    formatNowFa()
+  );
+
+  res.status(201).json({ ok: true, state: buildCampaignSnapshot() });
+});
+
+// DELETE patient testimonial
+app.delete('/api/admin/testimonials/:id', (req, res) => {
+  const rawId = Number(String(req.params.id).replace(/^item-/, ''));
+  db.prepare('DELETE FROM testimonials WHERE id = ?').run(rawId);
+  res.json({ ok: true, state: buildCampaignSnapshot() });
 });
 
 // PATCH update lead status or note
@@ -232,10 +399,11 @@ app.put('/api/admin/settings', (req, res) => {
     endIso,
     totalCapacity,
     capacityMode,
-    autoDecrementMinutes,
     notifyEmail,
     crmWebhookUrl,
     crmHmacSecret,
+    gapgptApiKey,
+    gapgptModel,
     discounts,
   } = req.body || {};
 
@@ -246,10 +414,11 @@ app.put('/api/admin/settings', (req, res) => {
     ...(endIso ? { endIso } : {}),
     ...(totalCapacity ? { totalCapacity: Number(totalCapacity) } : {}),
     ...(capacityMode ? { capacityMode } : {}),
-    ...(autoDecrementMinutes ? { autoDecrementMinutes: Number(autoDecrementMinutes) } : {}),
     ...(typeof notifyEmail === 'string' ? { notifyEmail } : {}),
     ...(typeof crmWebhookUrl === 'string' ? { crmWebhookUrl } : {}),
     ...(typeof crmHmacSecret === 'string' && crmHmacSecret ? { crmHmacSecret } : {}),
+    ...(typeof gapgptApiKey === 'string' && gapgptApiKey ? { gapgptApiKey: gapgptApiKey.trim() } : {}),
+    ...(typeof gapgptModel === 'string' && gapgptModel ? { gapgptModel: gapgptModel.trim() } : {}),
   });
 
   if (Array.isArray(discounts)) {
@@ -297,7 +466,6 @@ app.post('/api/auth/login', (req, res) => {
 });
 
 // Serve static build in production
-import { fileURLToPath } from 'node:url';
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const distPath = path.resolve(__dirname, '../../web/dist');
 if (fs.existsSync(distPath)) {

@@ -10,6 +10,7 @@ const NAV_ITEMS = [
   { to: '/', label: 'صفحه اصلی' },
   { to: '/black-friday', label: 'جشنواره بلک فرایدی', highlight: true },
   { to: '/services', label: 'خدمات' },
+  { to: '/testimonials', label: 'نظرات مراجعین' },
   { to: '/gallery', label: 'نمونه‌کارها' },
   { to: '/about', label: 'درباره ما' },
   { to: '/contact-us', label: 'تماس با ما' },
@@ -17,14 +18,12 @@ const NAV_ITEMS = [
 
 export const Navbar: React.FC = () => {
   const [open, setOpen] = useState(false);
-  const { state, confirmedCount, remainingCapacity, isCapacityFull, maxDiscount } =
+  const { state, remainingCapacity, isCapacityFull, maxDiscount } =
     useCampaignStore();
 
   const capacityBadgeText = isCapacityFull
     ? 'ظرفیت ویژه جشنواره تکمیل شده است'
-    : confirmedCount > 0
-    ? `ظرفیت باقی‌مانده: ${formatFa(remainingCapacity)} نفر از ${formatFa(state.totalCapacity)} نفر`
-    : `ظرفیت کل جشنواره: ${formatFa(state.totalCapacity)} نفر`;
+    : `ظرفیت باقی‌مانده: ${formatFa(remainingCapacity)} نفر از ${formatFa(state.totalCapacity)} نفر`;
 
   return (
     <>

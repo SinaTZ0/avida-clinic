@@ -1,4 +1,3 @@
-// SQLite persistence using Node's built-in `node:sqlite` (Node >= 22.13). No native deps.
 import { DatabaseSync } from 'node:sqlite';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -59,6 +58,16 @@ CREATE TABLE IF NOT EXISTS ads (
   clicks INTEGER NOT NULL DEFAULT 0,
   created_at TEXT NOT NULL
 );
+CREATE TABLE IF NOT EXISTS testimonials (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  title TEXT NOT NULL,
+  patient_name TEXT NOT NULL DEFAULT 'مراجع کلینیک آویدا',
+  category TEXT NOT NULL DEFAULT 'veneer',
+  media_type TEXT NOT NULL DEFAULT 'video',
+  media_url TEXT NOT NULL,
+  description TEXT NOT NULL DEFAULT '',
+  created_at TEXT NOT NULL
+);
 CREATE TABLE IF NOT EXISTS sessions (
   token_hash TEXT PRIMARY KEY,
   email TEXT NOT NULL,
@@ -73,13 +82,15 @@ CREATE TABLE IF NOT EXISTS counters (
 const DEFAULT_SETTINGS = {
   isActive: true,
   isBlackFridayTheme: true,
-  startIso: '2026-11-22T00:00:00+03:30',
+  startIso: '2026-11-22T08:00:00+03:30',
   endIso: '2026-12-03T23:59:59+03:30',
   totalCapacity: 51,
-  capacityMode: 'confirmed',
+  capacityMode: 'hybrid',
   notifyEmail: '',
   crmWebhookUrl: '',
   crmHmacSecret: '',
+  gapgptApiKey: '',
+  gapgptModel: 'gpt-4o-mini',
 };
 
 const DEFAULT_DISCOUNTS = [
@@ -99,12 +110,44 @@ if (!db.prepare('SELECT 1 FROM discounts LIMIT 1').get()) {
   DEFAULT_DISCOUNTS.forEach((d, i) => ins.run(d[0], i, d[1], d[2], d[3], d[4], d[5], d[6], d[7]));
 }
 
+if (!db.prepare('SELECT 1 FROM testimonials LIMIT 1').get()) {
+  const insT = db.prepare(
+    'INSERT INTO testimonials (title, patient_name, category, media_type, media_url, description, created_at) VALUES (?,?,?,?,?,?,?)'
+  );
+  insT.run(
+    'اصلاح طرح لبخند و لمینیت سرامیکی',
+    'مراجع زیبایی کلینیک آویدا',
+    'veneer',
+    'image',
+    '/images/smile-after-1536.webp',
+    'طراحی لبخند هماهنگ با فرم چهره با حفظ سلامت لثه و مینای دندان به همراه پیگیری‌های دوره‌ای پس از درمان.',
+    'آذر ۱۴۰۵'
+  );
+  insT.run(
+    'کاشت پایه ایمپلنت و روکش نهایی',
+    'مراجع ایمپلنت کلینیک آویدا',
+    'implant',
+    'image',
+    '/images/bf/gift-implant-hero.jpg',
+    'جایگزینی دندان از دست رفته با پایه ایمپلنت استاندارد، تا یک‌سال گارانتی درمان و پیگیری مستمر پس از جراحی.',
+    'آذر ۱۴۰۵'
+  );
+  insT.run(
+    'درمان ریشه و بازسازی تاج دندان',
+    'مراجع درمانی کلینیک آویدا',
+    'root-filling',
+    'image',
+    '/images/bf/marble-tooth.jpg',
+    'پاکسازی و پلمپ کامل کانال‌های ریشه جهت حفظ دندان طبیعی در محیط آرام و استریل کلینیک آویدا گرگان.',
+    'آذر ۱۴۰۵'
+  );
+}
+
 export function getSettings() {
   const out = { ...DEFAULT_SETTINGS };
   for (const row of db.prepare('SELECT key, value FROM settings').all()) {
     out[row.key] = JSON.parse(row.value);
   }
-  out.capacityMode = 'confirmed';
   return out;
 }
 
@@ -137,6 +180,23 @@ export function updateDiscount(d) {
   db.prepare(
     'UPDATE discounts SET title = ?, cash_percent = ?, installment_percent = ?, base_price_toman = ? WHERE id = ?'
   ).run(d.title, d.cashPercent, d.installmentPercent, d.basePriceToman ?? null, d.id);
+}
+
+export function getTestimonials() {
+  return db
+    .prepare('SELECT * FROM testimonials ORDER BY id DESC')
+    .all()
+    .map((r) => ({
+      id: `item-${r.id}`,
+      rawId: r.id,
+      title: r.title,
+      patientName: r.patient_name,
+      category: r.category,
+      mediaType: r.media_type,
+      mediaUrl: r.media_url,
+      description: r.description,
+      createdAtFa: r.created_at,
+    }));
 }
 
 export function incrementCounter(key, by = 1) {

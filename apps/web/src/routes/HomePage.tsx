@@ -22,7 +22,7 @@ import { DiscountVisualizerCard, formatFa } from '../components/AnimatedCounter'
 import { TestimonialsMarquee } from '../components/TestimonialsMarquee';
 
 export const HomePage: React.FC = () => {
-  const { state, confirmedCount, remainingCapacity, isCapacityFull, maxDiscount } =
+  const { state, remainingCapacity, isCapacityFull, maxDiscount } =
     useCampaignStore();
   const [activeChip, setActiveChip] = useState(LABKHANDYAR_CHIPS[0]);
   const [activeOfferIdx, setActiveOfferIdx] = useState(0);
@@ -45,9 +45,7 @@ export const HomePage: React.FC = () => {
 
   const capacityBadge = isCapacityFull
     ? 'ظرفیت ویژه جشنواره تکمیل شده است'
-    : confirmedCount > 0
-    ? `ظرفیت باقی‌مانده: ${formatFa(remainingCapacity)} از ${formatFa(state.totalCapacity)} نفر`
-    : `ظرفیت کل جشنواره: ${formatFa(state.totalCapacity)} نفر`;
+    : `ظرفیت باقی‌مانده: ${formatFa(remainingCapacity)} از ${formatFa(state.totalCapacity)} نفر`;
 
   return (
     <main className="mx-auto max-w-6xl px-4 pb-12 pt-5">

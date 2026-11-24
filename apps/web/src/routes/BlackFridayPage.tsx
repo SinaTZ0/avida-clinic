@@ -11,7 +11,7 @@ import { LeadForm } from '../components/LeadForm';
 import { DiscountVisualizerCard, formatFa } from '../components/AnimatedCounter';
 
 export const BlackFridayPage: React.FC = () => {
-  const { state, confirmedCount, remainingCapacity, isCapacityFull, maxDiscount, updateState } =
+  const { state, remainingCapacity, isCapacityFull, maxDiscount, updateState } =
     useCampaignStore();
 
   useEffect(() => {
@@ -29,9 +29,7 @@ export const BlackFridayPage: React.FC = () => {
 
   const capacityBadge = isCapacityFull
     ? 'ظرفیت ویژه جشنواره تکمیل شده است'
-    : confirmedCount > 0
-    ? `ظرفیت باقی‌مانده: ${formatFa(remainingCapacity)} از ${formatFa(state.totalCapacity)} نفر`
-    : `ظرفیت کل جشنواره: ${formatFa(state.totalCapacity)} نفر`;
+    : `ظرفیت باقی‌مانده: ${formatFa(remainingCapacity)} از ${formatFa(state.totalCapacity)} نفر`;
 
   return (
     <main className="mx-auto max-w-6xl px-4 pb-12 pt-5">

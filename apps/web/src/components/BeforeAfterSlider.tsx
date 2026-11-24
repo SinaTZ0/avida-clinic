@@ -1,38 +1,68 @@
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import { MoveHorizontal } from 'lucide-react';
 
 export const BeforeAfterSlider: React.FC = () => {
-  const [position, setPosition] = useState(52);
+  const [position, setPosition] = useState(50);
+  const containerRef = useRef<HTMLDivElement>(null);
+
+  const updateFromClientX = (clientX: number) => {
+    const el = containerRef.current;
+    if (!el) return;
+    const rect = el.getBoundingClientRect();
+    const pct = ((clientX - rect.left) / Math.max(1, rect.width)) * 100;
+    setPosition(Math.min(95, Math.max(5, Math.round(pct))));
+  };
 
   return (
-    <div className="relative select-none overflow-hidden rounded-2xl border border-white/10 bg-[#0A0F0C]">
+    <div
+      ref={containerRef}
+      dir="ltr"
+      onPointerDown={(e) => {
+        e.currentTarget.setPointerCapture?.(e.pointerId);
+        updateFromClientX(e.clientX);
+      }}
+      onPointerMove={(e) => {
+        if (e.buttons === 1) {
+          updateFromClientX(e.clientX);
+        }
+      }}
+      className="relative cursor-ew-resize select-none overflow-hidden rounded-2xl border border-white/10 bg-[#0A0F0C] touch-pan-y"
+    >
       <div className="relative aspect-[16/10] w-full">
-        {/* After image (bottom layer) */}
+        {/* After image (bottom layer - right side) */}
         <img
           src="/images/smile-after-1536.webp"
           alt="لبخند پس از درمان لمینیت آویدا"
-          className="h-full w-full object-cover"
+          draggable={false}
+          className="pointer-events-none h-full w-full object-cover"
           loading="lazy"
         />
 
-        {/* Before image (clipped top layer) */}
+        {/* Before image (clipped top layer - left side from 0% to position%) */}
         <div
-          className="absolute inset-0 overflow-hidden"
+          className="pointer-events-none absolute inset-0 overflow-hidden"
           style={{ clipPath: `inset(0 ${100 - position}% 0 0)` }}
         >
           <img
             src="/images/smile-before-1536.webp"
             alt="لبخند پیش از درمان"
-            className="h-full w-full object-cover"
+            draggable={false}
+            className="pointer-events-none h-full w-full object-cover"
             loading="lazy"
           />
         </div>
 
         {/* Labels */}
-        <span className="pointer-events-none absolute top-3 right-3 rounded-full bg-black/70 px-2.5 py-1 text-[11px] font-medium text-white backdrop-blur-md border border-white/10">
+        <span
+          dir="rtl"
+          className="pointer-events-none absolute top-3 left-3 rounded-full border border-white/10 bg-black/70 px-2.5 py-1 text-xs font-medium text-white backdrop-blur-md"
+        >
           قبل از درمان
         </span>
-        <span className="pointer-events-none absolute top-3 left-3 rounded-full bg-[#4CB75A]/90 px-2.5 py-1 text-[11px] font-bold text-[#061009]">
+        <span
+          dir="rtl"
+          className="pointer-events-none absolute top-3 right-3 rounded-full bg-[#4CB75A]/90 px-2.5 py-1 text-xs font-bold text-[#061009]"
+        >
           پس از لمینیت
         </span>
 
@@ -47,15 +77,16 @@ export const BeforeAfterSlider: React.FC = () => {
           </div>
         </div>
 
-        {/* Accessible range input */}
+        {/* Keyboard-accessible LTR range input */}
         <input
           type="range"
+          dir="ltr"
           min={5}
           max={95}
           value={position}
           onChange={(e) => setPosition(Number(e.target.value))}
           aria-label="مقایسه قبل و بعد از درمان لبخند"
-          className="absolute inset-0 h-full w-full cursor-ew-resize opacity-0"
+          className="sr-only"
         />
       </div>
     </div>

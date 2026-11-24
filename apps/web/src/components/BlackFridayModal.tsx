@@ -13,7 +13,7 @@ const toPersianDigits = (n: number, pad = 2) =>
   }).format(n);
 
 export const BlackFridayModal: React.FC = () => {
-  const { state, confirmedCount, remainingCapacity, isCapacityFull } = useCampaignStore();
+  const { state, remainingCapacity, isCapacityFull } = useCampaignStore();
   const [open, setOpen] = useState(false);
   const [nowMs, setNowMs] = useState(() => Date.now());
 
@@ -74,9 +74,7 @@ export const BlackFridayModal: React.FC = () => {
 
   const capacityText = isCapacityFull
     ? 'ظرفیت ویژه جشنواره تکمیل شد'
-    : confirmedCount > 0
-    ? `ظرفیت باقی‌مانده: ${toPersianDigits(remainingCapacity, 1)} از ${toPersianDigits(state.totalCapacity, 1)} نفر`
-    : `ظرفیت کل جشنواره: ${toPersianDigits(state.totalCapacity, 1)} نفر`;
+    : `ظرفیت باقی‌مانده: ${toPersianDigits(remainingCapacity, 1)} از ${toPersianDigits(state.totalCapacity, 1)} نفر`;
 
   return (
     <div
