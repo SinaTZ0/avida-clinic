@@ -53,12 +53,11 @@ export interface DiscountRow {
   cashPercent: number;
   installmentPercent: number;
   basePriceToman: number | null;
-  samplePriceToman: number;
   image: string;
   featured?: boolean;
 }
 
-export type CapacityMode = 'auto' | 'confirmed' | 'hybrid';
+export type CapacityMode = 'confirmed';
 
 export interface CampaignState {
   isActive: boolean;
@@ -67,7 +66,6 @@ export interface CampaignState {
   endIso: string;
   totalCapacity: number;
   capacityMode: CapacityMode;
-  autoDecrementMinutes: number;
   notifyEmail: string;
   crmWebhookUrl: string;
   crmHmacConfigured: boolean;
@@ -77,7 +75,7 @@ export interface CampaignState {
   ads: AdChannel[];
 }
 
-const STORAGE_KEY = 'avida.campaign.store.v2';
+const STORAGE_KEY = 'avida.campaign.store.v3';
 const AUTH_KEY = 'avida.admin.session.v1';
 
 export const TREATMENT_LABELS: Record<TreatmentKey, string> = {
@@ -87,152 +85,88 @@ export const TREATMENT_LABELS: Record<TreatmentKey, string> = {
   both: 'مشاوره ایمپلنت و لمینیت',
 };
 
+const DEFAULT_DISCOUNTS: DiscountRow[] = [
+  {
+    id: 'implant-base',
+    title: 'پایه ایمپلنت',
+    subtitle: 'بررسی گزینه درمانی متناسب با وضعیت استخوان فک پس از معاینه',
+    cashPercent: 20,
+    installmentPercent: 10,
+    basePriceToman: null,
+    image: '/images/bf/gift-implant-hero.jpg',
+  },
+  {
+    id: 'implant-crown',
+    title: 'پایه ایمپلنت همراه با روکش',
+    subtitle: 'درمان کامل کاشت و روکش نهایی بر اساس طرح درمان پزشک',
+    cashPercent: 20,
+    installmentPercent: 10,
+    basePriceToman: null,
+    image: '/images/bf/marble-tooth.jpg',
+  },
+  {
+    id: 'laminate',
+    title: 'لمینیت',
+    subtitle: 'طراحی لبخند هماهنگ با فرم چهره پس از ارزیابی سلامت لثه و مینا',
+    cashPercent: 25,
+    installmentPercent: 15,
+    basePriceToman: null,
+    image: '/images/smile-after-768.webp',
+    featured: true,
+  },
+];
+
 const INITIAL_STATE: CampaignState = {
   isActive: true,
   isBlackFridayTheme: true,
   startIso: '2026-11-22T00:00:00+03:30',
   endIso: '2026-12-03T23:59:59+03:30',
   totalCapacity: 51,
-  capacityMode: 'hybrid',
-  autoDecrementMinutes: 335,
-  notifyEmail: 'consult@avidadental.ir',
-  crmWebhookUrl: 'https://crm.avidadental.ir/webhooks/black-friday',
-  crmHmacConfigured: true,
-  pageViews: 50,
-  discounts: [
-    {
-      id: 'implant-base',
-      title: 'پایه ایمپلنت',
-      subtitle: 'کاشت پایه تیتانیومی استاندارد با ضمانت کلینیک',
-      cashPercent: 20,
-      installmentPercent: 10,
-      basePriceToman: null,
-      samplePriceToman: 18000000,
-      image: '/images/bf/gift-implant-hero.jpg',
-    },
-    {
-      id: 'implant-crown',
-      title: 'پایه ایمپلنت همراه با روکش',
-      subtitle: 'درمان کامل ایمپلنت به همراه روکش نهایی زیرکونیا',
-      cashPercent: 20,
-      installmentPercent: 10,
-      basePriceToman: null,
-      samplePriceToman: 28000000,
-      image: '/images/bf/marble-tooth.jpg',
-    },
-    {
-      id: 'laminate',
-      title: 'لمینیت',
-      subtitle: 'طراحی لبخند سرامیکی طبیعی و هماهنگ با چهره',
-      cashPercent: 25,
-      installmentPercent: 15,
-      basePriceToman: null,
-      samplePriceToman: 14000000,
-      image: '/images/smile-after-768.webp',
-      featured: true,
-    },
-  ],
-  leads: [
-    {
-      id: 'lead-1',
-      fullName: 'سارا احمدی',
-      phone: '09120001001',
-      treatment: 'laminate',
-      createdAtFa: '۱۴۰۵/۰۹/۰۲، ۱۸:۵۶',
-      dayFa: '۱۴۰۵/۰۹/۰۲',
-      source: 'manual-demo-news / banner',
-      status: 'رزرو نهایی',
-      crmStatus: 'ارسال‌شده به CRM',
-      note: 'وقت معاینه برای دوشنبه ساعت ۱۶ ثبت شد',
-    },
-    {
-      id: 'lead-2',
-      fullName: 'امیرحسین رضایی',
-      phone: '09120001002',
-      treatment: 'implant-crown',
-      createdAtFa: '۱۴۰۵/۰۹/۰۲، ۱۷:۲۰',
-      dayFa: '۱۴۰۵/۰۹/۰۲',
-      source: 'gorgan-portal-top / banner',
-      status: 'رزرو نهایی',
-      crmStatus: 'ارسال‌شده به CRM',
-      note: 'متقاضی ۲ واحد ایمپلنت؛ شرایط اقساط توضیح داده شد',
-    },
-    {
-      id: 'lead-3',
-      fullName: 'مریم کاظمی',
-      phone: '09120001003',
-      treatment: 'laminate',
-      createdAtFa: '۱۴۰۵/۰۹/۰۲، ۱۵:۱۰',
-      dayFa: '۱۴۰۵/۰۹/۰۲',
-      source: 'ورود مستقیم',
-      status: 'ارجاع به پذیرش',
-      crmStatus: 'ارسال‌شده به CRM',
-      note: 'پرونده اولیه تشکیل شد، منتظر تأیید ساعت حضور',
-    },
-    {
-      id: 'lead-4',
-      fullName: 'علی محمدی',
-      phone: '09120001004',
-      treatment: 'implant-base',
-      createdAtFa: '۱۴۰۵/۰۹/۰۱، ۱۹:۴۵',
-      dayFa: '۱۴۰۵/۰۹/۰۱',
-      source: 'manual-demo-news / banner',
-      status: 'تماس و پیگیری',
-      crmStatus: 'ارسال‌شده به CRM',
-      note: 'نیاز به ارسال عکس OPG در واتساپ',
-    },
-    {
-      id: 'lead-5',
-      fullName: 'نیلوفر کریمی',
-      phone: '09120001005',
-      treatment: 'both',
-      createdAtFa: '۱۴۰۵/۰۹/۰۱، ۱۴:۱۲',
-      dayFa: '۱۴۰۵/۰۹/۰۱',
-      source: 'instagram-story-bf / social',
-      status: 'جدید',
-      crmStatus: 'ارسال‌شده به CRM',
-      note: '',
-    },
-  ],
-  ads: [
-    {
-      id: 'ad-1',
-      name: 'سایت خبری استان — بنر صفحه اول',
-      code: 'manual-demo-news',
-      platformType: 'پرتال خبری استانی',
-      placementType: 'لیدربرد بالای صفحه (۷۲۸×۹۰)',
-      proposedBudget: 12000000,
-      actualSpend: 5200000,
-      schedule: '۱ تا ۱۲ آذر ۱۴۰۵',
-      status: 'در حال اجرا',
-      clicks: 28,
-    },
-    {
-      id: 'ad-2',
-      name: 'پرتال جامع شهر — ستون کناری',
-      code: 'gorgan-portal-top',
-      platformType: 'سایت محلی',
-      placementType: 'مستطیل میانی (۳۰۰×۲۵۰)',
-      proposedBudget: 8000000,
-      actualSpend: 4500000,
-      schedule: '۱ تا ۱۰ آذر ۱۴۰۵',
-      status: 'در حال اجرا',
-      clicks: 14,
-    },
-    {
-      id: 'ad-3',
-      name: 'پیج اینستاگرام سلامت استان',
-      code: 'instagram-story-bf',
-      platformType: 'شبکه اجتماعی',
-      placementType: 'استوری و پست مربع (۱۰۸۰×۱۰۸۰)',
-      proposedBudget: 5000000,
-      actualSpend: 0,
-      schedule: '۳ تا ۱۲ آذر ۱۴۰۵',
-      status: 'تأیید مدیریت شد',
-      clicks: 10,
-    },
-  ],
+  capacityMode: 'confirmed',
+  notifyEmail: '',
+  crmWebhookUrl: '',
+  crmHmacConfigured: false,
+  pageViews: 0,
+  discounts: DEFAULT_DISCOUNTS,
+  leads: [],
+  ads: [],
 };
+
+function sanitizeDiscounts(rows?: DiscountRow[]): DiscountRow[] {
+  if (!Array.isArray(rows) || rows.length === 0) return DEFAULT_DISCOUNTS;
+  return DEFAULT_DISCOUNTS.map((def) => {
+    const found = rows.find((r) => r.id === def.id);
+    if (!found) return def;
+    return {
+      ...def,
+      title: found.title || def.title,
+      subtitle: found.subtitle || def.subtitle,
+      cashPercent: Number(found.cashPercent) > 0 ? Number(found.cashPercent) : def.cashPercent,
+      installmentPercent:
+        Number(found.installmentPercent) > 0
+          ? Number(found.installmentPercent)
+          : def.installmentPercent,
+      basePriceToman:
+        found.basePriceToman && Number(found.basePriceToman) > 0
+          ? Number(found.basePriceToman)
+          : null,
+      featured: def.featured,
+    };
+  });
+}
+
+function sanitizeState(raw: Partial<CampaignState> | null | undefined): CampaignState {
+  if (!raw) return INITIAL_STATE;
+  return {
+    ...INITIAL_STATE,
+    ...raw,
+    totalCapacity: Number(raw.totalCapacity) > 0 ? Number(raw.totalCapacity) : 51,
+    capacityMode: 'confirmed',
+    discounts: sanitizeDiscounts(raw.discounts),
+    leads: Array.isArray(raw.leads) ? raw.leads : [],
+    ads: Array.isArray(raw.ads) ? raw.ads : [],
+  };
+}
 
 export function normalizeIranPhone(value: string): string {
   let digits = value
@@ -248,7 +182,7 @@ export function loadCampaignState(): CampaignState {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (!raw) return INITIAL_STATE;
-    return { ...INITIAL_STATE, ...JSON.parse(raw) };
+    return sanitizeState(JSON.parse(raw));
   } catch {
     return INITIAL_STATE;
   }
@@ -256,19 +190,19 @@ export function loadCampaignState(): CampaignState {
 
 export function saveCampaignState(next: CampaignState): void {
   try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
+    const clean = sanitizeState(next);
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(clean));
     window.dispatchEvent(new CustomEvent('avida-campaign-updated'));
   } catch {
     // ignore storage errors
   }
 }
 
-// Fetch live state from Express + SQLite backend (/api/campaign)
 export async function syncCampaignFromServer(): Promise<CampaignState | null> {
   try {
     const res = await fetch('/api/campaign', { headers: { Accept: 'application/json' } });
     if (!res.ok) return null;
-    const data = (await res.json()) as CampaignState;
+    const data = sanitizeState((await res.json()) as Partial<CampaignState>);
     saveCampaignState(data);
     return data;
   } catch {
@@ -276,21 +210,17 @@ export async function syncCampaignFromServer(): Promise<CampaignState | null> {
   }
 }
 
+/**
+ * Capacity calculation strictly based on confirmed reservations ('رزرو نهایی').
+ * No scheduled/timer-based or fabricated decrement is ever applied.
+ */
+export function computeConfirmedReservations(state: CampaignState): number {
+  return state.leads.filter((l) => l.status === 'رزرو نهایی').length;
+}
+
 export function computeRemainingCapacity(state: CampaignState): number {
-  const startMs = new Date(state.startIso).getTime();
-  const elapsedMin = Math.max(0, (Date.now() - startMs) / 60000);
-  const autoUsed = Math.min(
-    8,
-    Math.floor(elapsedMin / Math.max(1, state.autoDecrementMinutes))
-  );
-  const confirmedUsed = state.leads.filter((l) => l.status === 'رزرو نهایی').length;
-
-  let used = 0;
-  if (state.capacityMode === 'auto') used = Math.max(6, autoUsed);
-  else if (state.capacityMode === 'confirmed') used = confirmedUsed;
-  else used = Math.max(8, autoUsed, confirmedUsed);
-
-  return Math.max(0, state.totalCapacity - used);
+  const confirmedUsed = computeConfirmedReservations(state);
+  return Math.max(0, state.totalCapacity - confirmedUsed);
 }
 
 export function submitPublicLead(input: {
@@ -306,7 +236,7 @@ export function submitPublicLead(input: {
     return {
       ok: false,
       expired: true,
-      message: 'مهلت ثبت‌نام در جشنواره به پایان رسیده است.',
+      message: 'مهلت ثبت درخواست در جشنواره به پایان رسیده است.',
     };
   }
 
@@ -324,7 +254,7 @@ export function submitPublicLead(input: {
       ok: false,
       duplicate: true,
       message:
-        'این شماره تماس پیش‌تر در جشنواره ثبت شده است. همکاران مشاوره آویدا به‌زودی با شما تماس خواهند گرفت.',
+        'این شماره تماس پیش‌تر در جشنواره ثبت شده است. همکاران مشاوره کلینیک آویدا پس از بررسی با شما تماس خواهند گرفت.',
     };
   }
 
@@ -333,8 +263,8 @@ export function submitPublicLead(input: {
     fullName: input.fullName.trim(),
     phone: normalized,
     treatment: input.treatment,
-    createdAtFa: '۱۴۰۵/۰۹/۰۲، اکنون',
-    dayFa: '۱۴۰۵/۰۹/۰۲',
+    createdAtFa: 'ثبت‌شده در جشنواره',
+    dayFa: 'آذر ۱۴۰۵',
     source: input.source || 'ورود مستقیم',
     status: 'جدید',
     crmStatus: state.crmWebhookUrl ? 'ارسال‌شده به CRM' : 'در صف ارسال CRM',
@@ -346,7 +276,6 @@ export function submitPublicLead(input: {
     leads: [newLead, ...state.leads],
   });
 
-  // Also persist asynchronously to SQLite backend (/api/campaign/leads)
   fetch('/api/campaign/leads', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
@@ -372,7 +301,7 @@ export function submitPublicLead(input: {
   return {
     ok: true,
     message:
-      'درخواست شما با موفقیت ثبت شد! همکاران کال‌سنتر آویدا در اولین فرصت با شما تماس می‌گیرند. (ثبت شماره به معنای رزرو قطعی ظرفیت نیست و نوبت نهایی پس از تماس مشاور ثبت می‌شود.)',
+      'درخواست مشاوره شما با موفقیت ثبت شد. ثبت این فرم به معنای رزرو قطعی نوبت یا ظرفیت نیست؛ کارشناسان کلینیک آویدا گرگان پس از بررسی برای هماهنگی زمان معاینه و تأیید نهایی با شما تماس می‌گیرند.',
   };
 }
 
@@ -397,11 +326,10 @@ export function useCampaignStore() {
 
   const updateState = (updater: (prev: CampaignState) => CampaignState) => {
     const prev = loadCampaignState();
-    const next = updater(prev);
+    const next = sanitizeState(updater(prev));
     saveCampaignState(next);
     setState(next);
 
-    // Sync settings/discounts changes to SQLite backend
     fetch('/api/admin/settings', {
       method: 'PUT',
       headers: { 'Content-Type': 'application/json' },
@@ -411,8 +339,7 @@ export function useCampaignStore() {
         startIso: next.startIso,
         endIso: next.endIso,
         totalCapacity: next.totalCapacity,
-        capacityMode: next.capacityMode,
-        autoDecrementMinutes: next.autoDecrementMinutes,
+        capacityMode: 'confirmed',
         notifyEmail: next.notifyEmail,
         crmWebhookUrl: next.crmWebhookUrl,
         discounts: next.discounts,
@@ -420,9 +347,15 @@ export function useCampaignStore() {
     }).catch(() => {});
   };
 
+  const confirmedCount = computeConfirmedReservations(state);
+  const remainingCapacity = computeRemainingCapacity(state);
+  const isCapacityFull = remainingCapacity <= 0;
+
   return {
     state,
-    remainingCapacity: computeRemainingCapacity(state),
+    confirmedCount,
+    remainingCapacity,
+    isCapacityFull,
     maxDiscount: Math.max(...state.discounts.map((d) => d.cashPercent), 25),
     updateState,
   };

@@ -16,7 +16,6 @@ import {
 import {
   AdApprovalStatus,
   AdChannel,
-  CapacityMode,
   LeadStatus,
   TREATMENT_LABELS,
   TreatmentKey,
@@ -389,8 +388,13 @@ export const AdminCampaignPage: React.FC = () => {
             </div>
           </div>
 
-          {/* Leads List (matches leads-row-workflow.png) */}
+          {/* Leads List */}
           <div className="mt-6 divide-y divide-white/10">
+            {filteredLeads.length === 0 ? (
+              <div className="py-10 text-center text-xs text-[#D8CCBF]/80">
+                هنوز هیچ درخواست مشاوره‌ای ثبت نشده است. به محض ثبت فرم در سایت، درخواست‌ها اینجا نمایش داده می‌شوند.
+              </div>
+            ) : null}
             {filteredLeads.map((lead, index) => {
               const noteVal = draftNotes[lead.id] ?? lead.note;
               const noteDirty = noteVal !== lead.note;
@@ -934,7 +938,7 @@ export const AdminCampaignPage: React.FC = () => {
                 </label>
               </div>
 
-              <div className="mt-5 grid gap-4 sm:grid-cols-3">
+              <div className="mt-5 grid gap-4 sm:grid-cols-2">
                 <div>
                   <label className="mb-1.5 block text-xs text-[#D8CCBF]">
                     ظرفیت کل جشنواره (نفر)
@@ -956,37 +960,9 @@ export const AdminCampaignPage: React.FC = () => {
                   <label className="mb-1.5 block text-xs text-[#D8CCBF]">
                     روش محاسبهٔ ظرفیت باقی‌مانده
                   </label>
-                  <select
-                    value={state.capacityMode}
-                    onChange={(e) =>
-                      updateState((prev) => ({
-                        ...prev,
-                        capacityMode: e.target.value as CapacityMode,
-                      }))
-                    }
-                    className="w-full rounded-xl border border-white/15 bg-[#121613] px-3.5 py-2.5 text-xs text-[#F5F0E6]"
-                  >
-                    <option value="auto">زمان‌بندی خودکار (کاهش ۱ نفر در هر بازه)</option>
-                    <option value="confirmed">فقط بر اساس لیدهای تأییدشده</option>
-                    <option value="hybrid">ترکیبی (بیشینهٔ زمان‌بندی و تأییدشده)</option>
-                  </select>
-                </div>
-
-                <div>
-                  <label className="mb-1.5 block text-xs text-[#D8CCBF]">
-                    بازهٔ کاهش هر ۱ نفر (دقیقه — ۳۳۵ دقیقه)
-                  </label>
-                  <input
-                    type="number"
-                    value={state.autoDecrementMinutes}
-                    onChange={(e) =>
-                      updateState((prev) => ({
-                        ...prev,
-                        autoDecrementMinutes: Math.max(10, Number(e.target.value) || 335),
-                      }))
-                    }
-                    className="w-full rounded-xl border border-white/15 bg-black/40 px-3.5 py-2.5 text-sm text-[#F5F0E6]"
-                  />
+                  <div className="rounded-xl border border-white/15 bg-[#121613] px-3.5 py-2.5 text-xs text-[#EAD8B0]">
+                    فقط بر اساس رزروهای تأییدشده («رزرو نهایی»)
+                  </div>
                 </div>
               </div>
 

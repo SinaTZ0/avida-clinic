@@ -1,9 +1,9 @@
 import React, { useState } from 'react';
 import { Link } from '@tanstack/react-router';
-import { Menu, X, Gift, PhoneCall, Calendar, UserCheck, Shield } from 'lucide-react';
+import { Menu, X, Gift, PhoneCall, MessageSquarePlus } from 'lucide-react';
 import { AvidaLogo } from './AvidaLogo';
 import { CAMPAIGN_CONFIG, CLINIC_INFO } from '../data/clinic';
-import { useAdminAuth, useCampaignStore } from '../data/campaignStore';
+import { useCampaignStore } from '../data/campaignStore';
 import { formatFa } from './AnimatedCounter';
 
 const NAV_ITEMS = [
@@ -17,8 +17,14 @@ const NAV_ITEMS = [
 
 export const Navbar: React.FC = () => {
   const [open, setOpen] = useState(false);
-  const { user } = useAdminAuth();
-  const { state, remainingCapacity, maxDiscount } = useCampaignStore();
+  const { state, confirmedCount, remainingCapacity, isCapacityFull, maxDiscount } =
+    useCampaignStore();
+
+  const capacityBadgeText = isCapacityFull
+    ? 'ظرفیت ویژه جشنواره تکمیل شده است'
+    : confirmedCount > 0
+    ? `ظرفیت باقی‌مانده: ${formatFa(remainingCapacity)} نفر از ${formatFa(state.totalCapacity)} نفر`
+    : `ظرفیت کل جشنواره: ${formatFa(state.totalCapacity)} نفر`;
 
   return (
     <>
@@ -29,30 +35,30 @@ export const Navbar: React.FC = () => {
             <button
               type="button"
               onClick={() => window.dispatchEvent(new CustomEvent('open-bf-modal'))}
-              className="inline-flex items-center gap-1 rounded-full bg-[#C81E32] px-2.5 py-0.5 text-[11px] font-bold text-white shadow transition hover:bg-[#E12238]"
+              className="inline-flex items-center gap-1 rounded-full bg-[#C81E32] px-2.5 py-0.5 text-xs font-bold text-white shadow transition hover:bg-[#E12238]"
             >
               <Gift className="h-3 w-3" />
               BLACK FRIDAY
             </button>
             <span>
-              جشنواره بلک فرایدی و روز مادر ({CAMPAIGN_CONFIG.dateLabelFa}) · تا{' '}
-              <strong className="text-[#EAD8B0]">{formatFa(maxDiscount)}٪ تخفیف</strong> · فقط{' '}
-              <strong className="text-[#FCA5A5]">{formatFa(remainingCapacity)} نفر</strong> ظرفیت باقی‌مانده
+              جشنواره بلک فرایدی و روز مادر آویدا ({CAMPAIGN_CONFIG.dateLabelFa}) · تا{' '}
+              <strong className="text-[#EAD8B0]">{formatFa(maxDiscount)}٪ تخفیف</strong> ·{' '}
+              <strong className="text-[#FCA5A5]">{capacityBadgeText}</strong>
             </span>
             <Link
               to="/black-friday"
               className="font-bold text-[#EAD8B0] underline decoration-[#EAD8B0]/50 underline-offset-4 hover:text-white"
             >
-              مشاهده تخفیفات ←
+              مشاهده شرایط و تخفیفات ←
             </Link>
           </div>
         </div>
       )}
 
-      {/* Floating Luxury Glass Pill Header */}
+      {/* Floating Luxury Glass Pill Header (No public /auth link) */}
       <header className="site-header-floating sticky top-3 z-40 mx-auto max-w-6xl px-4 pt-3">
         <div className="luxury-glass flex items-center justify-between gap-4 rounded-full px-5 py-2.5 sm:px-6">
-          <Link to="/" aria-label="آویدا — بازگشت به صفحه اصلی" className="shrink-0">
+          <Link to="/" aria-label="کلینیک دندانپزشکی آویدا — صفحه اصلی" className="shrink-0">
             <AvidaLogo size={32} />
           </Link>
 
@@ -81,22 +87,24 @@ export const Navbar: React.FC = () => {
             ))}
           </nav>
 
-          {/* Actions: Admin / Auth button + Phone circle + Warm Champagne Pill CTA */}
+          {/* Actions: Verified Gorgan Phones + Consultation Request CTA */}
           <div className="flex items-center gap-2">
-            <Link
-              to={user ? '/admin/campaign' : '/auth'}
-              aria-label={user ? 'حساب کاربری و مدیریت کمپین' : 'ورود به پنل مدیریت'}
-              title={user ? 'پنل مدیریت کمپین' : 'ورود مدیر'}
-              className="flex h-9 items-center gap-1.5 rounded-full border border-[#EAD8B0]/25 bg-white/[0.04] px-3 text-xs font-medium text-[#EAD8B0] transition hover:border-[#EAD8B0]/60 hover:bg-white/10"
+            <a
+              href={CLINIC_INFO.landlineHref}
+              dir="ltr"
+              aria-label={`تماس با تلفن ثابت کلینیک آویدا گرگان: ${CLINIC_INFO.landlineDisplay}`}
+              title={`تلفن ثابت: ${CLINIC_INFO.landlineDisplay}`}
+              className="hidden items-center gap-1.5 rounded-full border border-[#EAD8B0]/25 bg-white/[0.04] px-3 py-1.5 text-xs font-medium text-[#EAD8B0] transition hover:border-[#EAD8B0]/50 hover:bg-white/10 lg:inline-flex"
             >
-              {user ? <Shield className="h-3.5 w-3.5 text-[#4CB75A]" /> : <UserCheck className="h-3.5 w-3.5" />}
-              <span className="hidden lg:inline">{user ? 'پنل مدیریت' : 'ورود مدیر'}</span>
-            </Link>
+              <PhoneCall className="h-3.5 w-3.5 text-[#4CB75A]" />
+              <span>{CLINIC_INFO.landlineDisplay}</span>
+            </a>
 
             <a
-              href={CLINIC_INFO.phoneHref}
-              aria-label={`تماس با کلینیک: ${CLINIC_INFO.phoneDisplay}`}
-              className="flex h-9 w-9 items-center justify-center rounded-full border border-[#EAD8B0]/25 bg-white/[0.04] text-[#EAD8B0] transition hover:border-[#EAD8B0]/50 hover:bg-white/10"
+              href={CLINIC_INFO.mobileHref}
+              aria-label={`تماس با موبایل کلینیک آویدا گرگان: ${CLINIC_INFO.mobileDisplay}`}
+              title={`موبایل مشاوره: ${CLINIC_INFO.mobileDisplay}`}
+              className="flex h-9 w-9 items-center justify-center rounded-full border border-[#EAD8B0]/25 bg-white/[0.04] text-[#EAD8B0] transition hover:border-[#EAD8B0]/50 hover:bg-white/10 lg:hidden"
             >
               <PhoneCall className="h-4 w-4" />
             </a>
@@ -106,8 +114,8 @@ export const Navbar: React.FC = () => {
               hash="campaign-lead-form"
               className="btn-champagne hidden items-center gap-2 rounded-full px-5 py-2 text-xs font-bold sm:inline-flex"
             >
-              <Calendar className="h-3.5 w-3.5" />
-              <span>رزرو نوبت</span>
+              <MessageSquarePlus className="h-3.5 w-3.5" />
+              <span>{isCapacityFull ? 'مشاهده جشنواره' : 'ثبت درخواست مشاوره'}</span>
             </Link>
 
             <button
@@ -122,7 +130,7 @@ export const Navbar: React.FC = () => {
           </div>
         </div>
 
-        {/* Mobile Drawer */}
+        {/* Mobile Drawer (No public /auth link) */}
         {open && (
           <div className="luxury-glass mt-2 rounded-3xl p-4 md:hidden">
             <nav className="flex flex-col gap-1.5">
@@ -137,28 +145,40 @@ export const Navbar: React.FC = () => {
                 >
                   <span>{item.label}</span>
                   {item.highlight && (
-                    <span className="rounded-full bg-[#C81E32] px-2 py-0.5 text-[10px] font-bold text-white">
+                    <span className="rounded-full bg-[#C81E32] px-2 py-0.5 text-xs font-bold text-white">
                       تا {formatFa(maxDiscount)}٪
                     </span>
                   )}
                 </Link>
               ))}
-              <Link
-                to="/admin/campaign"
-                onClick={() => setOpen(false)}
-                className="flex items-center justify-between rounded-2xl px-4 py-2.5 text-sm font-medium text-[#EAD8B0] hover:bg-white/5"
-              >
-                <span>پنل مدیریت کمپین</span>
-                <Shield className="h-4 w-4" />
-              </Link>
+
+              <div className="mt-2 grid grid-cols-2 gap-2 border-t border-white/10 pt-3">
+                <a
+                  href={CLINIC_INFO.landlineHref}
+                  dir="ltr"
+                  className="flex items-center justify-center gap-1.5 rounded-2xl border border-[#EAD8B0]/25 bg-black/35 py-2.5 text-xs font-bold text-[#EAD8B0]"
+                >
+                  <PhoneCall className="h-3.5 w-3.5 text-[#4CB75A]" />
+                  <span>{CLINIC_INFO.landlineDisplay}</span>
+                </a>
+                <a
+                  href={CLINIC_INFO.mobileHref}
+                  dir="ltr"
+                  className="flex items-center justify-center gap-1.5 rounded-2xl border border-[#EAD8B0]/25 bg-black/35 py-2.5 text-xs font-bold text-[#EAD8B0]"
+                >
+                  <PhoneCall className="h-3.5 w-3.5 text-[#EAD8B0]" />
+                  <span>{CLINIC_INFO.mobileDisplay}</span>
+                </a>
+              </div>
+
               <Link
                 to="/black-friday"
                 hash="campaign-lead-form"
                 onClick={() => setOpen(false)}
                 className="btn-champagne mt-2 flex items-center justify-center gap-2 rounded-full px-4 py-2.5 text-sm font-bold"
               >
-                <Calendar className="h-4 w-4" />
-                <span>رزرو نوبت مشاوره رایگان</span>
+                <MessageSquarePlus className="h-4 w-4" />
+                <span>ثبت درخواست مشاوره رایگان</span>
               </Link>
             </nav>
           </div>

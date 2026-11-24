@@ -76,20 +76,18 @@ const DEFAULT_SETTINGS = {
   startIso: '2026-11-22T00:00:00+03:30',
   endIso: '2026-12-03T23:59:59+03:30',
   totalCapacity: 51,
-  capacityMode: 'hybrid', // 'auto' | 'confirmed' | 'hybrid'
-  autoDecrementMinutes: 335,
+  capacityMode: 'confirmed',
   notifyEmail: '',
   crmWebhookUrl: '',
   crmHmacSecret: '',
 };
 
 const DEFAULT_DISCOUNTS = [
-  ['implant-base', 'پایه ایمپلنت', 'کاشت پایه ایمپلنت؛ گزینهٔ درمانی پس از معاینه مشخص می‌شود', 20, 10, 18000000, '/images/bf/gift-implant-hero.jpg', 0],
-  ['implant-crown', 'پایه ایمپلنت همراه با روکش', 'درمان کامل کاشت و روکش نهایی با تأیید پزشک', 20, 10, 28000000, '/images/bf/marble-tooth.jpg', 0],
-  ['laminate', 'لمینیت', 'طراحی لبخند هماهنگ با فرم چهره', 25, 15, 14000000, '/images/smile-after-768.webp', 1],
+  ['implant-base', 'پایه ایمپلنت', 'بررسی گزینه درمانی متناسب با وضعیت استخوان فک پس از معاینه', 20, 10, 0, '/images/bf/gift-implant-hero.jpg', 0],
+  ['implant-crown', 'پایه ایمپلنت همراه با روکش', 'درمان کامل کاشت و روکش نهایی بر اساس طرح درمان پزشک', 20, 10, 0, '/images/bf/marble-tooth.jpg', 0],
+  ['laminate', 'لمینیت', 'طراحی لبخند هماهنگ با فرم چهره پس از ارزیابی سلامت لثه و مینا', 25, 15, 0, '/images/smile-after-768.webp', 1],
 ];
 
-// Seed once
 if (!db.prepare('SELECT 1 FROM settings LIMIT 1').get()) {
   const ins = db.prepare('INSERT INTO settings (key, value) VALUES (?, ?)');
   for (const [k, v] of Object.entries(DEFAULT_SETTINGS)) ins.run(k, JSON.stringify(v));
@@ -101,42 +99,12 @@ if (!db.prepare('SELECT 1 FROM discounts LIMIT 1').get()) {
   DEFAULT_DISCOUNTS.forEach((d, i) => ins.run(d[0], i, d[1], d[2], d[3], d[4], d[5], d[6], d[7]));
 }
 
-if (!db.prepare('SELECT 1 FROM leads LIMIT 1').get()) {
-  const insLead = db.prepare(
-    'INSERT INTO leads (full_name, phone, treatment, source, status, crm_status, note, consent_at, created_at, updated_at) VALUES (?,?,?,?,?,?,?,?,?,?)'
-  );
-  const seedLeads = [
-    ['سارا احمدی', '09120001001', 'laminate', 'manual-demo-news / banner', 'رزرو نهایی', 'ارسال‌شده به CRM', 'وقت معاینه برای دوشنبه ساعت ۱۶ ثبت شد', '۱۴۰۵/۰۹/۰۲، ۱۸:۵۶'],
-    ['امیرحسین رضایی', '09120001002', 'implant-crown', 'gorgan-portal-top / banner', 'رزرو نهایی', 'ارسال‌شده به CRM', 'متقاضی ۲ واحد ایمپلنت؛ شرایط اقساط توضیح داده شد', '۱۴۰۵/۰۹/۰۲، ۱۷:۲۰'],
-    ['مریم کاظمی', '09120001003', 'laminate', 'ورود مستقیم', 'ارجاع به پذیرش', 'ارسال‌شده به CRM', 'پرونده اولیه تشکیل شد، منتظر تأیید ساعت حضور', '۱۴۰۵/۰۹/۰۲، ۱۵:۱۰'],
-    ['علی محمدی', '09120001004', 'implant-base', 'manual-demo-news / banner', 'تماس و پیگیری', 'ارسال‌شده به CRM', 'نیاز به ارسال عکس OPG در واتساپ', '۱۴۰۵/۰۹/۰۱، ۱۹:۴۵'],
-    ['نیلوفر کریمی', '09120001005', 'both', 'instagram-story-bf / social', 'جدید', 'ارسال‌شده به CRM', '', '۱۴۰۵/۰۹/۰۱، ۱۴:۱۲'],
-  ];
-  for (const l of seedLeads) {
-    insLead.run(l[0], l[1], l[2], l[3], l[4], l[5], l[6], l[7], l[7], l[7]);
-  }
-}
-
-if (!db.prepare('SELECT 1 FROM ads LIMIT 1').get()) {
-  const insAd = db.prepare(
-    'INSERT INTO ads (name, code, platform_type, placement_type, proposed_budget, actual_spend, schedule, status, clicks, created_at) VALUES (?,?,?,?,?,?,?,?,?,?)'
-  );
-  const seedAds = [
-    ['سایت خبری استان — بنر صفحه اول', 'manual-demo-news', 'پرتال خبری استانی', 'لیدربرد بالای صفحه (۷۲۸×۹۰)', 12000000, 5200000, '۱ تا ۱۲ آذر ۱۴۰۵', 'در حال اجرا', 28],
-    ['پرتال جامع شهر — ستون کناری', 'gorgan-portal-top', 'سایت محلی', 'مستطیل میانی (۳۰۰×۲۵۰)', 8000000, 4500000, '۱ تا ۱۰ آذر ۱۴۰۵', 'در حال اجرا', 14],
-    ['پیج اینستاگرام سلامت استان', 'instagram-story-bf', 'شبکه اجتماعی', 'استوری و پست مربع (۱۰۸۰×۱۰۸۰)', 5000000, 0, '۳ تا ۱۲ آذر ۱۴۰۵', 'تأیید مدیریت شد', 10],
-  ];
-  for (const a of seedAds) {
-    insAd.run(a[0], a[1], a[2], a[3], a[4], a[5], a[6], a[7], a[8], new Date().toISOString());
-  }
-  incrementCounter('pageViews', 50);
-}
-
 export function getSettings() {
   const out = { ...DEFAULT_SETTINGS };
   for (const row of db.prepare('SELECT key, value FROM settings').all()) {
     out[row.key] = JSON.parse(row.value);
   }
+  out.capacityMode = 'confirmed';
   return out;
 }
 
@@ -157,10 +125,9 @@ export function getDiscounts() {
       id: r.id,
       title: r.title,
       subtitle: r.subtitle,
-      cashPercent: r.cash_percent,
-      installmentPercent: r.installment_percent,
-      basePriceToman: r.base_price_toman ?? null,
-      samplePriceToman: r.sample_price_toman,
+      cashPercent: Number(r.cash_percent) > 0 ? Number(r.cash_percent) : 20,
+      installmentPercent: Number(r.installment_percent) > 0 ? Number(r.installment_percent) : 10,
+      basePriceToman: r.base_price_toman && Number(r.base_price_toman) > 0 ? Number(r.base_price_toman) : null,
       image: r.image,
       featured: Boolean(r.featured),
     }));

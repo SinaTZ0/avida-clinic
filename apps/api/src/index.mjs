@@ -63,7 +63,7 @@ function buildCampaignSnapshot() {
       rawId: r.id,
     }));
 
-  const pageViews = getCounter('pageViews') || 50;
+  const pageViews = getCounter('pageViews') || 0;
 
   return {
     isActive: Boolean(settings.isActive),
@@ -71,10 +71,9 @@ function buildCampaignSnapshot() {
     startIso: settings.startIso,
     endIso: settings.endIso,
     totalCapacity: Number(settings.totalCapacity) || 51,
-    capacityMode: settings.capacityMode || 'hybrid',
-    autoDecrementMinutes: Number(settings.autoDecrementMinutes) || 335,
-    notifyEmail: settings.notifyEmail || 'consult@avidadental.ir',
-    crmWebhookUrl: settings.crmWebhookUrl || 'https://crm.avidadental.ir/webhooks/black-friday',
+    capacityMode: 'confirmed',
+    notifyEmail: settings.notifyEmail || '',
+    crmWebhookUrl: settings.crmWebhookUrl || '',
     crmHmacConfigured: Boolean(settings.crmHmacSecret),
     pageViews,
     discounts,
@@ -119,7 +118,20 @@ app.post('/api/campaign/leads', (req, res) => {
     return res.status(400).json({
       ok: false,
       expired: true,
-      message: 'مهلت ثبت‌نام در جشنواره به پایان رسیده است.',
+      message: 'مهلت ثبت درخواست در جشنواره به پایان رسیده است.',
+    });
+  }
+
+  const confirmedRow = db
+    .prepare("SELECT COUNT(*) as c FROM leads WHERE status = 'رزرو نهایی'")
+    .get();
+  const confirmedCount = Number(confirmedRow?.c || 0);
+  const totalCap = Number(settings.totalCapacity) || 51;
+  if (confirmedCount >= totalCap) {
+    return res.status(400).json({
+      ok: false,
+      full: true,
+      message: 'ظرفیت ویژهٔ این جشنواره تکمیل شده است.',
     });
   }
 

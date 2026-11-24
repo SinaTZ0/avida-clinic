@@ -2,13 +2,15 @@ import React, { useEffect, useState } from 'react';
 import { Link } from '@tanstack/react-router';
 import {
   ArrowLeft,
-  Calendar,
+  MessageSquarePlus,
   MessageCircle,
   Gift,
   TrendingDown,
+  PhoneCall,
 } from 'lucide-react';
 import {
   CAMPAIGN_CONFIG,
+  CLINIC_INFO,
   DENTAL_SERVICES,
   LABKHANDYAR_CHIPS,
   TRUST_PILLARS,
@@ -16,15 +18,15 @@ import {
 import { useCampaignStore } from '../data/campaignStore';
 import { CountdownCard } from '../components/CountdownCard';
 import { BeforeAfterSlider } from '../components/BeforeAfterSlider';
-import { AnimatedCounter, DiscountVisualizerCard, formatFa } from '../components/AnimatedCounter';
+import { DiscountVisualizerCard, formatFa } from '../components/AnimatedCounter';
 import { TestimonialsMarquee } from '../components/TestimonialsMarquee';
 
 export const HomePage: React.FC = () => {
-  const { state, remainingCapacity, maxDiscount } = useCampaignStore();
+  const { state, confirmedCount, remainingCapacity, isCapacityFull, maxDiscount } =
+    useCampaignStore();
   const [activeChip, setActiveChip] = useState(LABKHANDYAR_CHIPS[0]);
   const [activeOfferIdx, setActiveOfferIdx] = useState(0);
 
-  // If visiting via admin.clinicavida.ir root, redirect straight to Admin Panel / Auth
   useEffect(() => {
     if (typeof window !== 'undefined' && window.location.hostname.startsWith('admin.')) {
       const hasSession = Boolean(localStorage.getItem('avida.admin.session.v1'));
@@ -32,7 +34,6 @@ export const HomePage: React.FC = () => {
     }
   }, []);
 
-  // Auto-cycle hero spotlight offer every 4 seconds
   useEffect(() => {
     const id = window.setInterval(() => {
       setActiveOfferIdx((i) => (i + 1) % state.discounts.length);
@@ -42,13 +43,19 @@ export const HomePage: React.FC = () => {
 
   const currentHeroOffer = state.discounts[activeOfferIdx] ?? state.discounts[0];
 
+  const capacityBadge = isCapacityFull
+    ? 'ظرفیت ویژه جشنواره تکمیل شده است'
+    : confirmedCount > 0
+    ? `ظرفیت باقی‌مانده: ${formatFa(remainingCapacity)} از ${formatFa(state.totalCapacity)} نفر`
+    : `ظرفیت کل جشنواره: ${formatFa(state.totalCapacity)} نفر`;
+
   return (
     <main className="mx-auto max-w-6xl px-4 pb-12 pt-5">
-      {/* 1. LUXURY HERO SECTION WITH BOLD ANIMATED NUMBERS */}
+      {/* 1. LUXURY HERO SECTION */}
       <section className="animate-fade-up relative min-h-[500px] overflow-hidden rounded-[2.2rem] border border-[#EAD8B0]/25 shadow-[0_28px_80px_rgba(0,0,0,0.55)]">
         <img
           src="/images/hero-treatment-room-1672.webp"
-          alt="اتاق درمان کلینیک دندانپزشکی آویدا"
+          alt="اتاق درمان کلینیک دندانپزشکی آویدا گرگان"
           className="absolute inset-0 h-full w-full object-cover transition-transform duration-1000 hover:scale-[1.02]"
         />
         <div
@@ -67,32 +74,36 @@ export const HomePage: React.FC = () => {
               <div className="inline-flex flex-wrap items-center gap-2 rounded-full border border-[#EAD8B0]/35 bg-black/50 px-3.5 py-1.5 text-xs font-semibold text-[#EAD8B0] backdrop-blur-md">
                 <Gift className="h-3.5 w-3.5 text-[#C81E32]" />
                 <span>جشنواره بلک فرایدی و روز مادر · {CAMPAIGN_CONFIG.dateLabelFa}</span>
-                <span className="rounded-full bg-[#C81E32] px-2.5 py-0.5 text-[11px] font-bold text-white">
-                  فقط {formatFa(remainingCapacity)} نفر ظرفیت باقی‌مانده
+                <span className="rounded-full bg-[#C81E32] px-2.5 py-0.5 text-xs font-bold text-white">
+                  {capacityBadge}
                 </span>
               </div>
 
               <h1 className="mt-5 text-3xl font-bold leading-[1.3] text-[#F5F0E6] sm:text-5xl">
-                کلینیک دندانپزشکی <span className="text-[#4CB75A]">آویـدا</span>
+                کلینیک دندانپزشکی <span className="text-[#4CB75A]">آویـدا</span> ({CLINIC_INFO.city})
               </h1>
 
-              {/* Huge Bold Animated Discount Callout right in Hero */}
+              <p className="mt-2 text-base font-semibold text-[#EAD8B0]">
+                {CLINIC_INFO.tagline}
+              </p>
+
+              {/* Bold Discount Callout in Hero */}
               <div className="mt-4 inline-flex flex-wrap items-center gap-4 rounded-2xl border border-[#EAD8B0]/30 bg-black/50 px-5 py-3 backdrop-blur-md">
                 <div className="flex items-baseline gap-1.5">
                   <span className="text-xs font-bold text-[#D8CCBF]">تا</span>
-                  <span className="text-4xl font-black text-[#EAD8B0] drop-shadow-[0_0_20px_rgba(234,216,176,0.45)] sm:text-5xl">
-                    <AnimatedCounter value={maxDiscount} suffix="٪" durationMs={1600} />
+                  <span className="text-4xl font-bold text-[#EAD8B0] drop-shadow-[0_0_20px_rgba(234,216,176,0.45)] sm:text-5xl">
+                    {formatFa(maxDiscount)}٪
                   </span>
                 </div>
                 <div className="border-r border-[#EAD8B0]/25 pr-4">
-                  <div className="text-sm font-bold text-white">تخفیف واقعی ایمپلنت و لمینیت</div>
-                  <div className="text-xs text-[#D8CCBF]/85">شرایط ویژه پرداخت نقدی و اقساطی</div>
+                  <div className="text-sm font-bold text-white">تخفیف خدمات منتخب ایمپلنت و لمینیت</div>
+                  <div className="text-xs text-[#D8CCBF]/85">شرایط پرداخت نقدی و اقساطی در بازه ۱ تا ۱۲ آذر</div>
                 </div>
               </div>
 
-              <p className="mt-4 max-w-md text-sm leading-relaxed text-[#E5DEC9] sm:text-base">
-                تجربه‌ای مطمئن از درمان‌های تخصصی و لبخندی سالم و زیبا. انتخاب درمان مناسب پس از
-                معاینه و مشاوره رایگان با پزشک متخصص انجام می‌شود.
+              <p className="mt-4 max-w-lg text-sm leading-relaxed text-[#E5DEC9] sm:text-base">
+                ارائه خدمات ایمپلنت، زیبایی و درمان‌های عمومی دندانپزشکی در گرگان با تمرکز بر مشاوره
+                شفاف، تصمیم‌گیری آگاهانه و همراهی و پیگیری پس از درمان.
               </p>
 
               <div className="mt-6 flex flex-wrap items-center gap-3">
@@ -101,8 +112,8 @@ export const HomePage: React.FC = () => {
                   hash="campaign-lead-form"
                   className="btn-champagne inline-flex items-center gap-2 rounded-full px-6 py-3.5 text-sm font-bold"
                 >
-                  <Calendar className="h-4 w-4" />
-                  <span>رزرو مشاوره رایگان</span>
+                  <MessageSquarePlus className="h-4 w-4" />
+                  <span>{isCapacityFull ? 'مشاهده جزئیات جشنواره' : 'ثبت درخواست مشاوره رایگان'}</span>
                 </Link>
 
                 <button
@@ -127,8 +138,8 @@ export const HomePage: React.FC = () => {
                       className="h-14 w-14 shrink-0 object-contain drop-shadow-xl"
                     />
                     <div>
-                      <span className="inline-block rounded-full bg-[#C81E32] px-2.5 py-0.5 text-[10px] font-bold text-white">
-                        پیشنهاد زنده بلک فرایدی
+                      <span className="inline-block rounded-full bg-[#C81E32] px-2.5 py-0.5 text-xs font-bold text-white">
+                        پیشنهاد جشنواره بلک فرایدی
                       </span>
                       <div className="mt-1 text-base font-bold text-[#F5F0E6]">
                         {currentHeroOffer?.title}
@@ -137,25 +148,23 @@ export const HomePage: React.FC = () => {
                   </div>
                 </div>
 
-                {/* Big Animated Numbers inside the Floating Hero Card */}
                 {currentHeroOffer && (
                   <div className="mt-4 grid grid-cols-2 gap-2.5 rounded-2xl border border-[#EAD8B0]/25 bg-black/45 p-3.5 text-center">
                     <div>
-                      <div className="text-[11px] text-[#D8CCBF]/80">تخفیف نقدی</div>
-                      <div className="mt-0.5 text-3xl font-black text-[#EAD8B0]">
+                      <div className="text-xs text-[#D8CCBF]/80">تخفیف نقدی</div>
+                      <div className="mt-0.5 text-3xl font-bold text-[#EAD8B0]">
                         {formatFa(currentHeroOffer.cashPercent)}٪
                       </div>
                     </div>
                     <div className="border-r border-white/10">
-                      <div className="text-[11px] text-[#D8CCBF]/80">تخفیف اقساطی</div>
-                      <div className="mt-0.5 text-3xl font-black text-[#FCA5A5]">
+                      <div className="text-xs text-[#D8CCBF]/80">تخفیف اقساطی</div>
+                      <div className="mt-0.5 text-3xl font-bold text-[#FCA5A5]">
                         {formatFa(currentHeroOffer.installmentPercent)}٪
                       </div>
                     </div>
                   </div>
                 )}
 
-                {/* Slide Indicator Dots */}
                 <div className="mt-4 flex items-center justify-between">
                   <div className="flex gap-1.5">
                     {state.discounts.map((d, idx) => (
@@ -176,7 +185,7 @@ export const HomePage: React.FC = () => {
                     to="/black-friday"
                     className="inline-flex items-center gap-1 text-xs font-bold text-[#EAD8B0] hover:underline"
                   >
-                    <span>مشاهده همه</span>
+                    <span>مشاهده شرایط</span>
                     <ArrowLeft className="h-3.5 w-3.5" />
                   </Link>
                 </div>
@@ -194,7 +203,7 @@ export const HomePage: React.FC = () => {
                 <img src={pillar.icon} alt="" className="h-7 w-7 shrink-0" />
                 <div className="text-right">
                   <div className="text-xs font-bold text-[#F5F0E6]">{pillar.title}</div>
-                  <div className="text-[11px] text-[#D8CCBF]/75">{pillar.sub}</div>
+                  <div className="text-xs text-[#D8CCBF]/75">{pillar.sub}</div>
                 </div>
               </div>
             ))}
@@ -202,23 +211,24 @@ export const HomePage: React.FC = () => {
         </div>
       </section>
 
-      {/* 2. BOLD ANIMATED DISCOUNT CARDS & SAVINGS VISUALIZER (0% -> 20% / 25%) */}
+      {/* 2. DISCOUNT CARDS & PERCENTAGE VISUALIZER */}
       <section className="animate-fade-up-delay-1 mt-14">
         <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
           <div>
             <span className="inline-flex items-center gap-1.5 text-xs font-bold text-[#EAD8B0]">
               <TrendingDown className="h-4 w-4 text-[#C81E32]" />
-              محاسبه زنده میزان کاهش هزینه در بلک فرایدی
+              درصدهای تخفیف جشنواره بلک فرایدی و روز مادر
             </span>
             <h2 className="mt-1 text-2xl font-bold text-[#F5F0E6] sm:text-3xl">
-              چقدر از هزینه درمان شما کم می‌شود؟
+              شرایط تخفیف نقدی و اقساطی خدمات منتخب
             </h2>
           </div>
           <Link
             to="/black-friday"
+            hash="campaign-lead-form"
             className="btn-champagne inline-flex items-center gap-2 rounded-full px-5 py-2.5 text-xs font-bold"
           >
-            <span>جدول کامل و ثبت شماره</span>
+            <span>جدول کامل و ثبت درخواست مشاوره</span>
             <ArrowLeft className="h-3.5 w-3.5" />
           </Link>
         </div>
@@ -232,7 +242,6 @@ export const HomePage: React.FC = () => {
               cashPercent={offer.cashPercent}
               installmentPercent={offer.installmentPercent}
               basePriceToman={offer.basePriceToman}
-              samplePriceToman={offer.samplePriceToman}
               featured={offer.featured}
             />
           ))}
@@ -257,19 +266,15 @@ export const HomePage: React.FC = () => {
               </div>
 
               <h2 className="mt-3 text-2xl font-bold text-[#F5F0E6] sm:text-3xl">
-                هدیه ویژه آویدا برای لبخند شما
+                شرایط ویژه جشنواره آویدا در گرگان
               </h2>
               <p className="mt-2 text-sm leading-relaxed text-[#D8CCBF]">
-                شرایط ویژه پرداخت نقدی و اقساطی خدمات منتخب ایمپلنت و لمینیت؛ تنها برای{' '}
-                <strong className="text-[#EAD8B0]">{formatFa(state.totalCapacity)} نفر</strong> (ظرفیت
-                باقی‌مانده فعلی:{' '}
-                <strong className="text-[#FCA5A5]">
-                  <AnimatedCounter value={remainingCapacity} durationMs={1200} /> نفر
-                </strong>
-                ).
+                این جشنواره با{' '}
+                <strong className="text-[#EAD8B0]">{capacityBadge}</strong> برگزار می‌شود. ثبت
+                درخواست مشاوره در سایت گام اول است و رزرو نهایی پس از تماس کارشناسان، معاینه حضوری و
+                تأیید کلینیک انجام می‌شود.
               </p>
 
-              {/* Featured Black Gift Box & Implant Banner Card */}
               <div className="relative mt-5 overflow-hidden rounded-2xl border border-[#EAD8B0]/25">
                 <img
                   src="/images/bf/gift-implant-hero.jpg"
@@ -282,8 +287,8 @@ export const HomePage: React.FC = () => {
                   className="absolute inset-0 bg-gradient-to-l from-[#121410]/95 via-[#121410]/65 to-transparent"
                 />
                 <div className="absolute inset-y-0 right-5 flex flex-col justify-center">
-                  <span className="text-xs font-semibold text-[#EAD8B0]">تخفیف‌های قطعی جشنواره</span>
-                  <div className="mt-1 flex items-baseline gap-3 text-xl font-black text-white sm:text-2xl">
+                  <span className="text-xs font-semibold text-[#EAD8B0]">تخفیف‌های نقدی جشنواره</span>
+                  <div className="mt-1 flex items-baseline gap-3 text-xl font-bold text-white sm:text-2xl">
                     <span>
                       لمینیت <span className="text-3xl text-[#EAD8B0]">۲۵٪</span>
                     </span>
@@ -293,7 +298,7 @@ export const HomePage: React.FC = () => {
                     </span>
                   </div>
                   <span className="mt-1 text-xs text-[#D8CCBF]">
-                    همراه با شرایط پرداخت اقساطی (۱۵٪ و ۱۰٪)
+                    همراه با شرایط پرداخت اقساطی (لمینیت ۱۵٪ و ایمپلنت ۱۰٪)
                   </span>
                 </div>
               </div>
@@ -306,20 +311,20 @@ export const HomePage: React.FC = () => {
         </div>
       </section>
 
-      {/* 4. COMPACT 5-COLUMN SERVICES GRID IN LUXURY GLASS */}
+      {/* 4. COMPACT 5-COLUMN SERVICES GRID */}
       <section className="mt-14">
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
-            <span className="text-xs font-semibold text-[#EAD8B0]">خدمات تخصصی آویدا</span>
+            <span className="text-xs font-semibold text-[#EAD8B0]">خدمات کلینیک دندانپزشکی آویدا</span>
             <h2 className="mt-1 text-2xl font-bold text-[#F5F0E6] sm:text-3xl">
-              درمان‌های تخصصی با استاندارد بالا
+              ایمپلنت، زیبایی و درمان‌های عمومی
             </h2>
           </div>
           <Link
             to="/services"
             className="luxury-glass-subtle inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-xs font-medium text-[#EAD8B0] transition hover:border-[#EAD8B0]/50"
           >
-            <span>همه خدمات</span>
+            <span>مشاهده همه خدمات</span>
             <ArrowLeft className="h-3.5 w-3.5" />
           </Link>
         </div>
@@ -330,13 +335,13 @@ export const HomePage: React.FC = () => {
               key={service.id}
               to="/services/$serviceId"
               params={{ serviceId: service.id }}
-              className="luxury-glass-subtle group relative flex flex-col overflow-hidden rounded-2xl transition-all duration-300 hover:-translate-y-1.5 hover:border-[#EAD8B0]/55"
+              className="luxury-glass-subtle group relative flex flex-col overflow-hidden rounded-2xl transition-all duration-300 hover:-translate-y-1 hover:border-[#EAD8B0]/55"
             >
               <div className="relative h-28 w-full overflow-hidden bg-black/50">
                 <img
                   src={service.image}
                   alt={service.title}
-                  className="h-full w-full object-cover opacity-85 transition-transform duration-500 group-hover:scale-110"
+                  className="h-full w-full object-cover opacity-85 transition-transform duration-500 group-hover:scale-105"
                   loading="lazy"
                 />
                 <div
@@ -344,7 +349,7 @@ export const HomePage: React.FC = () => {
                   className="absolute inset-0 bg-gradient-to-t from-[#141712] via-transparent to-transparent"
                 />
                 {service.discountTag && (
-                  <span className="absolute top-2.5 left-2.5 rounded-full bg-[#C81E32] px-2.5 py-0.5 text-[11px] font-extrabold text-white shadow-lg">
+                  <span className="absolute top-2.5 left-2.5 rounded-full bg-[#C81E32] px-2.5 py-0.5 text-xs font-bold text-white shadow-lg">
                     {service.discountTag}
                   </span>
                 )}
@@ -357,13 +362,13 @@ export const HomePage: React.FC = () => {
               <div className="flex flex-1 flex-col justify-between p-3.5 pt-2">
                 <div>
                   <h3 className="text-sm font-bold text-[#F5F0E6]">{service.title}</h3>
-                  <p className="mt-1 line-clamp-2 text-[11px] leading-relaxed text-[#D8CCBF]/80">
+                  <p className="mt-1 line-clamp-2 text-xs leading-relaxed text-[#D8CCBF]/80">
                     {service.shortDesc}
                   </p>
                 </div>
 
                 <div className="mt-3 flex items-center justify-between">
-                  <span className="text-[11px] font-medium text-[#EAD8B0]">اطلاعات بیشتر</span>
+                  <span className="text-xs font-medium text-[#EAD8B0]">جزئیات خدمت</span>
                   <span className="flex h-7 w-7 items-center justify-center rounded-full border border-[#EAD8B0]/25 bg-white/[0.04] text-[#EAD8B0] transition group-hover:bg-[#EAD8B0] group-hover:text-[#141712]">
                     <ArrowLeft className="h-3.5 w-3.5" />
                   </span>
@@ -374,16 +379,16 @@ export const HomePage: React.FC = () => {
         </div>
       </section>
 
-      {/* 5. ASYMMETRIC BENTO ROW: BEFORE/AFTER SMILE + LABKHANDYAR LUXURY CARD */}
+      {/* 5. ASYMMETRIC BENTO ROW: BEFORE/AFTER SMILE + LABKHANDYAR */}
       <section className="mt-14 grid gap-5 lg:grid-cols-12">
         <div className="luxury-glass rounded-3xl p-5 sm:p-6 lg:col-span-7">
           <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
             <div>
-              <span className="text-xs font-semibold text-[#EAD8B0]">پیشنهاد ویژه زیبایی</span>
-              <h2 className="mt-0.5 text-xl font-bold text-[#F5F0E6]">لمینیت و طراحی لبخند طبیعی</h2>
+              <span className="text-xs font-semibold text-[#EAD8B0]">خدمات زیبایی دندان</span>
+              <h2 className="mt-0.5 text-xl font-bold text-[#F5F0E6]">لمینیت و اصلاح طرح لبخند</h2>
             </div>
             <div className="flex items-center gap-2">
-              <span className="rounded-full bg-[#C81E32] px-3.5 py-1 text-sm font-black text-white shadow">
+              <span className="rounded-full bg-[#C81E32] px-3.5 py-1 text-sm font-bold text-white shadow">
                 ۲۵٪ نقدی
               </span>
               <span className="rounded-full border border-[#EAD8B0]/35 bg-[#EAD8B0]/15 px-3.5 py-1 text-sm font-bold text-[#EAD8B0]">
@@ -396,13 +401,13 @@ export const HomePage: React.FC = () => {
 
           <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
             <p className="text-xs text-[#D8CCBF]/80">
-              اسلایدر را بکشید تا تغییر لبخند پیش و پس از درمان در کلینیک آویدا را ببینید.
+              اسلایدر را بکشید تا نمونه تغییر لبخند پیش و پس از درمان را مشاهده کنید.
             </p>
             <Link
               to="/gallery"
               className="inline-flex items-center gap-1.5 text-xs font-bold text-[#EAD8B0] hover:underline"
             >
-              <span>مشاهده نمونه‌کارها</span>
+              <span>مشاهده گالری کلینیک</span>
               <ArrowLeft className="h-3.5 w-3.5" />
             </Link>
           </div>
@@ -412,7 +417,7 @@ export const HomePage: React.FC = () => {
         <div className="luxury-glass flex flex-col justify-between rounded-3xl p-6 lg:col-span-5">
           <div>
             <h2 className="text-center text-lg font-bold text-[#F5F0E6] sm:text-xl">
-              <span className="text-[#4CB75A]">لبخندیار</span> — دستیار هوشمند آویدا
+              <span className="text-[#4CB75A]">لبخندیار</span> — راهنمای مشاوره آویدا
             </h2>
 
             <div className="mt-5 flex items-center gap-4">
@@ -453,18 +458,31 @@ export const HomePage: React.FC = () => {
             </p>
           </div>
 
-          <button
-            type="button"
-            onClick={() => window.dispatchEvent(new CustomEvent('open-labkhandyar'))}
-            className="btn-champagne mt-5 flex w-full items-center justify-center gap-2 rounded-full px-5 py-3 text-xs font-bold"
-          >
-            <MessageCircle className="h-4 w-4" />
-            <span>گفتگوی آنلاین و اتصال به کال‌سنتر</span>
-          </button>
+          <div className="mt-5 flex flex-col gap-2">
+            <button
+              type="button"
+              onClick={() => window.dispatchEvent(new CustomEvent('open-labkhandyar'))}
+              className="btn-champagne flex w-full items-center justify-center gap-2 rounded-full px-5 py-3 text-xs font-bold"
+            >
+              <MessageCircle className="h-4 w-4" />
+              <span>گفتگوی آنلاین و ثبت شماره برای مشاوره</span>
+            </button>
+            <div className="flex items-center justify-center gap-4 pt-1 text-xs text-[#D8CCBF]/85">
+              <a href={CLINIC_INFO.landlineHref} dir="ltr" className="inline-flex items-center gap-1 hover:text-[#EAD8B0]">
+                <PhoneCall className="h-3.5 w-3.5 text-[#4CB75A]" />
+                <span>{CLINIC_INFO.landlineDisplay}</span>
+              </a>
+              <span>·</span>
+              <a href={CLINIC_INFO.mobileHref} dir="ltr" className="inline-flex items-center gap-1 hover:text-[#EAD8B0]">
+                <PhoneCall className="h-3.5 w-3.5 text-[#EAD8B0]" />
+                <span>{CLINIC_INFO.mobileDisplay}</span>
+              </a>
+            </div>
+          </div>
         </div>
       </section>
 
-      {/* 6. ANIMATED CONTINUOUS TESTIMONIALS MARQUEE */}
+      {/* 6. CARE COMMITMENTS MARQUEE (Replaces unverified patient quotes) */}
       <TestimonialsMarquee />
     </main>
   );

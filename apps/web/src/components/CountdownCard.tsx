@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Link } from '@tanstack/react-router';
 import { Clock, ArrowLeft, Flame, Sparkles } from 'lucide-react';
 import { CAMPAIGN_CONFIG } from '../data/clinic';
+import { useCampaignStore } from '../data/campaignStore';
 
 const toPersianDigits = (n: number, pad = 2) =>
   new Intl.NumberFormat('fa-IR', {
@@ -18,10 +19,11 @@ interface CountdownCardProps {
 export const CountdownCard: React.FC<CountdownCardProps> = ({
   compact = false,
   ctaHref = '/black-friday',
-  ctaLabel = 'مشاهده پیشنهادها و دریافت مشاوره',
+  ctaLabel = 'مشاهده شرایط و ثبت درخواست مشاوره',
 }) => {
-  const endMs = new Date(CAMPAIGN_CONFIG.endDateIso).getTime();
-  const startMs = new Date(CAMPAIGN_CONFIG.startDateIso).getTime();
+  const { state, confirmedCount, remainingCapacity, isCapacityFull } = useCampaignStore();
+  const endMs = new Date(state.endIso || CAMPAIGN_CONFIG.endDateIso).getTime();
+  const startMs = new Date(state.startIso || CAMPAIGN_CONFIG.startDateIso).getTime();
 
   const [nowMs, setNowMs] = useState(() => Date.now());
 
@@ -31,7 +33,7 @@ export const CountdownCard: React.FC<CountdownCardProps> = ({
   }, []);
 
   const remainingSec = Math.max(0, Math.floor((endMs - nowMs) / 1000));
-  const isExpired = remainingSec === 0;
+  const isExpired = !state.isActive || remainingSec === 0;
 
   const days = Math.floor(remainingSec / 86400);
   const hours = Math.floor((remainingSec % 86400) / 3600);
@@ -49,13 +51,18 @@ export const CountdownCard: React.FC<CountdownCardProps> = ({
     { value: seconds, label: 'ثانیه', accent: true },
   ];
 
+  const capacityBadge = isCapacityFull
+    ? 'ظرفیت ویژه جشنواره تکمیل شده است'
+    : confirmedCount > 0
+    ? `ظرفیت باقی‌مانده: ${toPersianDigits(remainingCapacity, 1)} از ${toPersianDigits(state.totalCapacity, 1)} نفر`
+    : `ظرفیت کل جشنواره: ${toPersianDigits(state.totalCapacity, 1)} نفر`;
+
   return (
     <div
       className={`luxury-glass relative overflow-hidden rounded-3xl ${
         compact ? 'p-5' : 'p-6 sm:p-8'
       }`}
     >
-      {/* Decorative Black Friday Gift Box floating in top-left corner */}
       <img
         src="/images/bf/gift-box.png"
         alt=""
@@ -63,39 +70,36 @@ export const CountdownCard: React.FC<CountdownCardProps> = ({
         className="animate-float-gentle pointer-events-none absolute -top-3 -left-3 h-20 w-20 object-contain opacity-90 drop-shadow-2xl sm:h-24 sm:w-24"
       />
 
-      {/* Header Bar */}
       <div className="relative flex flex-wrap items-center justify-between gap-3 pl-16">
         <div className="inline-flex items-center gap-2 rounded-full border border-[#C81E32]/50 bg-[#C81E32]/20 px-3 py-1">
           <span className="relative flex h-2 w-2">
             <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[#EF4444] opacity-75" />
             <span className="relative inline-flex h-2 w-2 rounded-full bg-[#EF4444]" />
           </span>
-          <span className="text-[11px] font-bold tracking-wider text-[#FCA5A5] uppercase">
+          <span className="text-xs font-bold tracking-wider text-[#FCA5A5] uppercase">
             BLACK FRIDAY · LIVE
           </span>
         </div>
 
         <div className="inline-flex items-center gap-1.5 rounded-full border border-[#EAD8B0]/25 bg-black/35 px-3 py-1 text-xs text-[#EAD8B0]">
           <Flame className="h-3.5 w-3.5 text-[#EAD8B0]" />
-          <span>ظرفیت کل: {toPersianDigits(CAMPAIGN_CONFIG.capacity, 1)} نفر</span>
+          <span>{capacityBadge}</span>
         </div>
       </div>
 
-      {/* Title & Window */}
       <div className="relative mt-5 flex flex-col gap-1">
         <h3 className={`font-bold text-[#F5F0E6] ${compact ? 'text-lg' : 'text-xl sm:text-2xl'}`}>
-          فرصت باقی‌مانده تا پایان جشنواره
+          زمان باقی‌مانده تا پایان جشنواره
         </h3>
-        <p className="mt-1 flex items-center gap-1.5 text-xs text-[#D8CCBF]/80">
+        <p className="mt-1 flex items-center gap-1.5 text-xs text-[#D8CCBF]/85">
           <Clock className="h-3.5 w-3.5 text-[#EAD8B0]" />
-          <span>مهلت ثبت درخواست: {CAMPAIGN_CONFIG.endDateLabelFa}</span>
+          <span>مهلت ثبت درخواست مشاوره: {CAMPAIGN_CONFIG.endDateLabelFa}</span>
         </p>
       </div>
 
-      {/* Segmented Luxury Obsidian & Champagne-Gold Clock */}
       {isExpired ? (
         <div className="relative mt-6 rounded-2xl border border-white/10 bg-black/30 p-5 text-center text-sm font-medium text-[#D8CCBF]">
-          مهلت ثبت‌نام در جشنواره به پایان رسیده است.
+          مهلت ثبت درخواست در جشنواره به پایان رسیده است.
         </div>
       ) : (
         <div className="relative mt-6 grid grid-cols-4 gap-2.5 sm:gap-3" dir="ltr">
@@ -113,13 +117,13 @@ export const CountdownCard: React.FC<CountdownCardProps> = ({
                 className="pointer-events-none absolute inset-x-0 top-1/2 h-px -translate-y-1/2 bg-black/55"
               />
               <span
-                className={`relative tabular-nums font-bold tracking-tight ${
+                className={`relative tabular-nums font-bold ${
                   compact ? 'text-2xl sm:text-3xl' : 'text-3xl sm:text-4xl'
                 } ${u.accent ? 'text-[#FCA5A5]' : 'text-[#EAD8B0]'}`}
               >
                 {toPersianDigits(u.value)}
               </span>
-              <span className="relative mt-1.5 text-[11px] font-medium text-[#D8CCBF]/75">
+              <span className="relative mt-1.5 text-xs font-medium text-[#D8CCBF]/80">
                 {u.label}
               </span>
             </div>
@@ -127,11 +131,12 @@ export const CountdownCard: React.FC<CountdownCardProps> = ({
         </div>
       )}
 
-      {/* Campaign Timeline Progress */}
       <div className="relative mt-5">
-        <div className="flex items-center justify-between text-[11px] text-[#D8CCBF]/80">
+        <div className="flex items-center justify-between text-xs text-[#D8CCBF]/85">
           <span>بازه جشنواره: {CAMPAIGN_CONFIG.dateLabelFa}</span>
-          <span className="tabular-nums text-[#EAD8B0]">{toPersianDigits(progressPct, 1)}٪ سپری شده</span>
+          <span className="tabular-nums text-[#EAD8B0]">
+            {toPersianDigits(progressPct, 1)}٪ از زمان جشنواره سپری شده
+          </span>
         </div>
         <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-black/45">
           <div
@@ -141,7 +146,6 @@ export const CountdownCard: React.FC<CountdownCardProps> = ({
         </div>
       </div>
 
-      {/* CTA + Replay Balloons Button */}
       {ctaHref && (
         <div className="relative mt-6 flex items-center gap-2.5">
           {ctaHref.startsWith('#') ? (
@@ -149,15 +153,16 @@ export const CountdownCard: React.FC<CountdownCardProps> = ({
               href={ctaHref}
               className="btn-champagne flex flex-1 items-center justify-center gap-2 rounded-full px-5 py-3 text-sm font-bold"
             >
-              <span>{ctaLabel}</span>
+              <span>{isCapacityFull ? 'ظرفیت تکمیل شده است' : ctaLabel}</span>
               <ArrowLeft className="h-4 w-4" />
             </a>
           ) : (
             <Link
               to={ctaHref}
+              hash="campaign-lead-form"
               className="btn-champagne flex flex-1 items-center justify-center gap-2 rounded-full px-5 py-3 text-sm font-bold"
             >
-              <span>{ctaLabel}</span>
+              <span>{isCapacityFull ? 'مشاهده جزئیات جشنواره' : ctaLabel}</span>
               <ArrowLeft className="h-4 w-4" />
             </Link>
           )}

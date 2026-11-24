@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { X, Send, PhoneCall, CheckCircle2, Sparkles } from 'lucide-react';
 import { CLINIC_INFO } from '../data/clinic';
-import { submitPublicLead } from '../data/campaignStore';
+import { normalizeIranPhone, submitPublicLead } from '../data/campaignStore';
 
 interface ChatMessage {
   id: string;
@@ -10,59 +10,49 @@ interface ChatMessage {
   askPhone?: boolean;
 }
 
-function normalizePhone(value: string): string {
-  let digits = value
-    .replace(/[۰-۹]/g, (c) => String(c.charCodeAt(0) - 1776))
-    .replace(/[٠-٩]/g, (c) => String(c.charCodeAt(0) - 1632))
-    .replace(/[\s()-]/g, '');
-  if (digits.startsWith('+98')) digits = '0' + digits.slice(3);
-  else if (digits.startsWith('0098')) digits = '0' + digits.slice(4);
-  return digits;
-}
-
 function getBotReply(input: string): { text: string; askPhone?: boolean } {
   const q = input.trim();
 
   if (q.includes('ایمپلنت') || q.includes('کاشت')) {
     return {
-      text: 'در جشنواره بلک فرایدی آویدا، پایه ایمپلنت و ایمپلنت با روکش شامل ۲۰٪ تخفیف نقدی و ۱۰٪ تخفیف اقساطی است. هزینه دقیق پس از معاینه رایگان مشخص می‌شود. مایلید شماره تماس خود را ثبت کنید تا همکاران کال‌سنتر برای رزرو نوبت رایگان با شما تماس بگیرند؟',
+      text: 'در جشنواره بلک فرایدی کلینیک آویدا گرگان (۱ تا ۱۲ آذر ۱۴۰۵)، «پایه ایمپلنت» و «پایه ایمپلنت همراه با روکش» شامل ۲۰٪ تخفیف نقدی و ۱۰٪ تخفیف اقساطی است. نوع پایه و هزینه دقیق پس از معاینه مشخص می‌شود. مایلید شماره موبایل خود را ثبت کنید تا همکاران مشاوره با شما تماس بگیرند؟',
       askPhone: true,
     };
   }
   if (q.includes('لمینت') || q.includes('لمینیت') || q.includes('زیبایی') || q.includes('لبخند')) {
     return {
-      text: 'لمینیت دندان در جشنواره بلک فرایدی دارای بیشترین تخفیف یعنی ۲۵٪ نقدی و ۱۵٪ اقساطی است. برای بررسی فرم دندان‌ها و رزرو معاینه رایگان، شماره تماس‌تان را وارد کنید تا همکاران کال‌سنتر با شما هماهنگ کنند.',
+      text: 'لمینیت دندان در جشنواره بلک فرایدی شامل ۲۵٪ تخفیف نقدی و ۱۵٪ تخفیف اقساطی است. مناسب بودن لمینیت پس از بررسی سلامت لثه و مینا در جلسه معاینه مشخص می‌شود. برای هماهنگی مشاوره می‌توانید شماره تماس خود را وارد کنید.',
       askPhone: true,
     };
   }
   if (q.includes('نوبت') || q.includes('رزرو') || q.includes('مشاوره') || q.includes('تماس')) {
     return {
-      text: 'با کمال میل! برای رزرو نوبت مشاوره رایگان و استفاده از ظرفیت ۵۱ نفری بلک فرایدی، شماره موبایل خود را پایین وارد کنید تا همکاران کال‌سنتر آویدا در اولین فرصت با شما تماس بگیرند.',
+      text: 'برای ثبت درخواست مشاوره در جشنواره ۵۱ نفری بلک فرایدی، شماره موبایل خود را در کادر پایین بنویسید. ثبت شماره به معنای رزرو قطعی نیست و پس از تماس کارشناسان کلینیک آویدا و هماهنگی معاینه، رزرو شما نهایی می‌شود.',
       askPhone: true,
     };
   }
-  if (q.includes('ساعت') || q.includes('آدرس') || q.includes('کجا')) {
+  if (q.includes('ساعت') || q.includes('آدرس') || q.includes('کجا') || q.includes('گرگان')) {
     return {
-      text: `کلینیک آویدا ${CLINIC_INFO.hoursLabel} آماده پاسخگویی است. شماره تماس مستقیم: ${CLINIC_INFO.phoneDisplay}. اگر مایلید همکاران ما با شما تماس بگیرند، شماره‌تان را اینجا ثبت کنید.`,
+      text: `نشانی کلینیک: ${CLINIC_INFO.address}. ساعات کاری: ${CLINIC_INFO.hoursLabel}. تلفن ثابت: ${CLINIC_INFO.landlineDisplay} و موبایل: ${CLINIC_INFO.mobileDisplay}. اگر مایلید همکاران ما با شما تماس بگیرند، شماره‌تان را اینجا ثبت کنید.`,
       askPhone: true,
     };
   }
   if (q.includes('درد') || q.includes('اورژانس') || q.includes('خونریزی')) {
     return {
-      text: `در صورت درد شدید یا موارد اورژانسی، لطفاً همین الان با شماره ${CLINIC_INFO.phoneDisplay} تماس بگیرید تا در اولین زمان ممکن معاینه شوید.`,
+      text: `در صورت درد شدید یا موارد فوری، لطفاً مستقیماً با شماره ${CLINIC_INFO.landlineDisplay} یا ${CLINIC_INFO.mobileDisplay} تماس بگیرید تا راهنمایی شوید.`,
     };
   }
 
   return {
-    text: 'ممنون از پیام شما! در حال حاضر جشنواره بلک فرایدی آویدا با تا ۲۵٪ تخفیف لمینیت و ۲۰٪ تخفیف ایمپلنت فعال است. اگر شماره تماس خود را بگذارید، همکاران کال‌سنتر ما برای مشاوره رایگان و رزرو نوبت با شما تماس می‌گیرند.',
+    text: 'در جشنواره بلک فرایدی و روز مادر آویدا (۱ تا ۱۲ آذر ۱۴۰۵)، لمینیت با ۲۵٪ تخفیف نقدی (۱۵٪ اقساطی) و ایمپلنت با ۲۰٪ تخفیف نقدی (۱۰٪ اقساطی) ارائه می‌شود. اگر شماره موبایل خود را ثبت کنید، کارشناسان مشاوره کلینیک با شما تماس می‌گیرند.',
     askPhone: true,
   };
 }
 
 const QUICK_PROMPTS = [
-  'تخفیف ایمپلنت چقدر است؟',
-  'شرایط لمینیت بلک فرایدی؟',
-  'رزرو نوبت مشاوره رایگان',
+  'شرایط تخفیف ایمپلنت؟',
+  'تخفیف لمینیت بلک فرایدی؟',
+  'ثبت درخواست مشاوره',
 ];
 
 export const LabkhandyarChat: React.FC = () => {
@@ -71,7 +61,7 @@ export const LabkhandyarChat: React.FC = () => {
     {
       id: 'welcome',
       sender: 'bot',
-      text: 'سلام! من لبخند یار هستم، دستیار هوشمند کلینیک آویدا. درباره تخفیف‌های بلک فرایدی یا درمان‌ها سؤالی دارید؟ می‌توانم همین‌جا شما را به کال‌سنتر برای رزرو نوبت رایگان متصل کنم.',
+      text: 'سلام! من لبخند یار هستم، دستیار هوشمند کلینیک دندانپزشکی آویدا گرگان. درباره شرایط جشنواره بلک فرایدی یا درمان‌های ایمپلنت و زیبایی سؤالی دارید؟ می‌توانم درخواست تماس مشاوره را هم برایتان ثبت کنم.',
     },
   ]);
   const [input, setInput] = useState('');
@@ -116,14 +106,14 @@ export const LabkhandyarChat: React.FC = () => {
   const handlePhoneSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     setPhoneError('');
-    const normalized = normalizePhone(phoneInput);
+    const normalized = normalizeIranPhone(phoneInput);
     if (!/^09\d{9}$/.test(normalized)) {
-      setPhoneError('لطفاً یک شماره موبایل معتبر (مثلاً ۰۹۱۲۱۲۳۴۵۶۷) وارد کنید.');
+      setPhoneError('لطفاً یک شماره موبایل معتبر (مثلاً ۰۹۱۱۴۸۴۵۰۳۰) وارد کنید.');
       return;
     }
 
     const res = submitPublicLead({
-      fullName: 'متقاضی لبخند یار',
+      fullName: 'متقاضی مشاوره (لبخند یار)',
       phone: normalized,
       treatment: 'both',
       source: 'چت‌بات لبخند یار',
@@ -136,7 +126,7 @@ export const LabkhandyarChat: React.FC = () => {
         id: `p-${Date.now()}`,
         sender: 'bot',
         text: res.ok
-          ? `شماره ${phoneInput} با موفقیت در سامانه ثبت شد! همکاران کال‌سنتر آویدا در اولین فرصت برای هماهنگی نوبت معاینه رایگان با شما تماس می‌گیرند.`
+          ? `شماره ${phoneInput} برای درخواست مشاوره ثبت شد. ثبت شماره به معنای رزرو قطعی نیست؛ کارشناسان کلینیک آویدا گرگان پس از بررسی برای هماهنگی معاینه با شما تماس می‌گیرند.`
           : res.message,
       },
     ]);
@@ -147,14 +137,12 @@ export const LabkhandyarChat: React.FC = () => {
 
   return (
     <div className="fixed bottom-5 left-5 z-40">
-      {/* Chat Window */}
       {open && (
         <div
           role="dialog"
           aria-label="گفتگو با لبخند یار"
           className="animate-modal-in luxury-glass mb-3 flex h-[470px] w-[min(365px,calc(100vw-2.5rem))] flex-col overflow-hidden rounded-3xl"
         >
-          {/* Header */}
           <div className="flex items-center justify-between border-b border-[#EAD8B0]/15 bg-black/35 px-4 py-3">
             <div className="flex items-center gap-2.5">
               <div className="relative">
@@ -170,7 +158,7 @@ export const LabkhandyarChat: React.FC = () => {
                   <span>لبخند یار</span>
                   <Sparkles className="h-3.5 w-3.5 text-[#EAD8B0]" />
                 </div>
-                <div className="text-[10px] text-[#EAD8B0]">دستیار هوشمند و رزرو نوبت آویدا</div>
+                <div className="text-xs text-[#EAD8B0]">راهنمای مشاوره کلینیک آویدا گرگان</div>
               </div>
             </div>
             <button
@@ -183,7 +171,6 @@ export const LabkhandyarChat: React.FC = () => {
             </button>
           </div>
 
-          {/* Messages */}
           <div className="flex-1 space-y-3 overflow-y-auto p-4 text-xs leading-relaxed">
             {messages.map((msg) => (
               <div
@@ -202,15 +189,14 @@ export const LabkhandyarChat: React.FC = () => {
               </div>
             ))}
 
-            {/* Inline Call Center Phone Capture */}
             {showPhoneBox && (
               <form
                 onSubmit={handlePhoneSubmit}
                 className="rounded-2xl border border-[#EAD8B0]/35 bg-black/50 p-3"
               >
-                <div className="flex items-center gap-1.5 text-[11px] font-bold text-[#EAD8B0]">
+                <div className="flex items-center gap-1.5 text-xs font-bold text-[#EAD8B0]">
                   <PhoneCall className="h-3.5 w-3.5 text-[#4CB75A]" />
-                  <span>اتصال به کال‌سنتر برای رزرو نوبت رایگان</span>
+                  <span>ثبت شماره جهت تماس کارشناس مشاوره</span>
                 </div>
                 <div className="mt-2 flex gap-2">
                   <input
@@ -219,7 +205,7 @@ export const LabkhandyarChat: React.FC = () => {
                     dir="ltr"
                     value={phoneInput}
                     onChange={(e) => setPhoneInput(e.target.value)}
-                    placeholder="09121234567"
+                    placeholder="09114845030"
                     className="w-full rounded-xl border border-[#EAD8B0]/25 bg-black/40 px-3 py-2 text-left text-xs text-white placeholder:text-white/30 focus:border-[#EAD8B0] focus:outline-none"
                   />
                   <button
@@ -229,35 +215,33 @@ export const LabkhandyarChat: React.FC = () => {
                     ثبت
                   </button>
                 </div>
-                {phoneError && <p className="mt-1.5 text-[10px] text-red-300">{phoneError}</p>}
+                {phoneError && <p className="mt-1.5 text-xs text-red-300">{phoneError}</p>}
               </form>
             )}
 
             {phoneSubmitted && (
-              <div className="flex items-center gap-1.5 rounded-xl border border-[#4CB75A]/35 bg-[#4CB75A]/15 px-3 py-2 text-[11px] text-[#A9E0B2]">
+              <div className="flex items-center gap-1.5 rounded-xl border border-[#4CB75A]/35 bg-[#4CB75A]/15 px-3 py-2 text-xs text-[#A9E0B2]">
                 <CheckCircle2 className="h-3.5 w-3.5 shrink-0" />
-                <span>درخواست تماس با کال‌سنتر ثبت شد.</span>
+                <span>درخواست تماس مشاوره ثبت شد.</span>
               </div>
             )}
 
             <div ref={endRef} />
           </div>
 
-          {/* Quick Chips */}
           <div className="flex gap-1.5 overflow-x-auto border-t border-white/10 px-3 py-2">
             {QUICK_PROMPTS.map((q) => (
               <button
                 key={q}
                 type="button"
                 onClick={() => sendQuestion(q)}
-                className="shrink-0 rounded-full border border-[#EAD8B0]/25 bg-black/35 px-2.5 py-1 text-[10px] text-[#EAD8B0] transition hover:border-[#EAD8B0]/60 hover:bg-[#EAD8B0]/15"
+                className="shrink-0 rounded-full border border-[#EAD8B0]/25 bg-black/35 px-2.5 py-1 text-xs text-[#EAD8B0] transition hover:border-[#EAD8B0]/60 hover:bg-[#EAD8B0]/15"
               >
                 {q}
               </button>
             ))}
           </div>
 
-          {/* Input Bar */}
           <form
             onSubmit={(e) => {
               e.preventDefault();
@@ -283,7 +267,6 @@ export const LabkhandyarChat: React.FC = () => {
         </div>
       )}
 
-      {/* Floating Launcher Pill (matches bottom-left pill in screenshot 2!) */}
       <button
         type="button"
         onClick={() => setOpen((v) => !v)}
