@@ -83,6 +83,12 @@ const contactRoute = createRoute({
   component: ContactPage,
 });
 
+const contactUsRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/contact-us',
+  component: ContactPage,
+});
+
 const privacyRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/privacy',
@@ -136,6 +142,7 @@ const routeTree = rootRoute.addChildren([
   galleryRoute,
   aboutRoute,
   contactRoute,
+  contactUsRoute,
   privacyRoute,
   authRoute,
   adminCampaignRoute,

@@ -12,7 +12,7 @@ const NAV_ITEMS = [
   { to: '/services', label: 'خدمات' },
   { to: '/gallery', label: 'نمونه‌کارها' },
   { to: '/about', label: 'درباره ما' },
-  { to: '/contact', label: 'تماس و نوبت‌دهی' },
+  { to: '/contact-us', label: 'تماس با ما' },
 ];
 
 export const Navbar: React.FC = () => {

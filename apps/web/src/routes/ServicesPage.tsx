@@ -88,7 +88,7 @@ export const ServicesPage: React.FC = () => {
               </Link>
 
               <Link
-                to="/contact"
+                to="/contact-us"
                 className="rounded-full border border-[#EAD8B0]/30 bg-[#EAD8B0]/10 px-3.5 py-1.5 text-xs font-semibold text-[#EAD8B0] transition hover:bg-[#EAD8B0] hover:text-[#141712]"
               >
                 رزرو مشاوره
