@@ -24,6 +24,14 @@ export const HomePage: React.FC = () => {
   const [activeChip, setActiveChip] = useState(LABKHANDYAR_CHIPS[0]);
   const [activeOfferIdx, setActiveOfferIdx] = useState(0);
 
+  // If visiting via admin.clinicavida.ir root, redirect straight to Admin Panel / Auth
+  useEffect(() => {
+    if (typeof window !== 'undefined' && window.location.hostname.startsWith('admin.')) {
+      const hasSession = Boolean(localStorage.getItem('avida.admin.session.v1'));
+      window.location.replace(hasSession ? '/admin/campaign' : '/auth');
+    }
+  }, []);
+
   // Auto-cycle hero spotlight offer every 4 seconds
   useEffect(() => {
     const id = window.setInterval(() => {

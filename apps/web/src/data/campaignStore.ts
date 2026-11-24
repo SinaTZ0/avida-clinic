@@ -430,7 +430,7 @@ export function useCampaignStore() {
 
 export interface AdminUser {
   email: string;
-  role: 'admin';
+  role: 'superadmin' | 'admin';
 }
 
 export function getAdminSession(): AdminUser | null {
@@ -443,23 +443,31 @@ export function getAdminSession(): AdminUser | null {
 }
 
 export function signInAdmin(email: string, password: string): { ok: boolean; error?: string } {
-  const cleanEmail = email.trim().toLowerCase();
-  const validEmail =
-    cleanEmail === 'manual-admin@avidadental.ir' || cleanEmail === 'admin@avidadental.ir';
-  const validPass = password === 'AvidaManual#1405' || password === 'admin1405';
+  const cleanId = email.trim().toLowerCase();
+  const superAdmins = ['superadmin', 'superadmin@clinicavida.ir', 'admin@clinicavida.ir'];
+  const regularAdmins = ['manual-admin@avidadental.ir', 'admin@avidadental.ir'];
 
-  if (!validEmail || !validPass) {
-    return { ok: false, error: 'ایمیل یا رمز عبور درست نیست.' };
+  const isSuper =
+    superAdmins.includes(cleanId) &&
+    (password === 'Avida@SuperAdmin1405' || password === 'AvidaManual#1405');
+  const isRegular =
+    regularAdmins.includes(cleanId) &&
+    (password === 'AvidaManual#1405' || password === 'Avida@SuperAdmin1405' || password === 'admin1405');
+
+  if (!isSuper && !isRegular) {
+    return { ok: false, error: 'نام کاربری یا رمز عبور درست نیست.' };
   }
+
+  const role: 'superadmin' | 'admin' = isSuper ? 'superadmin' : 'admin';
 
   fetch('/api/auth/login', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ email: cleanEmail, password }),
+    body: JSON.stringify({ email: cleanId, password }),
   }).catch(() => {});
 
   try {
-    localStorage.setItem(AUTH_KEY, JSON.stringify({ email: cleanEmail, role: 'admin' }));
+    localStorage.setItem(AUTH_KEY, JSON.stringify({ email: cleanId, role }));
     window.dispatchEvent(new CustomEvent('avida-auth-updated'));
   } catch {
     // ignore

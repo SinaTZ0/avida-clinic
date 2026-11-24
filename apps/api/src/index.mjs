@@ -252,24 +252,36 @@ app.put('/api/admin/settings', (req, res) => {
 // POST admin login
 app.post('/api/auth/login', (req, res) => {
   const { email = '', password = '' } = req.body || {};
-  const cleanEmail = String(email).trim().toLowerCase();
-  const validEmail =
-    cleanEmail === 'manual-admin@avidadental.ir' || cleanEmail === 'admin@avidadental.ir';
-  const validPass = password === 'AvidaManual#1405' || password === 'admin1405';
+  const cleanId = String(email).trim().toLowerCase();
 
-  if (!validEmail || !validPass) {
-    return res.status(401).json({ ok: false, error: 'ایمیل یا رمز عبور درست نیست.' });
+  const superAdmins = ['superadmin', 'superadmin@clinicavida.ir', 'admin@clinicavida.ir'];
+  const regularAdmins = ['manual-admin@avidadental.ir', 'admin@avidadental.ir'];
+
+  const isSuper =
+    superAdmins.includes(cleanId) &&
+    (password === 'Avida@SuperAdmin1405' || password === 'AvidaManual#1405');
+  const isRegular =
+    regularAdmins.includes(cleanId) &&
+    (password === 'AvidaManual#1405' || password === 'Avida@SuperAdmin1405' || password === 'admin1405');
+
+  if (!isSuper && !isRegular) {
+    return res.status(401).json({ ok: false, error: 'نام کاربری یا رمز عبور درست نیست.' });
   }
 
   const token = crypto.randomBytes(24).toString('hex');
   const tokenHash = crypto.createHash('sha256').update(token).digest('hex');
   db.prepare('INSERT INTO sessions (token_hash, email, expires_at) VALUES (?, ?, ?)').run(
     tokenHash,
-    cleanEmail,
+    cleanId,
     Date.now() + 7 * 86400 * 1000
   );
 
-  res.json({ ok: true, email: cleanEmail, token });
+  res.json({
+    ok: true,
+    email: cleanId,
+    role: isSuper ? 'superadmin' : 'admin',
+    token,
+  });
 });
 
 // Serve static build in production

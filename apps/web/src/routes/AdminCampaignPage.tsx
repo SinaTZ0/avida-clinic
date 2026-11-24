@@ -52,6 +52,12 @@ export const AdminCampaignPage: React.FC = () => {
   const { user, signOut } = useAdminAuth();
   const { state, remainingCapacity, maxDiscount, updateState } = useCampaignStore();
 
+  React.useEffect(() => {
+    if (!user) {
+      navigate({ to: '/auth' });
+    }
+  }, [user, navigate]);
+
   const [activeTab, setActiveTab] = useState<'leads' | 'ads' | 'report' | 'settings'>('leads');
 
   // Leads tab state
@@ -224,7 +230,14 @@ export const AdminCampaignPage: React.FC = () => {
       <section className="luxury-glass rounded-3xl p-6 sm:p-8">
         <div className="flex flex-col justify-between gap-4 border-b border-white/10 pb-6 lg:flex-row lg:items-center">
           <div>
-            <span className="text-xs font-bold text-[#EAD8B0]">پنل مدیریت کلینیک آویدا</span>
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="text-xs font-bold text-[#EAD8B0]">پنل مدیریت کلینیک آویدا</span>
+              {user && (
+                <span className="rounded-full border border-[#4CB75A]/40 bg-[#4CB75A]/15 px-2.5 py-0.5 text-xs font-bold text-[#86EFAC]">
+                  {user.role === 'superadmin' ? 'دسترسی سوپرادمین' : 'مدیر کمپین'} ({user.email})
+                </span>
+              )}
+            </div>
             <h1 className="mt-1 text-2xl font-bold text-[#F5F0E6] sm:text-3xl">
               مدیریت کمپین بلک فرایدی و روز مادر
             </h1>

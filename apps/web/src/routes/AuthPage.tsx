@@ -1,14 +1,14 @@
 import React, { useState } from 'react';
 import { useNavigate } from '@tanstack/react-router';
-import { Lock, Mail, AlertCircle, Sparkles, BookOpen } from 'lucide-react';
+import { Lock, Mail, AlertCircle, BookOpen } from 'lucide-react';
 import { useAdminAuth } from '../data/campaignStore';
 
 export const AuthPage: React.FC = () => {
   const navigate = useNavigate();
   const { user, signIn } = useAdminAuth();
   const [tab, setTab] = useState<'signin' | 'signup'>('signin');
-  const [email, setEmail] = useState('manual-admin@avidadental.ir');
-  const [password, setPassword] = useState('AvidaManual#1405');
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
   const [error, setError] = useState('');
 
   if (user) {
@@ -83,18 +83,19 @@ export const AuthPage: React.FC = () => {
         <form onSubmit={handleSubmit} className="mt-5 space-y-4">
           <div>
             <label htmlFor="sign-in-email" className="mb-1.5 block text-xs font-medium text-[#F5F0E6]">
-              ایمیل مدیر
+              نام کاربری یا ایمیل سوپرادمین
             </label>
             <div className="relative">
               <Mail className="pointer-events-none absolute top-3.5 right-3.5 h-4 w-4 text-[#EAD8B0]/60" />
               <input
                 id="sign-in-email"
-                type="email"
+                type="text"
                 dir="ltr"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
+                placeholder="superadmin@clinicavida.ir"
                 required
-                className="w-full rounded-2xl border border-[#EAD8B0]/25 bg-black/45 py-3 pr-10 pl-4 text-left text-sm text-[#F5F0E6] focus:border-[#EAD8B0] focus:outline-none"
+                className="w-full rounded-2xl border border-[#EAD8B0]/25 bg-black/45 py-3 pr-10 pl-4 text-left text-sm text-[#F5F0E6] placeholder:text-white/30 focus:border-[#EAD8B0] focus:outline-none"
               />
             </div>
           </div>
@@ -131,26 +132,15 @@ export const AuthPage: React.FC = () => {
             <span>ورود به پنل مدیریت</span>
           </button>
 
-          <div className="flex items-center justify-between pt-2 text-[11px] text-[#D8CCBF]/75">
-            <button
-              type="button"
-              onClick={() => {
-                setEmail('manual-admin@avidadental.ir');
-                setPassword('AvidaManual#1405');
-              }}
-              className="inline-flex items-center gap-1 text-[#EAD8B0] hover:underline"
-            >
-              <Sparkles className="h-3 w-3" />
-              پر کردن اطلاعات مدیر آزمایشی
-            </button>
+          <div className="flex items-center justify-end pt-2 text-xs text-[#D8CCBF]/75">
             <a
               href="/manual/01-sign-in.html"
               target="_blank"
               rel="noreferrer"
               className="inline-flex items-center gap-1 text-[#D8CCBF] hover:text-white"
             >
-              <BookOpen className="h-3 w-3" />
-              راهنمای ورود
+              <BookOpen className="h-3.5 w-3.5" />
+              راهنمای ورود و مدیریت
             </a>
           </div>
         </form>
