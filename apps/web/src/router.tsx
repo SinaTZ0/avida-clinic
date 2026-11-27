@@ -4,6 +4,7 @@ import {
   createRoute,
   createRouter,
   Outlet,
+  useLocation,
   useNavigate,
   useParams,
 } from '@tanstack/react-router';
@@ -26,20 +27,30 @@ import { AuthPage } from './routes/AuthPage';
 import { AdminCampaignPage } from './routes/AdminCampaignPage';
 import { loadCampaignState, saveCampaignState } from './data/campaignStore';
 
-const rootRoute = createRootRoute({
-  component: () => (
+const RootLayout: React.FC = () => {
+  const location = useLocation();
+  const isAdminChromeHidden =
+    location.pathname.startsWith('/admin') ||
+    location.pathname.startsWith('/auth') ||
+    (typeof window !== 'undefined' && window.location.hostname.startsWith('admin.'));
+
+  return (
     <div className="relative min-h-screen text-[#F5F0E6]">
-      <LuxuryBackdrop />
-      <FallingBalloons />
+      {!isAdminChromeHidden && <LuxuryBackdrop />}
+      {!isAdminChromeHidden && <FallingBalloons />}
       <div className="relative z-10">
-        <Navbar />
+        {!isAdminChromeHidden && <Navbar />}
         <Outlet />
-        <Footer />
+        {!isAdminChromeHidden && <Footer />}
       </div>
-      <BlackFridayModal />
-      <LabkhandyarChat />
+      {!isAdminChromeHidden && <BlackFridayModal />}
+      {!isAdminChromeHidden && <LabkhandyarChat />}
     </div>
-  ),
+  );
+};
+
+const rootRoute = createRootRoute({
+  component: RootLayout,
 });
 
 const indexRoute = createRoute({

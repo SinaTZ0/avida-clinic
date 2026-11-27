@@ -480,15 +480,30 @@ export function getAdminSession(): AdminUser | null {
 
 export function signInAdmin(email: string, password: string): { ok: boolean; error?: string } {
   const cleanId = email.trim().toLowerCase();
-  const superAdmins = ['superadmin', 'superadmin@clinicavida.ir', 'admin@clinicavida.ir'];
-  const regularAdmins = ['manual-admin@avidadental.ir', 'admin@avidadental.ir'];
+  const superAdmins = [
+    'superadmin',
+    'superadmin@clinicavida.ir',
+    'superadmin2@clinicavida.ir',
+    'manager@clinicavida.ir',
+  ];
+  const regularAdmins = [
+    'admin',
+    'admin@clinicavida.ir',
+    'admin@avidadental.ir',
+    'manual-admin@avidadental.ir',
+  ];
 
   const isSuper =
     superAdmins.includes(cleanId) &&
-    (password === 'Avida@SuperAdmin1405' || password === 'AvidaManual#1405');
+    (password === 'Avida@SuperAdmin1405' ||
+      password === 'Avida@Manager1405' ||
+      password === 'AvidaManual#1405');
   const isRegular =
     regularAdmins.includes(cleanId) &&
-    (password === 'AvidaManual#1405' || password === 'Avida@SuperAdmin1405' || password === 'admin1405');
+    (password === 'Avida@Admin1405' ||
+      password === 'AvidaManual#1405' ||
+      password === 'Avida@SuperAdmin1405' ||
+      password === 'admin1405');
 
   if (!isSuper && !isRegular) {
     return { ok: false, error: 'نام کاربری یا رمز عبور درست نیست.' };

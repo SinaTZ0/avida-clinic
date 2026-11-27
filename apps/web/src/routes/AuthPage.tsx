@@ -1,149 +1,145 @@
 import React, { useState } from 'react';
-import { useNavigate } from '@tanstack/react-router';
-import { Lock, Mail, AlertCircle, BookOpen } from 'lucide-react';
+import { Link, useNavigate } from '@tanstack/react-router';
+import { Lock, Mail, AlertCircle, BookOpen, ShieldCheck, ArrowRight } from 'lucide-react';
+import { AvidaLogo } from '../components/AvidaLogo';
 import { useAdminAuth } from '../data/campaignStore';
 
 export const AuthPage: React.FC = () => {
   const navigate = useNavigate();
   const { user, signIn } = useAdminAuth();
-  const [tab, setTab] = useState<'signin' | 'signup'>('signin');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
 
-  if (user) {
-    navigate({ to: '/admin/campaign' });
-  }
+  React.useEffect(() => {
+    if (user) {
+      navigate({ to: '/admin/campaign' });
+    }
+  }, [user, navigate]);
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     setError('');
-    if (tab === 'signup') {
-      setError('ثبت‌نام فقط حساب کاربر عادی می‌سازد. برای ورود مدیر از زبانه «ورود» استفاده کنید.');
-      return;
-    }
     const res = signIn(email, password);
     if (!res.ok) {
-      setError(res.error || 'ایمیل یا رمز عبور درست نیست.');
+      setError(res.error || 'نام کاربری یا رمز عبور درست نیست.');
       return;
     }
     navigate({ to: '/admin/campaign' });
   };
 
   return (
-    <main className="mx-auto max-w-md px-4 py-12">
-      <div className="luxury-glass rounded-3xl p-6 sm:p-8">
-        <div className="text-center">
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-[#EAD8B0]/35 bg-black/40 px-3 py-1 text-xs font-semibold text-[#EAD8B0]">
-            <Lock className="h-3.5 w-3.5" />
-            پنل مدیریت کلینیک آویدا
-          </span>
-          <h1 className="mt-3 text-2xl font-bold text-[#F5F0E6]">ورود به حساب مدیریت کمپین</h1>
-          <p className="mt-1 text-xs text-[#D8CCBF]/80">
-            برای مدیریت لیدها، تبلیغات، گزارش قیف تبدیل و تنظیمات بلک فرایدی وارد شوید.
-          </p>
+    <main className="relative flex min-h-screen items-center justify-center bg-[#0C0D0C] px-4 py-12">
+      {/* Subtle luxury radial ambient glow */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none fixed inset-0 overflow-hidden"
+        style={{
+          background:
+            'radial-gradient(45% 40% at 50% 25%, rgba(216, 190, 138, 0.12) 0%, transparent 70%), radial-gradient(35% 35% at 80% 80%, rgba(76, 183, 90, 0.08) 0%, transparent 70%)',
+        }}
+      />
+
+      <div className="relative z-10 w-full max-w-md">
+        <div className="mb-6 flex items-center justify-between">
+          <AvidaLogo size={34} />
+          <Link
+            to="/"
+            className="inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-[#161816] px-3.5 py-1.5 text-xs font-medium text-[#D8CCBF] transition hover:border-[#EAD8B0]/40 hover:text-[#F5F0E6]"
+          >
+            <ArrowRight className="h-3.5 w-3.5" />
+            <span>بازگشت به وب‌سایت</span>
+          </Link>
         </div>
 
-        {/* Tabs */}
-        <div role="tablist" className="mt-6 grid grid-cols-2 gap-2 rounded-2xl bg-black/40 p-1.5">
-          <button
-            type="button"
-            role="tab"
-            aria-selected={tab === 'signin'}
-            onClick={() => {
-              setTab('signin');
-              setError('');
-            }}
-            className={`rounded-xl py-2 text-xs font-bold transition ${
-              tab === 'signin'
-                ? 'bg-[#EAD8B0] text-[#141712]'
-                : 'text-[#D8CCBF] hover:text-white'
-            }`}
-          >
-            ورود
-          </button>
-          <button
-            type="button"
-            role="tab"
-            aria-selected={tab === 'signup'}
-            onClick={() => {
-              setTab('signup');
-              setError('');
-            }}
-            className={`rounded-xl py-2 text-xs font-bold transition ${
-              tab === 'signup'
-                ? 'bg-[#EAD8B0] text-[#141712]'
-                : 'text-[#D8CCBF] hover:text-white'
-            }`}
-          >
-            ثبت‌نام
-          </button>
-        </div>
+        <div className="rounded-[2rem] border border-[#EAD8B0]/20 bg-[#151715]/95 p-7 shadow-[0_32px_80px_rgba(0,0,0,0.75)] backdrop-blur-xl sm:p-9">
+          <div className="flex flex-col items-center text-center">
+            <div className="flex h-14 w-14 items-center justify-center rounded-2xl border border-[#EAD8B0]/35 bg-gradient-to-br from-[#EAD8B0]/20 to-[#EAD8B0]/5 text-[#EAD8B0] shadow-[0_0_28px_rgba(234,216,176,0.2)]">
+              <Lock className="h-6 w-6" />
+            </div>
+            <span className="mt-4 inline-flex items-center gap-1.5 rounded-full border border-[#EAD8B0]/25 bg-black/40 px-3 py-1 text-[11px] font-semibold text-[#EAD8B0]">
+              <ShieldCheck className="h-3.5 w-3.5 text-[#4CB75A]" />
+              <span>داشبورد اختصاصی مدیریت کلینیک آویدا</span>
+            </span>
+            <h1 className="mt-3 text-2xl font-bold text-[#F5F0E6]">ورود مدیران سیستم</h1>
+            <p className="mt-1.5 text-xs leading-relaxed text-[#D8CCBF]/75">
+              دسترسی به این بخش فقط برای مدیران تعریف‌شده مجاز است. امکان ثبت‌نام عمومی وجود ندارد.
+            </p>
+          </div>
 
-        <form onSubmit={handleSubmit} className="mt-5 space-y-4">
-          <div>
-            <label htmlFor="sign-in-email" className="mb-1.5 block text-xs font-medium text-[#F5F0E6]">
-              نام کاربری یا ایمیل سوپرادمین
-            </label>
-            <div className="relative">
-              <Mail className="pointer-events-none absolute top-3.5 right-3.5 h-4 w-4 text-[#EAD8B0]/60" />
+          <form onSubmit={handleSubmit} className="mt-7 space-y-4">
+            <div>
+              <label
+                htmlFor="sign-in-email"
+                className="mb-1.5 block text-xs font-medium text-[#EAD8B0]"
+              >
+                نام کاربری یا ایمیل مدیر
+              </label>
+              <div className="relative">
+                <Mail className="pointer-events-none absolute top-3.5 right-3.5 h-4 w-4 text-[#EAD8B0]/60" />
+                <input
+                  id="sign-in-email"
+                  type="text"
+                  dir="ltr"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  placeholder="superadmin@clinicavida.ir"
+                  required
+                  className="w-full rounded-2xl border border-white/12 bg-[#0E100E] py-3 pr-10 pl-4 text-left text-sm text-[#F5F0E6] placeholder:text-white/25 focus:border-[#EAD8B0] focus:outline-none"
+                />
+              </div>
+            </div>
+
+            <div>
+              <label
+                htmlFor="sign-in-password"
+                className="mb-1.5 block text-xs font-medium text-[#EAD8B0]"
+              >
+                رمز عبور
+              </label>
               <input
-                id="sign-in-email"
-                type="text"
+                id="sign-in-password"
+                type="password"
                 dir="ltr"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                placeholder="superadmin@clinicavida.ir"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                placeholder="••••••••••••"
                 required
-                className="w-full rounded-2xl border border-[#EAD8B0]/25 bg-black/45 py-3 pr-10 pl-4 text-left text-sm text-[#F5F0E6] placeholder:text-white/30 focus:border-[#EAD8B0] focus:outline-none"
+                className="w-full rounded-2xl border border-white/12 bg-[#0E100E] px-4 py-3 text-left text-sm text-[#F5F0E6] placeholder:text-white/25 focus:border-[#EAD8B0] focus:outline-none"
               />
             </div>
-          </div>
 
-          <div>
-            <label htmlFor="sign-in-password" className="mb-1.5 block text-xs font-medium text-[#F5F0E6]">
-              رمز عبور
-            </label>
-            <input
-              id="sign-in-password"
-              type="password"
-              dir="ltr"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              required
-              className="w-full rounded-2xl border border-[#EAD8B0]/25 bg-black/45 px-4 py-3 text-left text-sm text-[#F5F0E6] focus:border-[#EAD8B0] focus:outline-none"
-            />
-          </div>
+            {error && (
+              <div
+                role="alert"
+                className="flex items-start gap-2 rounded-2xl border border-red-400/40 bg-red-500/15 p-3 text-xs text-red-200"
+              >
+                <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
+                <span>{error}</span>
+              </div>
+            )}
 
-          {error && (
-            <div
-              role="alert"
-              className="flex items-start gap-2 rounded-2xl border border-red-400/40 bg-red-500/15 p-3 text-xs text-red-200"
+            <button
+              type="submit"
+              className="btn-champagne mt-2 flex w-full items-center justify-center gap-2 rounded-2xl py-3.5 text-sm font-bold shadow-lg"
             >
-              <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
-              <span>{error}</span>
+              <span>ورود به داشبورد مدیریت</span>
+            </button>
+
+            <div className="flex items-center justify-between border-t border-white/10 pt-4 text-xs text-[#D8CCBF]/70">
+              <span>پنل مدیریت یکپارچه آویدا</span>
+              <a
+                href="/manual/01-sign-in.html"
+                target="_blank"
+                rel="noreferrer"
+                className="inline-flex items-center gap-1 text-[#EAD8B0] hover:underline"
+              >
+                <BookOpen className="h-3.5 w-3.5" />
+                <span>راهنمای مدیریت</span>
+              </a>
             </div>
-          )}
-
-          <button
-            type="submit"
-            className="btn-champagne flex w-full items-center justify-center gap-2 rounded-full py-3.5 text-sm font-bold"
-          >
-            <span>ورود به پنل مدیریت</span>
-          </button>
-
-          <div className="flex items-center justify-end pt-2 text-xs text-[#D8CCBF]/75">
-            <a
-              href="/manual/01-sign-in.html"
-              target="_blank"
-              rel="noreferrer"
-              className="inline-flex items-center gap-1 text-[#D8CCBF] hover:text-white"
-            >
-              <BookOpen className="h-3.5 w-3.5" />
-              راهنمای ورود و مدیریت
-            </a>
-          </div>
-        </form>
+          </form>
+        </div>
       </div>
     </main>
   );

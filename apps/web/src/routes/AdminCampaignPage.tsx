@@ -16,7 +16,19 @@ import {
   Video,
   Image as ImageIcon,
   Bot,
+  Users,
+  Megaphone,
+  BarChart3,
+  Settings,
+  ChevronLeft,
+  ShieldCheck,
+  Sparkles,
+  Eye,
+  MousePointerClick,
+  Wallet,
+  Flame,
 } from 'lucide-react';
+import { AvidaLogo } from '../components/AvidaLogo';
 import {
   AdApprovalStatus,
   AdChannel,
@@ -242,124 +254,261 @@ export const AdminCampaignPage: React.FC = () => {
     setAdActual('');
   };
 
+  const NAV_SECTIONS = [
+    {
+      id: 'leads' as const,
+      label: 'لیدهای ثبت‌شده',
+      sub: `${formatFa(totalLeads)} درخواست`,
+      icon: Users,
+      badge: totalLeads,
+    },
+    {
+      id: 'testimonials' as const,
+      label: 'نظرات و ویدیوها',
+      sub: `${formatFa((state.testimonials || []).length)} رسانه`,
+      icon: Video,
+      badge: (state.testimonials || []).length,
+    },
+    {
+      id: 'ads' as const,
+      label: 'تبلیغات و بنرها',
+      sub: 'بودجه و لینک پیگیری',
+      icon: Megaphone,
+      badge: state.ads.length,
+    },
+    {
+      id: 'report' as const,
+      label: 'قیف تبدیل و گزارش',
+      sub: 'تحلیل عملکرد کمپین',
+      icon: BarChart3,
+      badge: null,
+    },
+    {
+      id: 'settings' as const,
+      label: 'تنظیمات، هوش مصنوعی و CRM',
+      sub: 'ظرفیت، تخفیف و GapGPT',
+      icon: Settings,
+      badge: null,
+    },
+  ];
+
+  const activeNavMeta = NAV_SECTIONS.find((s) => s.id === activeTab) || NAV_SECTIONS[0];
+
   return (
-    <main className="mx-auto max-w-6xl px-4 pb-16 pt-6">
-      {/* Top Admin Header & 7 KPIs (matches admin-overview-kpis.png) */}
-      <section className="luxury-glass rounded-3xl p-6 sm:p-8">
-        <div className="flex flex-col justify-between gap-4 border-b border-white/10 pb-6 lg:flex-row lg:items-center">
+    <div className="min-h-screen bg-[#0D0E0D] text-[#F5F0E6]">
+      <div className="mx-auto flex max-w-[1440px] flex-col gap-6 p-4 sm:p-6 lg:flex-row lg:items-start">
+        {/* VERTICAL SIDEBAR MENU (Inspired by attached dark-gold reference UI) */}
+        <aside className="flex w-full shrink-0 flex-col justify-between rounded-[2.2rem] border border-[#EAD8B0]/18 bg-gradient-to-b from-[#1B1D1A] to-[#131412] p-6 shadow-[0_28px_70px_rgba(0,0,0,0.75)] lg:sticky lg:top-6 lg:min-h-[calc(100vh-3rem)] lg:w-[295px]">
           <div>
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="text-xs font-bold text-[#EAD8B0]">پنل مدیریت کلینیک آویدا</span>
-              {user && (
-                <span className="rounded-full border border-[#4CB75A]/40 bg-[#4CB75A]/15 px-2.5 py-0.5 text-xs font-bold text-[#86EFAC]">
-                  {user.role === 'superadmin' ? 'دسترسی سوپرادمین' : 'مدیر کمپین'} ({user.email})
-                </span>
-              )}
+            {/* Brand & Role Header */}
+            <div className="flex items-center justify-between border-b border-white/10 pb-5">
+              <AvidaLogo size={34} />
+              <span className="inline-flex items-center gap-1 rounded-full border border-[#EAD8B0]/30 bg-[#EAD8B0]/10 px-2.5 py-1 text-[10px] font-bold text-[#EAD8B0]">
+                <ShieldCheck className="h-3 w-3 text-[#4CB75A]" />
+                <span>{user?.role === 'superadmin' ? 'سوپرادمین' : 'مدیر کمپین'}</span>
+              </span>
             </div>
-            <h1 className="mt-1 text-2xl font-bold text-[#F5F0E6] sm:text-3xl">
-              مدیریت کمپین بلک فرایدی و روز مادر
-            </h1>
-            <p className="mt-1 text-xs text-[#D8CCBF]/80">
-              مشاهده و پیگیری لیدها، گزارش روزانه، خروجی اکسل و تنظیمات زندهٔ ظرفیت، تاریخ و درصد تخفیفات.
-            </p>
-          </div>
 
-          <div className="flex flex-wrap items-center gap-2.5">
-            <button
-              type="button"
-              onClick={exportLeadsExcel}
-              className="btn-champagne inline-flex items-center gap-2 rounded-xl px-4 py-2.5 text-xs font-bold"
-            >
-              <Download className="h-4 w-4" />
-              <span>خروجی اکسل (.xlsx)</span>
-            </button>
-
-            <Link
-              to="/black-friday"
-              className="luxury-glass-subtle inline-flex items-center gap-1.5 rounded-xl px-4 py-2.5 text-xs font-medium text-[#F5F0E6] hover:border-[#EAD8B0]/50"
-            >
-              <ExternalLink className="h-3.5 w-3.5 text-[#EAD8B0]" />
-              <span>مشاهدهٔ صفحهٔ جشنواره</span>
-            </Link>
-
-            <a
-              href="/manual/index.html"
-              target="_blank"
-              rel="noreferrer"
-              className="luxury-glass-subtle inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2.5 text-xs font-medium text-[#EAD8B0] hover:border-[#EAD8B0]/50"
-            >
-              <BookOpen className="h-3.5 w-3.5" />
-              <span>راهنمای مدیریت</span>
-            </a>
-
-            {user && (
-              <button
-                type="button"
-                onClick={() => {
-                  signOut();
-                  navigate({ to: '/' });
-                }}
-                className="inline-flex items-center gap-1 rounded-xl border border-red-400/30 bg-red-500/10 px-3 py-2.5 text-xs text-red-200 hover:bg-red-500/20"
-              >
-                <LogOut className="h-3.5 w-3.5" />
-                <span>خروج</span>
-              </button>
-            )}
-          </div>
-        </div>
-
-        {/* 7 Live KPIs Row */}
-        <div className="mt-6 grid grid-cols-2 gap-4 sm:grid-cols-4 lg:grid-cols-7">
-          {[
-            { label: 'کل لیدها', value: totalLeads },
-            { label: 'لیدهای معتبر', value: validLeads },
-            { label: 'رزرو نهایی', value: confirmedLeads },
-            { label: 'ظرفیت باقی‌مانده', value: remainingCapacity },
-            { label: 'بازدید صفحهٔ جشنواره', value: state.pageViews },
-            { label: 'کلیک تبلیغات و بنر', value: totalAdClicks },
-            { label: 'هزینهٔ هر لید (CPL)', value: avgCpl },
-          ].map((kpi) => (
-            <div
-              key={kpi.label}
-              className="border-l border-white/10 px-2 text-right last:border-l-0"
-            >
-              <div className="text-[11px] text-[#D8CCBF]/75">{kpi.label}</div>
-              <div className="mt-1.5 text-2xl font-black text-[#F5F0E6]">
-                <AnimatedCounter value={kpi.value} durationMs={1100} />
+            {/* Section Title with Gold Underline Accent */}
+            <div className="mt-6">
+              <div className="text-[11px] font-medium text-[#D8CCBF]/65">داشبورد مدیریت یکپارچه</div>
+              <div className="mt-1 text-xl font-bold text-[#F5F0E6]">کمپین بلک فرایدی</div>
+              <div className="mt-2 flex items-center gap-1.5">
+                <span className="h-1 w-7 rounded-full bg-gradient-to-l from-[#D8BE8A] to-[#EAD8B0]" />
+                <span className="h-1 w-2 rounded-full bg-white/15" />
               </div>
             </div>
-          ))}
-        </div>
 
-        {/* 5 Main Tabs */}
-        <div
-          role="tablist"
-          className="mt-7 flex flex-wrap gap-2 border-t border-white/10 pt-5"
-        >
-          {[
-            { id: 'leads', label: 'لیدهای ثبت‌شده' },
-            { id: 'testimonials', label: 'نظرات و ویدیوهای مراجعین' },
-            { id: 'ads', label: 'تبلیغات، بودجه و بنرها' },
-            { id: 'report', label: 'قیف تبدیل و گزارش' },
-            { id: 'settings', label: 'تنظیمات، هوش مصنوعی و CRM' },
-          ].map((t) => (
-            <button
-              key={t.id}
-              type="button"
-              role="tab"
-              aria-selected={activeTab === t.id}
-              onClick={() => setActiveTab(t.id as typeof activeTab)}
-              className={`rounded-xl border px-4 py-2.5 text-xs font-bold transition ${
-                activeTab === t.id
-                  ? 'border-[#EAD8B0] bg-[#EAD8B0]/15 text-[#EAD8B0]'
-                  : 'border-white/10 bg-black/30 text-[#D8CCBF] hover:bg-white/5'
-              }`}
-            >
-              {t.label}
-            </button>
-          ))}
-        </div>
-      </section>
+            {/* Vertical Navigation Pill List with Circular Medallion Icons */}
+            <nav role="tablist" aria-label="منوی داشبورد مدیریت" className="mt-6 space-y-2">
+              {NAV_SECTIONS.map((item) => {
+                const Icon = item.icon;
+                const isActive = activeTab === item.id;
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    role="tab"
+                    aria-selected={isActive}
+                    onClick={() => setActiveTab(item.id)}
+                    className={`group flex w-full items-center justify-between gap-3 rounded-full p-2 pr-2.5 pl-4 text-right transition-all duration-200 ${
+                      isActive
+                        ? 'border border-[#EAD8B0]/45 bg-gradient-to-l from-[#2A261E] via-[#22201B] to-[#1A1B18] text-[#F5F0E6] shadow-[0_10px_26px_rgba(0,0,0,0.45),inset_0_1px_0_rgba(234,216,176,0.28)]'
+                        : 'border border-transparent text-[#D8CCBF]/80 hover:border-white/10 hover:bg-white/[0.04] hover:text-[#F5F0E6]'
+                    }`}
+                  >
+                    <div className="flex items-center gap-3">
+                      <span
+                        className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-full border transition-all ${
+                          isActive
+                            ? 'border-[#EAD8B0] bg-gradient-to-br from-[#EAD8B0]/30 to-[#D8BE8A]/10 text-[#EAD8B0] shadow-[0_0_18px_rgba(234,216,176,0.32)]'
+                            : 'border-white/10 bg-[#111311] text-[#D8CCBF]/75 group-hover:border-[#EAD8B0]/35 group-hover:text-[#EAD8B0]'
+                        }`}
+                      >
+                        <Icon className="h-4 w-4" />
+                      </span>
+                      <div>
+                        <div className="text-xs font-bold">{item.label}</div>
+                        <div className="mt-0.5 text-[10px] text-[#D8CCBF]/60">{item.sub}</div>
+                      </div>
+                    </div>
+
+                    <ChevronLeft
+                      className={`h-4 w-4 shrink-0 transition-transform ${
+                        isActive
+                          ? 'text-[#EAD8B0] -translate-x-0.5'
+                          : 'text-white/25 group-hover:text-white/60'
+                      }`}
+                    />
+                  </button>
+                );
+              })}
+            </nav>
+          </div>
+
+          {/* Bottom Campaign Promo & Profile Card (Inspired by bottom card in reference UI) */}
+          <div className="mt-8 space-y-3">
+            <div className="relative overflow-hidden rounded-3xl border border-[#EAD8B0]/25 bg-gradient-to-br from-[#252119] via-[#181A16] to-[#121311] p-4 shadow-xl">
+              <div className="flex items-center justify-between">
+                <span className="inline-flex items-center gap-1 rounded-full bg-[#C81E32] px-2.5 py-0.5 text-[10px] font-bold text-white">
+                  <Sparkles className="h-3 w-3" />
+                  <span>LIVE · تا {formatFa(maxDiscount)}٪</span>
+                </span>
+                <span className="text-[11px] font-bold text-[#EAD8B0]">
+                  ظرفیت: {formatFa(remainingCapacity)} از {formatFa(state.totalCapacity)}
+                </span>
+              </div>
+              <div className="mt-2.5 text-sm font-bold text-[#F5F0E6]">
+                جشنواره بلک فرایدی و روز مادر
+              </div>
+              <div className="mt-0.5 text-[11px] text-[#D8CCBF]/70">۱ تا ۱۲ آذر ۱۴۰۵ · کلینیک آویدا</div>
+
+              <div className="mt-3.5 flex items-center gap-2">
+                <Link
+                  to="/black-friday"
+                  className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-full border border-[#EAD8B0]/35 bg-black/45 px-3 py-2 text-[11px] font-bold text-[#EAD8B0] transition hover:bg-[#EAD8B0] hover:text-[#141712]"
+                >
+                  <span>صفحه جشنواره</span>
+                  <ExternalLink className="h-3 w-3" />
+                </Link>
+                <a
+                  href="/manual/index.html"
+                  target="_blank"
+                  rel="noreferrer"
+                  title="راهنمای مدیریت"
+                  className="inline-flex items-center justify-center rounded-full border border-white/12 bg-black/40 p-2 text-[#D8CCBF] transition hover:border-[#EAD8B0]/40 hover:text-[#EAD8B0]"
+                >
+                  <BookOpen className="h-3.5 w-3.5" />
+                </a>
+              </div>
+            </div>
+
+            {/* Admin User Footer & Sign Out */}
+            {user && (
+              <div className="flex items-center justify-between rounded-2xl border border-white/10 bg-[#111210] px-3.5 py-2.5">
+                <div className="truncate pr-1">
+                  <div className="text-[10px] text-[#D8CCBF]/60">حساب کاربری فعال</div>
+                  <div className="truncate text-xs font-bold text-[#EAD8B0]" dir="ltr">
+                    {user.email}
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    signOut();
+                    navigate({ to: '/auth' });
+                  }}
+                  title="خروج از حساب"
+                  className="inline-flex items-center gap-1.5 rounded-xl border border-red-400/25 bg-red-500/10 px-3 py-1.5 text-xs font-bold text-red-200 transition hover:bg-red-500/20"
+                >
+                  <LogOut className="h-3.5 w-3.5" />
+                  <span>خروج</span>
+                </button>
+              </div>
+            )}
+          </div>
+        </aside>
+
+        {/* MAIN DASHBOARD WORKSPACE */}
+        <main className="min-w-0 flex-1 space-y-6">
+          {/* Top Dashboard Command Bar */}
+          <header className="flex flex-col justify-between gap-4 rounded-[2rem] border border-white/10 bg-[#161816] px-6 py-4 shadow-xl sm:flex-row sm:items-center">
+            <div>
+              <div className="flex items-center gap-2 text-xs text-[#EAD8B0]">
+                <span>داشبورد مدیریت آویدا</span>
+                <span>/</span>
+                <span className="font-bold">{activeNavMeta.label}</span>
+              </div>
+              <h1 className="mt-1 text-xl font-bold text-[#F5F0E6] sm:text-2xl">
+                {activeNavMeta.label}
+              </h1>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2.5">
+              {/* Quick Search Pill in Top Bar */}
+              <div className="relative">
+                <Search className="pointer-events-none absolute top-2.5 right-3.5 h-3.5 w-3.5 text-[#EAD8B0]/65" />
+                <input
+                  type="text"
+                  value={search}
+                  onChange={(e) => {
+                    setSearch(e.target.value);
+                    if (activeTab !== 'leads') setActiveTab('leads');
+                  }}
+                  placeholder="جست‌وجوی سریع لید یا شماره..."
+                  className="w-48 rounded-full border border-white/12 bg-[#0E100E] py-2 pr-9 pl-3.5 text-xs text-[#F5F0E6] placeholder:text-white/35 focus:border-[#EAD8B0] focus:outline-none sm:w-56"
+                />
+              </div>
+
+              <button
+                type="button"
+                onClick={exportLeadsExcel}
+                className="btn-champagne inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-xs font-bold shadow"
+              >
+                <Download className="h-3.5 w-3.5" />
+                <span>خروجی اکسل (.csv)</span>
+              </button>
+
+              <Link
+                to="/"
+                className="inline-flex items-center gap-1.5 rounded-full border border-white/12 bg-[#0E100E] px-3.5 py-2 text-xs font-medium text-[#D8CCBF] transition hover:border-[#EAD8B0]/45 hover:text-[#F5F0E6]"
+              >
+                <ExternalLink className="h-3.5 w-3.5 text-[#EAD8B0]" />
+                <span>وب‌سایت</span>
+              </Link>
+            </div>
+          </header>
+
+          {/* Structured 4+3 KPI Bento Cards Grid */}
+          <section className="grid grid-cols-2 gap-3.5 sm:grid-cols-4 lg:grid-cols-7">
+            {[
+              { label: 'کل لیدها', value: totalLeads, icon: Users, accent: 'text-[#F5F0E6]' },
+              { label: 'لیدهای معتبر', value: validLeads, icon: CheckCircle2, accent: 'text-[#86EFAC]' },
+              { label: 'رزرو نهایی', value: confirmedLeads, icon: ShieldCheck, accent: 'text-[#4CB75A]' },
+              { label: 'ظرفیت باقی‌مانده', value: remainingCapacity, icon: Flame, accent: 'text-[#EAD8B0]' },
+              { label: 'بازدید جشنواره', value: state.pageViews, icon: Eye, accent: 'text-[#F5F0E6]' },
+              { label: 'کلیک تبلیغات', value: totalAdClicks, icon: MousePointerClick, accent: 'text-[#F5F0E6]' },
+              { label: 'هزینه هر لید (CPL)', value: avgCpl, icon: Wallet, accent: 'text-[#EAD8B0]' },
+            ].map((kpi) => {
+              const KpiIcon = kpi.icon;
+              return (
+                <div
+                  key={kpi.label}
+                  className="flex flex-col justify-between rounded-2xl border border-white/10 bg-[#161816] p-4 shadow-md transition hover:border-[#EAD8B0]/35"
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-[11px] font-medium text-[#D8CCBF]/75">{kpi.label}</span>
+                    <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-white/10 bg-[#0E100E] text-[#EAD8B0]">
+                      <KpiIcon className="h-3.5 w-3.5" />
+                    </span>
+                  </div>
+                  <div className={`mt-3 text-2xl font-black ${kpi.accent}`}>
+                    <AnimatedCounter value={kpi.value} durationMs={1100} />
+                  </div>
+                </div>
+              );
+            })}
+          </section>
 
       {/* TAB 1: LEADS */}
       {activeTab === 'leads' && (
@@ -1475,6 +1624,8 @@ export const AdminCampaignPage: React.FC = () => {
           </form>
         </div>
       )}
-    </main>
+        </main>
+      </div>
+    </div>
   );
 };
