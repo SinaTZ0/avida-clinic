@@ -438,6 +438,7 @@ app.post('/api/auth/login', (req, res) => {
   const superAdmins = [
     'superadmin',
     'superadmin@clinicavida.ir',
+    'majid@clinicavida.ir',
     'superadmin2@clinicavida.ir',
     'manager@clinicavida.ir',
   ];

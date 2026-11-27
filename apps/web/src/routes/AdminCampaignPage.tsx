@@ -29,9 +29,11 @@ import {
   Flame,
 } from 'lucide-react';
 import { AvidaLogo } from '../components/AvidaLogo';
+import { LuxurySelect } from '../components/LuxurySelect';
 import {
   AdApprovalStatus,
   AdChannel,
+  getAdminDisplayName,
   LeadStatus,
   PatientTestimonialItem,
   TESTIMONIAL_CATEGORY_LABELS,
@@ -293,6 +295,40 @@ export const AdminCampaignPage: React.FC = () => {
   ];
 
   const activeNavMeta = NAV_SECTIONS.find((s) => s.id === activeTab) || NAV_SECTIONS[0];
+  const adminDisplayName = user?.displayName || getAdminDisplayName(user?.email);
+
+  const endDateFa = (() => {
+    try {
+      const d = new Date(state.endIso);
+      if (Number.isNaN(d.getTime())) return '۱۲ آذر ۱۴۰۵';
+      return new Intl.DateTimeFormat('fa-IR', {
+        year: 'numeric',
+        month: 'long',
+        day: 'numeric',
+      }).format(d);
+    } catch {
+      return '۱۲ آذر ۱۴۰۵';
+    }
+  })();
+
+  const handleAdjustCapacity = (delta: number) => {
+    updateState((prev) => ({
+      ...prev,
+      totalCapacity: Math.max(1, prev.totalCapacity + delta),
+    }));
+  };
+
+  const handleExtendDays = (daysDelta: number) => {
+    updateState((prev) => {
+      const cur = new Date(prev.endIso);
+      const base = Number.isNaN(cur.getTime()) ? new Date('2026-12-03T23:59:59+03:30') : cur;
+      const nextDate = new Date(base.getTime() + daysDelta * 86400 * 1000);
+      return {
+        ...prev,
+        endIso: nextDate.toISOString(),
+      };
+    });
+  };
 
   return (
     <div className="min-h-screen bg-[#0D0E0D] text-[#F5F0E6]">
@@ -309,10 +345,12 @@ export const AdminCampaignPage: React.FC = () => {
               </span>
             </div>
 
-            {/* Section Title with Gold Underline Accent */}
+            {/* Section Title & Welcome Greeting with Gold Underline Accent */}
             <div className="mt-6">
-              <div className="text-[11px] font-medium text-[#D8CCBF]/65">داشبورد مدیریت یکپارچه</div>
-              <div className="mt-1 text-xl font-bold text-[#F5F0E6]">کمپین بلک فرایدی</div>
+              <div className="text-xs font-bold text-[#EAD8B0]">
+                {adminDisplayName} عزیز، خوش آمدید
+              </div>
+              <div className="mt-1 text-xl font-bold text-[#F5F0E6]">داشبورد کمپین آویدا</div>
               <div className="mt-2 flex items-center gap-1.5">
                 <span className="h-1 w-7 rounded-full bg-gradient-to-l from-[#D8BE8A] to-[#EAD8B0]" />
                 <span className="h-1 w-2 rounded-full bg-white/15" />
@@ -366,7 +404,7 @@ export const AdminCampaignPage: React.FC = () => {
             </nav>
           </div>
 
-          {/* Bottom Campaign Promo & Profile Card (Inspired by bottom card in reference UI) */}
+          {/* Bottom Campaign Promo, Quick Capacity/Deadline Extenders & Profile Card */}
           <div className="mt-8 space-y-3">
             <div className="relative overflow-hidden rounded-3xl border border-[#EAD8B0]/25 bg-gradient-to-br from-[#252119] via-[#181A16] to-[#121311] p-4 shadow-xl">
               <div className="flex items-center justify-between">
@@ -381,9 +419,54 @@ export const AdminCampaignPage: React.FC = () => {
               <div className="mt-2.5 text-sm font-bold text-[#F5F0E6]">
                 جشنواره بلک فرایدی و روز مادر
               </div>
-              <div className="mt-0.5 text-[11px] text-[#D8CCBF]/70">۱ تا ۱۲ آذر ۱۴۰۵ · کلینیک آویدا</div>
+              <div className="mt-0.5 text-[11px] text-[#D8CCBF]/80">
+                مهلت فعلی: تا <strong className="text-[#EAD8B0]">{endDateFa}</strong>
+              </div>
 
-              <div className="mt-3.5 flex items-center gap-2">
+              {/* Quick Live Controls to Increase Capacity or Extend Deadline */}
+              <div className="mt-3 space-y-2 rounded-2xl border border-white/10 bg-black/40 p-2.5">
+                <div className="flex items-center justify-between gap-1 text-[11px]">
+                  <span className="text-[#D8CCBF]/80">افزایش ظرفیت:</span>
+                  <div className="flex items-center gap-1">
+                    <button
+                      type="button"
+                      onClick={() => handleAdjustCapacity(1)}
+                      className="rounded-lg border border-[#EAD8B0]/35 bg-[#EAD8B0]/15 px-2 py-0.5 text-[11px] font-bold text-[#EAD8B0] transition hover:bg-[#EAD8B0] hover:text-[#141712]"
+                    >
+                      +۱ نفر
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleAdjustCapacity(5)}
+                      className="rounded-lg border border-[#EAD8B0]/35 bg-[#EAD8B0]/15 px-2 py-0.5 text-[11px] font-bold text-[#EAD8B0] transition hover:bg-[#EAD8B0] hover:text-[#141712]"
+                    >
+                      +۵ نفر
+                    </button>
+                  </div>
+                </div>
+
+                <div className="flex items-center justify-between gap-1 border-t border-white/10 pt-2 text-[11px]">
+                  <span className="text-[#D8CCBF]/80">تمدید مهلت:</span>
+                  <div className="flex items-center gap-1">
+                    <button
+                      type="button"
+                      onClick={() => handleExtendDays(1)}
+                      className="rounded-lg border border-[#4CB75A]/40 bg-[#4CB75A]/15 px-2 py-0.5 text-[11px] font-bold text-[#86EFAC] transition hover:bg-[#4CB75A] hover:text-[#061009]"
+                    >
+                      +۱ روز
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleExtendDays(3)}
+                      className="rounded-lg border border-[#4CB75A]/40 bg-[#4CB75A]/15 px-2 py-0.5 text-[11px] font-bold text-[#86EFAC] transition hover:bg-[#4CB75A] hover:text-[#061009]"
+                    >
+                      +۳ روز
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              <div className="mt-3 flex items-center gap-2">
                 <Link
                   to="/black-friday"
                   className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-full border border-[#EAD8B0]/35 bg-black/45 px-3 py-2 text-[11px] font-bold text-[#EAD8B0] transition hover:bg-[#EAD8B0] hover:text-[#141712]"
@@ -407,8 +490,10 @@ export const AdminCampaignPage: React.FC = () => {
             {user && (
               <div className="flex items-center justify-between rounded-2xl border border-white/10 bg-[#111210] px-3.5 py-2.5">
                 <div className="truncate pr-1">
-                  <div className="text-[10px] text-[#D8CCBF]/60">حساب کاربری فعال</div>
-                  <div className="truncate text-xs font-bold text-[#EAD8B0]" dir="ltr">
+                  <div className="text-xs font-bold text-[#F5F0E6]">
+                    {adminDisplayName} عزیز، خوش آمدید
+                  </div>
+                  <div className="truncate text-[11px] text-[#EAD8B0]/85" dir="ltr">
                     {user.email}
                   </div>
                 </div>
@@ -419,7 +504,7 @@ export const AdminCampaignPage: React.FC = () => {
                     navigate({ to: '/auth' });
                   }}
                   title="خروج از حساب"
-                  className="inline-flex items-center gap-1.5 rounded-xl border border-red-400/25 bg-red-500/10 px-3 py-1.5 text-xs font-bold text-red-200 transition hover:bg-red-500/20"
+                  className="inline-flex shrink-0 items-center gap-1.5 rounded-xl border border-red-400/25 bg-red-500/10 px-3 py-1.5 text-xs font-bold text-red-200 transition hover:bg-red-500/20"
                 >
                   <LogOut className="h-3.5 w-3.5" />
                   <span>خروج</span>
@@ -434,7 +519,11 @@ export const AdminCampaignPage: React.FC = () => {
           {/* Top Dashboard Command Bar */}
           <header className="flex flex-col justify-between gap-4 rounded-[2rem] border border-white/10 bg-[#161816] px-6 py-4 shadow-xl sm:flex-row sm:items-center">
             <div>
-              <div className="flex items-center gap-2 text-xs text-[#EAD8B0]">
+              <div className="flex flex-wrap items-center gap-2 text-xs text-[#EAD8B0]">
+                <span className="font-bold text-[#86EFAC]">
+                  {adminDisplayName} عزیز، خوش آمدید
+                </span>
+                <span className="text-white/25">|</span>
                 <span>داشبورد مدیریت آویدا</span>
                 <span>/</span>
                 <span className="font-bold">{activeNavMeta.label}</span>
@@ -527,33 +616,28 @@ export const AdminCampaignPage: React.FC = () => {
             </div>
 
             <div className="md:col-span-3">
-              <select
+              <LuxurySelect
                 value={statusFilter}
-                onChange={(e) => setStatusFilter(e.target.value)}
-                className="w-full rounded-xl border border-white/15 bg-[#121613] px-3 py-2.5 text-xs text-[#F5F0E6] focus:border-[#EAD8B0] focus:outline-none"
-              >
-                <option value="all">همهٔ وضعیت‌ها</option>
-                {LEAD_STATUSES.map((s) => (
-                  <option key={s} value={s}>
-                    {s}
-                  </option>
-                ))}
-              </select>
+                onChange={(val) => setStatusFilter(val)}
+                options={[
+                  { value: 'all', label: 'همهٔ وضعیت‌ها' },
+                  ...LEAD_STATUSES.map((s) => ({ value: s, label: s })),
+                ]}
+              />
             </div>
 
             <div className="md:col-span-3">
-              <select
+              <LuxurySelect
                 value={treatmentFilter}
-                onChange={(e) => setTreatmentFilter(e.target.value)}
-                className="w-full rounded-xl border border-white/15 bg-[#121613] px-3 py-2.5 text-xs text-[#F5F0E6] focus:border-[#EAD8B0] focus:outline-none"
-              >
-                <option value="all">همهٔ درمان‌ها</option>
-                {(Object.keys(TREATMENT_LABELS) as TreatmentKey[]).map((k) => (
-                  <option key={k} value={k}>
-                    {TREATMENT_LABELS[k]}
-                  </option>
-                ))}
-              </select>
+                onChange={(val) => setTreatmentFilter(val)}
+                options={[
+                  { value: 'all', label: 'همهٔ درمان‌ها' },
+                  ...(Object.keys(TREATMENT_LABELS) as TreatmentKey[]).map((k) => ({
+                    value: k,
+                    label: TREATMENT_LABELS[k],
+                  })),
+                ]}
+              />
             </div>
           </div>
 
@@ -607,11 +691,11 @@ export const AdminCampaignPage: React.FC = () => {
 
                   {/* Instant Status Dropdown */}
                   <div className="lg:col-span-2">
-                    <select
-                      aria-label="تغییر وضعیت پیگیری"
+                    <LuxurySelect
+                      ariaLabel="تغییر وضعیت پیگیری"
                       value={lead.status}
-                      onChange={(e) => {
-                        const nextStatus = e.target.value as LeadStatus;
+                      onChange={(val) => {
+                        const nextStatus = val as LeadStatus;
                         updateState((prev) => ({
                           ...prev,
                           leads: prev.leads.map((item) =>
@@ -624,14 +708,8 @@ export const AdminCampaignPage: React.FC = () => {
                           body: JSON.stringify({ status: nextStatus }),
                         }).catch(() => {});
                       }}
-                      className="w-full rounded-xl border border-white/15 bg-[#121613] px-3 py-2.5 text-xs font-semibold text-[#F5F0E6] focus:border-[#EAD8B0] focus:outline-none"
-                    >
-                      {LEAD_STATUSES.map((s) => (
-                        <option key={s} value={s}>
-                          {s}
-                        </option>
-                      ))}
-                    </select>
+                      options={LEAD_STATUSES.map((s) => ({ value: s, label: s }))}
+                    />
                   </div>
 
                   {/* Consultant Note + Save */}
@@ -747,30 +825,27 @@ export const AdminCampaignPage: React.FC = () => {
                 </div>
                 <div>
                   <label className="mb-1.5 block text-xs text-[#D8CCBF]">دسته‌بندی خدمت</label>
-                  <select
+                  <LuxurySelect
                     value={tmCategory}
-                    onChange={(e) => setTmCategory(e.target.value as TestimonialCategory)}
-                    className="w-full rounded-xl border border-white/15 bg-[#121613] px-3.5 py-2.5 text-xs text-[#F5F0E6]"
-                  >
-                    {(Object.keys(TESTIMONIAL_CATEGORY_LABELS) as TestimonialCategory[]).map(
-                      (cat) => (
-                        <option key={cat} value={cat}>
-                          {TESTIMONIAL_CATEGORY_LABELS[cat]}
-                        </option>
-                      )
+                    onChange={(val) => setTmCategory(val as TestimonialCategory)}
+                    options={(Object.keys(TESTIMONIAL_CATEGORY_LABELS) as TestimonialCategory[]).map(
+                      (cat) => ({
+                        value: cat,
+                        label: TESTIMONIAL_CATEGORY_LABELS[cat],
+                      })
                     )}
-                  </select>
+                  />
                 </div>
                 <div>
                   <label className="mb-1.5 block text-xs text-[#D8CCBF]">نوع رسانه</label>
-                  <select
+                  <LuxurySelect
                     value={tmMediaType}
-                    onChange={(e) => setTmMediaType(e.target.value as 'video' | 'image')}
-                    className="w-full rounded-xl border border-white/15 bg-[#121613] px-3.5 py-2.5 text-xs text-[#F5F0E6]"
-                  >
-                    <option value="video">ویدیو (.mp4 یا لینک Embed)</option>
-                    <option value="image">تصویر</option>
-                  </select>
+                    onChange={(val) => setTmMediaType(val as 'video' | 'image')}
+                    options={[
+                      { value: 'video', label: 'ویدیو (.mp4 یا لینک Embed)' },
+                      { value: 'image', label: 'تصویر' },
+                    ]}
+                  />
                 </div>
               </div>
 
@@ -985,17 +1060,11 @@ export const AdminCampaignPage: React.FC = () => {
                   placeholder="زمان‌بندی اجرا"
                   className="rounded-xl border border-white/15 bg-black/40 px-3.5 py-2.5 text-xs text-[#F5F0E6]"
                 />
-                <select
+                <LuxurySelect
                   value={adStatus}
-                  onChange={(e) => setAdStatus(e.target.value as AdApprovalStatus)}
-                  className="rounded-xl border border-white/15 bg-[#121613] px-3.5 py-2.5 text-xs text-[#F5F0E6]"
-                >
-                  {AD_STATUSES.map((s) => (
-                    <option key={s} value={s}>
-                      {s}
-                    </option>
-                  ))}
-                </select>
+                  onChange={(val) => setAdStatus(val as AdApprovalStatus)}
+                  options={AD_STATUSES.map((s) => ({ value: s, label: s }))}
+                />
               </div>
               {adError && <p className="mt-2 text-xs text-red-300">{adError}</p>}
               <button
@@ -1131,42 +1200,84 @@ export const AdminCampaignPage: React.FC = () => {
       {/* TAB 3: FUNNEL & REPORTS */}
       {activeTab === 'report' && (
         <div role="tabpanel" className="mt-6 space-y-6">
-          {/* 7-Stage Conversion Funnel (matches report-funnel.png) */}
+          {/* 7-Stage Conversion Funnel */}
           <section
             aria-labelledby="admin-funnel-title"
             className="luxury-glass rounded-3xl p-6"
           >
-            <h2 id="admin-funnel-title" className="text-xl font-bold text-[#F5F0E6]">
-              قیف تبدیل کمپین تا رزرو نهایی
-            </h2>
-            <p className="mt-1 text-xs text-[#D8CCBF]/80">
-              مسیر کامل مخاطب از کلیک روی تبلیغات تا ارجاع به پذیرش و رزرو نهایی نوبت.
-            </p>
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/10 pb-4">
+              <div>
+                <h2 id="admin-funnel-title" className="text-xl font-bold text-[#F5F0E6]">
+                  قیف تبدیل کمپین تا رزرو نهایی (داده‌های زنده سرور)
+                </h2>
+                <p className="mt-1 text-xs text-[#D8CCBF]/80">
+                  تمامی اعداد زیر ۱۰۰٪ واقعی و زنده از دیتابیس کلینیک هستند (شامل بازدیدهای واقعی صفحه جشنواره و لیدهای ثبت‌شده).
+                </p>
+              </div>
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-[#4CB75A]/40 bg-[#4CB75A]/15 px-3 py-1 text-xs font-bold text-[#86EFAC]">
+                <span className="h-2 w-2 rounded-full bg-[#4CB75A]" />
+                <span>آمار واقعی و زنده</span>
+              </span>
+            </div>
 
-            <ol className="mt-6 divide-y divide-white/10">
+            <ol className="mt-5 divide-y divide-white/10">
               {[
-                { label: '۱  کلیک روی تبلیغات و بنرها', count: totalAdClicks, prev: null },
-                { label: '۲  بازدید صفحهٔ جشنواره', count: state.pageViews, prev: totalAdClicks },
-                { label: '۳  ثبت شماره تماس (کل لیدها)', count: totalLeads, prev: state.pageViews },
-                { label: '۴  لیدهای معتبر', count: validLeads, prev: totalLeads },
                 {
-                  label: '۵  تماس و پیگیری مشاور',
+                  stepNum: '۱',
+                  title: 'کلیک روی تبلیغات و بنرها',
+                  sub: 'ورودی از لینک‌های پیگیری تبلیغات (/go/ad/...)',
+                  count: totalAdClicks,
+                  prev: null,
+                },
+                {
+                  stepNum: '۲',
+                  title: 'بازدید صفحهٔ جشنواره بلک فرایدی',
+                  sub: 'تعداد دفعات باز شدن صفحه /black-friday توسط کاربران',
+                  count: state.pageViews,
+                  prev: totalAdClicks,
+                },
+                {
+                  stepNum: '۳',
+                  title: 'ثبت شماره تماس (کل لیدها)',
+                  sub: 'کل فرم‌های مشاوره ثبت‌شده در سایت و لبخند یار',
+                  count: totalLeads,
+                  prev: state.pageViews,
+                },
+                {
+                  stepNum: '۴',
+                  title: 'لیدهای معتبر و فعال',
+                  sub: 'لیدهای در جریان (بدون موارد انصراف یا عدم پاسخ)',
+                  count: validLeads,
+                  prev: totalLeads,
+                },
+                {
+                  stepNum: '۵',
+                  title: 'تماس و پیگیری مشاور',
+                  sub: 'لیدهایی که توسط تیم مشاوره تماس گرفته شده‌اند',
                   count: state.leads.filter((l) =>
                     ['تماس و پیگیری', 'ارجاع به پذیرش', 'رزرو نهایی'].includes(l.status)
                   ).length,
                   prev: validLeads,
                 },
                 {
-                  label: '۶  ارجاع به پذیرش',
+                  stepNum: '۶',
+                  title: 'ارجاع به پذیرش کلینیک',
+                  sub: 'مراجعانی که برای معاینه حضوری هماهنگ شده‌اند',
                   count: state.leads.filter((l) =>
                     ['ارجاع به پذیرش', 'رزرو نهایی'].includes(l.status)
                   ).length,
                   prev: validLeads,
                 },
-                { label: '۷  رزرو نهایی', count: confirmedLeads, prev: validLeads },
+                {
+                  stepNum: '۷',
+                  title: 'رزرو نهایی درمان',
+                  sub: 'مراجعانی که درمان خود را در جشنواره قطعی کرده‌اند',
+                  count: confirmedLeads,
+                  prev: validLeads,
+                },
               ].map((row) => {
-                const maxRef = Math.max(1, totalAdClicks, state.pageViews);
-                const widthPct = Math.max(6, Math.round((row.count / maxRef) * 100));
+                const maxRef = Math.max(1, totalAdClicks, state.pageViews, totalLeads);
+                const widthPct = row.count === 0 ? 4 : Math.max(8, Math.round((row.count / maxRef) * 100));
                 const rateLabel =
                   row.prev && row.prev > 0
                     ? `${formatFa(Math.round((row.count / row.prev) * 100))}٪`
@@ -1174,13 +1285,21 @@ export const AdminCampaignPage: React.FC = () => {
 
                 return (
                   <li
-                    key={row.label}
-                    className="grid items-center gap-4 py-3.5 sm:grid-cols-12"
+                    key={row.stepNum}
+                    className="grid items-center gap-4 py-4 sm:grid-cols-12"
                   >
-                    <span className="text-xs font-bold text-[#F5F0E6] sm:col-span-4">
-                      {row.label}
-                    </span>
-                    <div className="sm:col-span-6">
+                    <div className="flex items-center gap-3 sm:col-span-5">
+                      <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border border-[#EAD8B0]/35 bg-[#EAD8B0]/12 text-xs font-bold text-[#EAD8B0]">
+                        {row.stepNum}.
+                      </span>
+                      <div>
+                        <div className="text-xs font-bold text-[#F5F0E6]">
+                          {row.stepNum}. {row.title}
+                        </div>
+                        <div className="mt-0.5 text-[11px] text-[#D8CCBF]/65">{row.sub}</div>
+                      </div>
+                    </div>
+                    <div className="sm:col-span-5">
                       <div className="h-2.5 w-full overflow-hidden rounded-full bg-black/50">
                         <div
                           className="h-full rounded-full bg-gradient-to-l from-[#EAB308] via-[#EA580C] to-[#C81E32] transition-all duration-1000"
@@ -1192,7 +1311,7 @@ export const AdminCampaignPage: React.FC = () => {
                       <span className="text-lg font-black text-[#F5F0E6]">
                         {formatFa(row.count)}
                       </span>
-                      <span className="w-12 text-left text-xs text-[#D8CCBF]/75">
+                      <span className="w-12 rounded-lg border border-white/10 bg-black/35 py-0.5 text-center text-[11px] text-[#EAD8B0]">
                         {rateLabel}
                       </span>
                     </div>
@@ -1280,6 +1399,8 @@ export const AdminCampaignPage: React.FC = () => {
                 body: JSON.stringify({
                   isActive: state.isActive,
                   isBlackFridayTheme: state.isBlackFridayTheme,
+                  startIso: state.startIso,
+                  endIso: state.endIso,
                   totalCapacity: state.totalCapacity,
                   notifyEmail: state.notifyEmail,
                   crmWebhookUrl: state.crmWebhookUrl,
@@ -1350,22 +1471,59 @@ export const AdminCampaignPage: React.FC = () => {
                 </label>
               </div>
 
-              <div className="mt-5 grid gap-4 sm:grid-cols-2">
+              <div className="mt-5 grid gap-4 sm:grid-cols-3">
                 <div>
                   <label className="mb-1.5 block text-xs text-[#D8CCBF]">
                     ظرفیت کل جشنواره (نفر)
                   </label>
-                  <input
-                    type="number"
-                    value={state.totalCapacity}
-                    onChange={(e) =>
-                      updateState((prev) => ({
-                        ...prev,
-                        totalCapacity: Math.max(1, Number(e.target.value) || 51),
-                      }))
-                    }
-                    className="w-full rounded-xl border border-white/15 bg-black/40 px-3.5 py-2.5 text-sm text-[#F5F0E6]"
-                  />
+                  <div className="flex items-center gap-2">
+                    <input
+                      type="number"
+                      value={state.totalCapacity}
+                      onChange={(e) =>
+                        updateState((prev) => ({
+                          ...prev,
+                          totalCapacity: Math.max(1, Number(e.target.value) || 51),
+                        }))
+                      }
+                      className="w-full rounded-xl border border-white/15 bg-black/40 px-3.5 py-2.5 text-sm text-[#F5F0E6]"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => handleAdjustCapacity(5)}
+                      className="shrink-0 rounded-xl border border-[#EAD8B0]/35 bg-[#EAD8B0]/15 px-3 py-2.5 text-xs font-bold text-[#EAD8B0] hover:bg-[#EAD8B0] hover:text-[#141712]"
+                    >
+                      +۵ نفر
+                    </button>
+                  </div>
+                </div>
+
+                <div>
+                  <label className="mb-1.5 block text-xs text-[#D8CCBF]">
+                    مهلت پایان جشنواره ({endDateFa})
+                  </label>
+                  <div className="flex items-center gap-2">
+                    <input
+                      type="date"
+                      dir="ltr"
+                      value={(state.endIso || '').slice(0, 10)}
+                      onChange={(e) => {
+                        if (!e.target.value) return;
+                        updateState((prev) => ({
+                          ...prev,
+                          endIso: `${e.target.value}T23:59:59+03:30`,
+                        }));
+                      }}
+                      className="w-full rounded-xl border border-white/15 bg-black/40 px-3.5 py-2 text-left text-xs text-[#F5F0E6]"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => handleExtendDays(3)}
+                      className="shrink-0 rounded-xl border border-[#4CB75A]/40 bg-[#4CB75A]/15 px-3 py-2.5 text-xs font-bold text-[#86EFAC] hover:bg-[#4CB75A] hover:text-[#061009]"
+                    >
+                      +۳ روز
+                    </button>
+                  </div>
                 </div>
 
                 <div>
@@ -1373,7 +1531,7 @@ export const AdminCampaignPage: React.FC = () => {
                     روش محاسبهٔ ظرفیت باقی‌مانده
                   </label>
                   <div className="rounded-xl border border-white/15 bg-[#121613] px-3.5 py-2.5 text-xs text-[#EAD8B0]">
-                    کاهش خودکار روزانه (۸ صبح تا ۱۲ شب، هر ۴ ساعت ۱ نفر) + رزروهای نهایی
+                    کاهش خودکار روزانه (۸ صبح تا ۱۲ شب) + رزروهای نهایی
                   </div>
                 </div>
               </div>

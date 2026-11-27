@@ -6,6 +6,7 @@ import {
   TREATMENT_LABELS,
   TreatmentKey,
 } from '../data/campaignStore';
+import { LuxurySelect } from './LuxurySelect';
 
 interface ChatMessage {
   id: string;
@@ -216,17 +217,14 @@ export const LabkhandyarChat: React.FC = () => {
                   placeholder="نام و نام خانوادگی شما"
                   className="w-full rounded-xl border border-[#EAD8B0]/20 bg-black/40 px-3 py-2 text-xs text-white placeholder:text-white/35 focus:border-[#EAD8B0] focus:outline-none"
                 />
-                <select
+                <LuxurySelect
                   value={serviceInput}
-                  onChange={(e) => setServiceInput(e.target.value as TreatmentKey)}
-                  className="w-full rounded-xl border border-[#EAD8B0]/20 bg-[#121613] px-3 py-2 text-xs text-[#F5F0E6] focus:border-[#EAD8B0] focus:outline-none"
-                >
-                  {(Object.keys(TREATMENT_LABELS) as TreatmentKey[]).map((k) => (
-                    <option key={k} value={k}>
-                      {TREATMENT_LABELS[k]}
-                    </option>
-                  ))}
-                </select>
+                  onChange={(val) => setServiceInput(val as TreatmentKey)}
+                  options={(Object.keys(TREATMENT_LABELS) as TreatmentKey[]).map((k) => ({
+                    value: k,
+                    label: TREATMENT_LABELS[k],
+                  }))}
+                />
                 <div className="flex gap-2">
                   <input
                     type="tel"

@@ -467,12 +467,33 @@ export function useCampaignStore() {
 export interface AdminUser {
   email: string;
   role: 'superadmin' | 'admin';
+  displayName?: string;
+}
+
+export function getAdminDisplayName(email?: string): string {
+  const clean = (email || '').trim().toLowerCase();
+  if (
+    clean === 'superadmin' ||
+    clean === 'superadmin@clinicavida.ir' ||
+    clean === 'majid@clinicavida.ir'
+  ) {
+    return 'مجید عباسیان';
+  }
+  if (clean === 'manager@clinicavida.ir' || clean === 'superadmin2@clinicavida.ir') {
+    return 'مدیر ارشد کلینیک آویدا';
+  }
+  return 'مدیر کمپین آویدا';
 }
 
 export function getAdminSession(): AdminUser | null {
   try {
     const raw = localStorage.getItem(AUTH_KEY);
-    return raw ? JSON.parse(raw) : null;
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as AdminUser;
+    return {
+      ...parsed,
+      displayName: parsed.displayName || getAdminDisplayName(parsed.email),
+    };
   } catch {
     return null;
   }
@@ -483,6 +504,7 @@ export function signInAdmin(email: string, password: string): { ok: boolean; err
   const superAdmins = [
     'superadmin',
     'superadmin@clinicavida.ir',
+    'majid@clinicavida.ir',
     'superadmin2@clinicavida.ir',
     'manager@clinicavida.ir',
   ];
@@ -518,7 +540,8 @@ export function signInAdmin(email: string, password: string): { ok: boolean; err
   }).catch(() => {});
 
   try {
-    localStorage.setItem(AUTH_KEY, JSON.stringify({ email: cleanId, role }));
+    const displayName = getAdminDisplayName(cleanId);
+    localStorage.setItem(AUTH_KEY, JSON.stringify({ email: cleanId, role, displayName }));
     window.dispatchEvent(new CustomEvent('avida-auth-updated'));
   } catch {
     // ignore

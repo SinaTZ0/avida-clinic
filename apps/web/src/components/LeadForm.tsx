@@ -9,6 +9,7 @@ import {
   useCampaignStore,
 } from '../data/campaignStore';
 import { formatFa } from './AnimatedCounter';
+import { LuxurySelect } from './LuxurySelect';
 
 export const LeadForm: React.FC = () => {
   const { state, remainingCapacity, isCapacityFull } = useCampaignStore();
@@ -146,20 +147,17 @@ export const LeadForm: React.FC = () => {
             <label htmlFor="bf-treatment" className="mb-1.5 block text-xs font-medium text-[#F5F0E6]/90">
               نوع خدمت دندانپزشکی مدنظر شما
             </label>
-            <select
+            <LuxurySelect
               id="bf-treatment"
-              name="treatment"
+              size="md"
               value={treatment}
-              onChange={(e) => setTreatment(e.target.value as TreatmentKey | '')}
-              className="w-full rounded-2xl border border-[#EAD8B0]/25 bg-[#121613] px-4 py-3 text-sm text-[#F5F0E6] focus:border-[#EAD8B0] focus:outline-none"
-            >
-              <option value="">نوع خدمت موردنظر را انتخاب کنید...</option>
-              {(Object.keys(TREATMENT_LABELS) as TreatmentKey[]).map((key) => (
-                <option key={key} value={key}>
-                  {TREATMENT_LABELS[key]}
-                </option>
-              ))}
-            </select>
+              onChange={(val) => setTreatment(val as TreatmentKey | '')}
+              placeholder="نوع خدمت موردنظر را انتخاب کنید..."
+              options={(Object.keys(TREATMENT_LABELS) as TreatmentKey[]).map((key) => ({
+                value: key,
+                label: TREATMENT_LABELS[key],
+              }))}
+            />
           </div>
 
           <label className="flex cursor-pointer items-start gap-2.5 pt-1 text-xs leading-relaxed text-[#D8CCBF]">
