@@ -2,14 +2,15 @@ import React, { useState } from 'react';
 import { Link, useNavigate } from '@tanstack/react-router';
 import { Lock, Mail, AlertCircle, BookOpen, ShieldCheck, ArrowRight, Eye, EyeOff } from 'lucide-react';
 import { AvidaLogo } from '../components/AvidaLogo';
-import { useAdminAuth } from '../data/campaignStore';
+import { signInAdminAsync, useAdminAuth } from '../data/campaignStore';
 
 export const AuthPage: React.FC = () => {
   const navigate = useNavigate();
-  const { user, signIn } = useAdminAuth();
+  const { user } = useAdminAuth();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
+  const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
 
   React.useEffect(() => {
@@ -18,10 +19,12 @@ export const AuthPage: React.FC = () => {
     }
   }, [user, navigate]);
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError('');
-    const res = signIn(email, password);
+    setLoading(true);
+    const res = await signInAdminAsync(email, password);
+    setLoading(false);
     if (!res.ok) {
       setError(res.error || 'نام کاربری یا رمز عبور درست نیست.');
       return;
@@ -137,9 +140,10 @@ export const AuthPage: React.FC = () => {
 
             <button
               type="submit"
-              className="btn-champagne mt-2 flex w-full items-center justify-center gap-2 rounded-2xl py-3.5 text-sm font-bold shadow-lg"
+              disabled={loading}
+              className="btn-champagne mt-2 flex w-full items-center justify-center gap-2 rounded-2xl py-3.5 text-sm font-bold shadow-lg disabled:opacity-60"
             >
-              <span>ورود به داشبورد مدیریت</span>
+              <span>{loading ? 'در حال بررسی دسترسی...' : 'ورود به داشبورد مدیریت'}</span>
             </button>
 
             <div className="flex items-center justify-between border-t border-white/10 pt-4 text-xs text-[#D8CCBF]/70">

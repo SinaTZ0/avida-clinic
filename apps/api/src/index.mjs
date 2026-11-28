@@ -10,6 +10,10 @@ import {
   getDiscounts,
   updateDiscount,
   getTestimonials,
+  getDepartments,
+  getStaffUsers,
+  getAuditLogs,
+  recordAuditLog,
   incrementCounter,
   getCounter,
   mapLead,
@@ -67,6 +71,9 @@ function buildCampaignSnapshot() {
   const settings = getSettings();
   const discounts = getDiscounts();
   const testimonials = getTestimonials();
+  const departments = getDepartments();
+  const staff = getStaffUsers();
+  const auditLogs = getAuditLogs(200);
   const leads = db
     .prepare('SELECT * FROM leads ORDER BY id DESC')
     .all()
@@ -104,6 +111,20 @@ function buildCampaignSnapshot() {
     leads,
     ads,
     testimonials,
+    departments,
+    staff,
+    auditLogs,
+  };
+}
+
+function resolveActor(req) {
+  const actor = req.body?.actor || {};
+  return {
+    actorName: actor.displayName || actor.fullName || 'مدیر سیستم',
+    actorEmail: actor.email || 'superadmin@clinicavida.ir',
+    actorRole: actor.role || 'superadmin',
+    departmentId: actor.departmentId || 'management',
+    departmentName: actor.departmentName || 'مدیریت ارشد کلینیک',
   };
 }
 
@@ -317,13 +338,31 @@ app.post('/api/admin/testimonials', (req, res) => {
     formatNowFa()
   );
 
+  const actor = resolveActor(req);
+  recordAuditLog({
+    ...actor,
+    actionType: 'testimonial_create',
+    actionTitle: 'افزودن نظر / ویدیوی مراجع',
+    details: `عنوان: «${String(title).trim()}» (${mediaType === 'image' ? 'تصویر' : 'ویدیو'})`,
+    createdAtFa: formatNowFa(),
+  });
+
   res.status(201).json({ ok: true, state: buildCampaignSnapshot() });
 });
 
 // DELETE patient testimonial
 app.delete('/api/admin/testimonials/:id', (req, res) => {
   const rawId = Number(String(req.params.id).replace(/^item-/, ''));
+  const old = db.prepare('SELECT title FROM testimonials WHERE id = ?').get(rawId);
   db.prepare('DELETE FROM testimonials WHERE id = ?').run(rawId);
+  const actor = resolveActor(req);
+  recordAuditLog({
+    ...actor,
+    actionType: 'testimonial_delete',
+    actionTitle: 'حذف نظر / ویدیوی مراجع',
+    details: old?.title ? `عنوان حذف‌شده: «${old.title}»` : `شناسه #${rawId}`,
+    createdAtFa: formatNowFa(),
+  });
   res.json({ ok: true, state: buildCampaignSnapshot() });
 });
 
@@ -367,6 +406,15 @@ app.post('/api/admin/leads', (req, res) => {
     nowFa
   );
 
+  const actor = resolveActor(req);
+  recordAuditLog({
+    ...actor,
+    actionType: 'lead_create',
+    actionTitle: 'ثبت دستی لید جدید',
+    details: `نام: ${cleanName} | شماره: ${normalizedPhone} | منبع: ${String(source).trim()} | وضعیت: ${status}`,
+    createdAtFa: nowFa,
+  });
+
   return res.status(201).json({
     ok: true,
     state: buildCampaignSnapshot(),
@@ -378,6 +426,7 @@ app.patch('/api/admin/leads/:id', (req, res) => {
   const rawId = Number(String(req.params.id).replace(/^lead-/, ''));
   const { fullName, phone, treatment, source, status, note } = req.body || {};
   const nowFa = formatNowFa();
+  const currentLead = db.prepare('SELECT * FROM leads WHERE id = ?').get(rawId);
 
   if (typeof fullName === 'string' && fullName.trim()) {
     db.prepare('UPDATE leads SET full_name = ?, updated_at = ? WHERE id = ?').run(
@@ -417,13 +466,247 @@ app.patch('/api/admin/leads/:id', (req, res) => {
     db.prepare('UPDATE leads SET note = ?, updated_at = ? WHERE id = ?').run(note, nowFa, rawId);
   }
 
+  const actor = resolveActor(req);
+  const targetName = fullName || currentLead?.full_name || `#${rawId}`;
+  const changeParts = [];
+  if (status) changeParts.push(`وضعیت: ${status}`);
+  if (source) changeParts.push(`منبع: ${source}`);
+  if (typeof note === 'string' && note.trim()) changeParts.push(`یادداشت: «${note.trim()}»`);
+  recordAuditLog({
+    ...actor,
+    actionType: 'lead_update',
+    actionTitle: 'ویرایش / پیگیری لید',
+    details: `لید: ${targetName} (${currentLead?.phone || ''}) — ${changeParts.join(' | ') || 'به‌روزرسانی اطلاعات'}`,
+    createdAtFa: nowFa,
+  });
+
   res.json({ ok: true, state: buildCampaignSnapshot() });
 });
 
 // DELETE lead
 app.delete('/api/admin/leads/:id', (req, res) => {
   const rawId = Number(String(req.params.id).replace(/^lead-/, ''));
+  const old = db.prepare('SELECT full_name, phone FROM leads WHERE id = ?').get(rawId);
   db.prepare('DELETE FROM leads WHERE id = ?').run(rawId);
+  const actor = resolveActor(req);
+  recordAuditLog({
+    ...actor,
+    actionType: 'lead_delete',
+    actionTitle: 'حذف لید از سیستم',
+    details: old ? `نام: ${old.full_name} (${old.phone})` : `شناسه #${rawId}`,
+    createdAtFa: formatNowFa(),
+  });
+  res.json({ ok: true, state: buildCampaignSnapshot() });
+});
+
+// ==================== DEPARTMENTS & STAFF CRUD + AUDIT LOGS ====================
+
+// POST create department
+app.post('/api/admin/departments', (req, res) => {
+  const { name = '', supervisorName = '', supervisorEmail = '', description = '' } = req.body || {};
+  const cleanName = String(name).trim();
+  if (!cleanName) {
+    return res.status(400).json({ ok: false, message: 'نام تیم / دپارتمان الزامی است.' });
+  }
+  const id = `dept-${Date.now()}`;
+  const nowFa = formatNowFa();
+  db.prepare(
+    'INSERT INTO departments (id, name, supervisor_name, supervisor_email, description, created_at) VALUES (?,?,?,?,?,?)'
+  ).run(
+    id,
+    cleanName,
+    String(supervisorName).trim(),
+    String(supervisorEmail).trim().toLowerCase(),
+    String(description).trim(),
+    nowFa
+  );
+
+  const actor = resolveActor(req);
+  recordAuditLog({
+    ...actor,
+    actionType: 'dept_create',
+    actionTitle: 'ایجاد تیم / دپارتمان جدید',
+    details: `نام تیم: «${cleanName}» | سرپرست: ${supervisorName || 'تعیین‌نشده'}`,
+    createdAtFa: nowFa,
+  });
+
+  res.status(201).json({ ok: true, state: buildCampaignSnapshot() });
+});
+
+// PATCH update department
+app.patch('/api/admin/departments/:id', (req, res) => {
+  const deptId = String(req.params.id);
+  const { name, supervisorName, supervisorEmail, description } = req.body || {};
+  const existing = db.prepare('SELECT * FROM departments WHERE id = ?').get(deptId);
+  if (!existing) {
+    return res.status(404).json({ ok: false, message: 'دپارتمان یافت نشد.' });
+  }
+
+  const nextName = typeof name === 'string' && name.trim() ? name.trim() : existing.name;
+  const nextSupName =
+    typeof supervisorName === 'string' ? supervisorName.trim() : existing.supervisor_name;
+  const nextSupEmail =
+    typeof supervisorEmail === 'string'
+      ? supervisorEmail.trim().toLowerCase()
+      : existing.supervisor_email;
+  const nextDesc = typeof description === 'string' ? description.trim() : existing.description;
+
+  db.prepare(
+    'UPDATE departments SET name = ?, supervisor_name = ?, supervisor_email = ?, description = ? WHERE id = ?'
+  ).run(nextName, nextSupName, nextSupEmail, nextDesc, deptId);
+
+  // Sync department_name for staff in this department
+  db.prepare('UPDATE staff_users SET department_name = ? WHERE department_id = ?').run(
+    nextName,
+    deptId
+  );
+
+  const actor = resolveActor(req);
+  recordAuditLog({
+    ...actor,
+    actionType: 'dept_update',
+    actionTitle: 'ویرایش تیم / دپارتمان',
+    details: `تیم: «${nextName}» | سرپرست: ${nextSupName || '—'}`,
+    createdAtFa: formatNowFa(),
+  });
+
+  res.json({ ok: true, state: buildCampaignSnapshot() });
+});
+
+// DELETE department
+app.delete('/api/admin/departments/:id', (req, res) => {
+  const deptId = String(req.params.id);
+  const old = db.prepare('SELECT name FROM departments WHERE id = ?').get(deptId);
+  db.prepare('DELETE FROM departments WHERE id = ?').run(deptId);
+
+  const actor = resolveActor(req);
+  recordAuditLog({
+    ...actor,
+    actionType: 'dept_delete',
+    actionTitle: 'حذف تیم / دپارتمان',
+    details: old ? `نام تیم حذف‌شده: «${old.name}»` : deptId,
+    createdAtFa: formatNowFa(),
+  });
+
+  res.json({ ok: true, state: buildCampaignSnapshot() });
+});
+
+// POST create staff member
+app.post('/api/admin/staff', (req, res) => {
+  const {
+    fullName = '',
+    email = '',
+    password = '',
+    departmentId = 'sales',
+    role = 'member',
+  } = req.body || {};
+
+  const cleanName = String(fullName).trim();
+  const cleanEmail = String(email).trim().toLowerCase();
+  const cleanPass = String(password).trim() || 'Avida@1405';
+
+  if (!cleanName || !cleanEmail) {
+    return res
+      .status(400)
+      .json({ ok: false, message: 'نام و نام خانوادگی و ایمیل / نام کاربری الزامی است.' });
+  }
+
+  const dup = db.prepare('SELECT id FROM staff_users WHERE email = ?').get(cleanEmail);
+  if (dup) {
+    return res
+      .status(409)
+      .json({ ok: false, message: 'عضوی با این ایمیل / نام کاربری قبلاً ثبت شده است.' });
+  }
+
+  const dept = db.prepare('SELECT name FROM departments WHERE id = ?').get(departmentId);
+  const deptName = dept?.name || 'فروش، پذیرش و مشاوره';
+  const nowFa = formatNowFa();
+
+  db.prepare(
+    'INSERT INTO staff_users (full_name, email, password, department_id, department_name, role, created_at) VALUES (?,?,?,?,?,?,?)'
+  ).run(cleanName, cleanEmail, cleanPass, departmentId, deptName, role, nowFa);
+
+  // If role is supervisor, also update department supervisor
+  if (role === 'supervisor') {
+    db.prepare(
+      'UPDATE departments SET supervisor_name = ?, supervisor_email = ? WHERE id = ?'
+    ).run(cleanName, cleanEmail, departmentId);
+  }
+
+  const actor = resolveActor(req);
+  recordAuditLog({
+    ...actor,
+    actionType: 'staff_create',
+    actionTitle: 'افزودن عضو جدید به مجموعه',
+    details: `نام: ${cleanName} (${cleanEmail}) | تیم: ${deptName} | سطح دسترسی: ${role}`,
+    createdAtFa: nowFa,
+  });
+
+  res.status(201).json({ ok: true, state: buildCampaignSnapshot() });
+});
+
+// PATCH update staff member
+app.patch('/api/admin/staff/:id', (req, res) => {
+  const rawId = Number(String(req.params.id).replace(/^staff-/, ''));
+  const { fullName, email, password, departmentId, role } = req.body || {};
+  const existing = db.prepare('SELECT * FROM staff_users WHERE id = ?').get(rawId);
+  if (!existing) {
+    return res.status(404).json({ ok: false, message: 'کاربر یافت نشد.' });
+  }
+
+  const nextName =
+    typeof fullName === 'string' && fullName.trim() ? fullName.trim() : existing.full_name;
+  const nextEmail =
+    typeof email === 'string' && email.trim() ? email.trim().toLowerCase() : existing.email;
+  const nextPass =
+    typeof password === 'string' && password.trim() ? password.trim() : existing.password;
+  const nextDeptId =
+    typeof departmentId === 'string' && departmentId.trim()
+      ? departmentId.trim()
+      : existing.department_id;
+  const dept = db.prepare('SELECT name FROM departments WHERE id = ?').get(nextDeptId);
+  const nextDeptName = dept?.name || existing.department_name;
+  const nextRole = typeof role === 'string' && role.trim() ? role.trim() : existing.role;
+
+  db.prepare(
+    'UPDATE staff_users SET full_name = ?, email = ?, password = ?, department_id = ?, department_name = ?, role = ? WHERE id = ?'
+  ).run(nextName, nextEmail, nextPass, nextDeptId, nextDeptName, nextRole, rawId);
+
+  if (nextRole === 'supervisor') {
+    db.prepare(
+      'UPDATE departments SET supervisor_name = ?, supervisor_email = ? WHERE id = ?'
+    ).run(nextName, nextEmail, nextDeptId);
+  }
+
+  const actor = resolveActor(req);
+  recordAuditLog({
+    ...actor,
+    actionType: 'staff_update',
+    actionTitle: 'ویرایش اطلاعات عضو مجموعه',
+    details: `نام: ${nextName} (${nextEmail}) | تیم: ${nextDeptName} | نقش: ${nextRole}`,
+    createdAtFa: formatNowFa(),
+  });
+
+  res.json({ ok: true, state: buildCampaignSnapshot() });
+});
+
+// DELETE staff member
+app.delete('/api/admin/staff/:id', (req, res) => {
+  const rawId = Number(String(req.params.id).replace(/^staff-/, ''));
+  const old = db
+    .prepare('SELECT full_name, email, department_name FROM staff_users WHERE id = ?')
+    .get(rawId);
+  db.prepare('DELETE FROM staff_users WHERE id = ?').run(rawId);
+
+  const actor = resolveActor(req);
+  recordAuditLog({
+    ...actor,
+    actionType: 'staff_delete',
+    actionTitle: 'حذف عضو از مجموعه',
+    details: old ? `نام: ${old.full_name} (${old.email}) از تیم ${old.department_name}` : `#${rawId}`,
+    createdAtFa: formatNowFa(),
+  });
+
   res.json({ ok: true, state: buildCampaignSnapshot() });
 });
 
@@ -514,10 +797,15 @@ app.put('/api/admin/settings', (req, res) => {
   res.json({ ok: true, state: buildCampaignSnapshot() });
 });
 
-// POST admin login
+// POST admin login (Supports both default accounts and staff_users table)
 app.post('/api/auth/login', (req, res) => {
   const { email = '', password = '' } = req.body || {};
   const cleanId = String(email).trim().toLowerCase();
+
+  // 1. Check staff_users table in SQLite
+  const dbStaff = db
+    .prepare('SELECT * FROM staff_users WHERE lower(email) = ?')
+    .get(cleanId);
 
   const superAdmins = [
     'superadmin',
@@ -545,9 +833,32 @@ app.post('/api/auth/login', (req, res) => {
       password === 'Avida@SuperAdmin1405' ||
       password === 'admin1405');
 
-  if (!isSuper && !isRegular) {
+  const isDbStaffValid = dbStaff && dbStaff.password === password;
+
+  if (!isSuper && !isRegular && !isDbStaffValid) {
     return res.status(401).json({ ok: false, error: 'نام کاربری یا رمز عبور درست نیست.' });
   }
+
+  const matchedRole = isDbStaffValid
+    ? dbStaff.role
+    : isSuper
+    ? 'superadmin'
+    : 'supervisor';
+  const matchedName = isDbStaffValid
+    ? dbStaff.full_name
+    : isSuper
+    ? 'مجید عباسیان'
+    : 'سرپرست فروش و پذیرش';
+  const matchedDeptId = isDbStaffValid
+    ? dbStaff.department_id
+    : isSuper
+    ? 'management'
+    : 'sales';
+  const matchedDeptName = isDbStaffValid
+    ? dbStaff.department_name
+    : isSuper
+    ? 'مدیریت ارشد کلینیک'
+    : 'فروش، پذیرش و مشاوره';
 
   const token = crypto.randomBytes(24).toString('hex');
   const tokenHash = crypto.createHash('sha256').update(token).digest('hex');
@@ -557,11 +868,27 @@ app.post('/api/auth/login', (req, res) => {
     Date.now() + 7 * 86400 * 1000
   );
 
+  recordAuditLog({
+    actorName: matchedName,
+    actorEmail: cleanId,
+    actorRole: matchedRole,
+    departmentId: matchedDeptId,
+    departmentName: matchedDeptName,
+    actionType: 'auth_login',
+    actionTitle: 'ورود به داشبورد مدیریت',
+    details: `ورود موفق با نقش «${matchedRole}» در تیم «${matchedDeptName}»`,
+    createdAtFa: formatNowFa(),
+  });
+
   res.json({
     ok: true,
     email: cleanId,
-    role: isSuper ? 'superadmin' : 'admin',
+    role: matchedRole,
+    displayName: matchedName,
+    departmentId: matchedDeptId,
+    departmentName: matchedDeptName,
     token,
+    state: buildCampaignSnapshot(),
   });
 });
 

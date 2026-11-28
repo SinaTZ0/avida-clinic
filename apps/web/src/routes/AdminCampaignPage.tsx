@@ -32,6 +32,9 @@ import {
   Link2,
   X,
   Check,
+  Building2,
+  History,
+  UserCheck,
 } from 'lucide-react';
 import { AvidaLogo } from '../components/AvidaLogo';
 import { LuxurySelect } from '../components/LuxurySelect';
@@ -39,6 +42,7 @@ import {
   AdApprovalStatus,
   AdChannel,
   CampaignLead,
+  DepartmentItem,
   formatLeadSourceFa,
   getAdminDisplayName,
   getLeadSourceBadgeClass,
@@ -46,6 +50,9 @@ import {
   LeadStatus,
   normalizeIranPhone,
   PatientTestimonialItem,
+  STAFF_ROLE_LABELS,
+  StaffMemberItem,
+  StaffRole,
   TESTIMONIAL_CATEGORY_LABELS,
   TREATMENT_LABELS,
   TestimonialCategory,
@@ -88,7 +95,9 @@ export const AdminCampaignPage: React.FC = () => {
     }
   }, [user, navigate]);
 
-  const [activeTab, setActiveTab] = useState<'leads' | 'testimonials' | 'ads' | 'report' | 'settings'>('leads');
+  const [activeTab, setActiveTab] = useState<
+    'leads' | 'team' | 'testimonials' | 'ads' | 'report' | 'settings'
+  >('leads');
 
   // Leads tab state
   const [search, setSearch] = useState('');
@@ -145,6 +154,31 @@ export const AdminCampaignPage: React.FC = () => {
   const [crmTestMsg, setCrmTestMsg] = useState('');
   const [gapgptApiKeyInput, setGapgptApiKeyInput] = useState('');
   const [gapgptModelInput, setGapgptModelInput] = useState('gpt-4o-mini');
+
+  // Team, Departments & Audit Logs tab state
+  const [deptNameInput, setDeptNameInput] = useState('');
+  const [deptSupNameInput, setDeptSupNameInput] = useState('');
+  const [deptSupEmailInput, setDeptSupEmailInput] = useState('');
+  const [deptDescInput, setDeptDescInput] = useState('');
+  const [deptMsg, setDeptMsg] = useState('');
+  const [editingDeptId, setEditingDeptId] = useState<string | null>(null);
+  const [editDeptDraft, setEditDeptDraft] = useState<DepartmentItem | null>(null);
+
+  const [staffNameInput, setStaffNameInput] = useState('');
+  const [staffEmailInput, setStaffEmailInput] = useState('');
+  const [staffPassInput, setStaffPassInput] = useState('');
+  const [staffDeptInput, setStaffDeptInput] = useState<string>('sales');
+  const [staffRoleInput, setStaffRoleInput] = useState<StaffRole>('member');
+  const [staffMsg, setStaffMsg] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
+  const [editingStaffId, setEditingStaffId] = useState<string | null>(null);
+  const [editStaffDraft, setEditStaffDraft] = useState<{
+    fullName: string;
+    email: string;
+    password: string;
+    departmentId: string;
+    role: StaffRole;
+  } | null>(null);
+  const [logDeptFilter, setLogDeptFilter] = useState<string>('all');
 
   // KPI calculations
   const totalLeads = state.leads.length;
@@ -298,6 +332,13 @@ export const AdminCampaignPage: React.FC = () => {
       badge: totalLeads,
     },
     {
+      id: 'team' as const,
+      label: 'تیم‌ها، اعضا و لاگ فعالیت',
+      sub: `${formatFa((state.staff || []).length)} عضو · ${formatFa((state.departments || []).length)} دپارتمان`,
+      icon: Building2,
+      badge: (state.staff || []).length,
+    },
+    {
       id: 'testimonials' as const,
       label: 'نظرات و ویدیوها',
       sub: `${formatFa((state.testimonials || []).length)} رسانه`,
@@ -330,6 +371,19 @@ export const AdminCampaignPage: React.FC = () => {
   const activeNavMeta = NAV_SECTIONS.find((s) => s.id === activeTab) || NAV_SECTIONS[0];
   const adminDisplayName = user?.displayName || getAdminDisplayName(user?.email);
   const isSuperAdmin = user?.role === 'superadmin';
+  const userDeptId = user?.departmentId || (isSuperAdmin ? 'management' : 'sales');
+  const userDeptName =
+    user?.departmentName ||
+    (state.departments || []).find((d) => d.id === userDeptId)?.name ||
+    (isSuperAdmin ? 'مدیریت ارشد کلینیک' : 'فروش، پذیرش و مشاوره');
+
+  const actorPayload = {
+    displayName: adminDisplayName,
+    email: user?.email || 'superadmin@clinicavida.ir',
+    role: user?.role || 'superadmin',
+    departmentId: userDeptId,
+    departmentName: userDeptName,
+  };
 
   const startDateFa = (() => {
     try {
@@ -827,6 +881,7 @@ export const AdminCampaignPage: React.FC = () => {
                       source: newLeadSource,
                       status: newLeadStatus,
                       note: newLeadNote.trim(),
+                      actor: actorPayload,
                     }),
                   })
                     .then((r) => r.json())
@@ -1147,6 +1202,7 @@ export const AdminCampaignPage: React.FC = () => {
                                 source: editLeadDraft.source,
                                 status: editLeadDraft.status,
                                 note: editLeadDraft.note,
+                                actor: actorPayload,
                               }),
                             }).catch(() => {});
                             setEditingLeadId(null);
@@ -1214,7 +1270,7 @@ export const AdminCampaignPage: React.FC = () => {
                           fetch(`/api/admin/leads/${lead.id}`, {
                             method: 'PATCH',
                             headers: { 'Content-Type': 'application/json' },
-                            body: JSON.stringify({ status: nextStatus }),
+                            body: JSON.stringify({ status: nextStatus, actor: actorPayload }),
                           }).catch(() => {});
                         }}
                         options={LEAD_STATUSES.map((s) => ({ value: s, label: s }))}
@@ -1245,7 +1301,7 @@ export const AdminCampaignPage: React.FC = () => {
                           fetch(`/api/admin/leads/${lead.id}`, {
                             method: 'PATCH',
                             headers: { 'Content-Type': 'application/json' },
-                            body: JSON.stringify({ note: noteVal }),
+                            body: JSON.stringify({ note: noteVal, actor: actorPayload }),
                           }).catch(() => {});
                         }}
                         className="rounded-xl border border-white/15 bg-white/10 px-3 py-2.5 text-xs font-bold text-[#F5F0E6] transition hover:bg-[#EAD8B0] hover:text-[#141712] disabled:opacity-35"
@@ -1284,6 +1340,8 @@ export const AdminCampaignPage: React.FC = () => {
                           }));
                           fetch(`/api/admin/leads/${lead.id}`, {
                             method: 'DELETE',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify({ actor: actorPayload }),
                           }).catch(() => {});
                         }}
                         className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-red-400/30 bg-red-500/10 text-red-200 transition hover:bg-red-500/25"
@@ -1294,6 +1352,809 @@ export const AdminCampaignPage: React.FC = () => {
                   </div>
                 );
               })}
+            </div>
+          </section>
+        </div>
+      )}
+
+      {/* TAB 1.2: DEPARTMENTS, STAFF CRUD & AUDIT LOGS */}
+      {activeTab === 'team' && (
+        <div role="tabpanel" className="mt-6 space-y-6">
+          {/* 1. Departments / Teams Management (SuperAdmin Full CRUD; Supervisors view their own team) */}
+          <section className="luxury-glass rounded-3xl p-6">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/10 pb-4">
+              <div>
+                <div className="flex items-center gap-2">
+                  <Building2 className="h-5 w-5 text-[#EAD8B0]" />
+                  <h2 className="text-lg font-bold text-[#F5F0E6]">
+                    {isSuperAdmin
+                      ? 'مدیریت تیم‌ها / دپارتمان‌ها و معرفی سرپرست هر تیم'
+                      : `دپارتمان تحت مدیریت شما: ${userDeptName}`}
+                  </h2>
+                </div>
+                <p className="mt-1 text-xs text-[#D8CCBF]/80">
+                  {isSuperAdmin
+                    ? 'سوپرادمین می‌تواند دپارتمان جدید (فروش، تولید محتوا، پذیرش و...) بسازد، سرپرست هر تیم را مشخص کند یا تیم‌ها را ویرایش و حذف کند.'
+                    : 'شما به عنوان سرپرست تیم می‌توانید اعضای زیرمجموعه تیم خود را اضافه، ویرایش یا حذف کنید و لاگ عملکرد تیم خود را ببینید.'}
+                </p>
+              </div>
+              <span className="rounded-full border border-[#EAD8B0]/35 bg-[#EAD8B0]/10 px-3 py-1 text-xs font-bold text-[#EAD8B0]">
+                {isSuperAdmin ? 'دسترسی مدیر کل (همه تیم‌ها)' : `تیم فعال: ${userDeptName}`}
+              </span>
+            </div>
+
+            {/* Create New Department Form (SuperAdmin Only) */}
+            {isSuperAdmin && (
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  if (!deptNameInput.trim()) return;
+                  const newDept: DepartmentItem = {
+                    id: `dept-${Date.now()}`,
+                    name: deptNameInput.trim(),
+                    supervisorName: deptSupNameInput.trim() || 'تعیین‌نشده',
+                    supervisorEmail: deptSupEmailInput.trim().toLowerCase(),
+                    description: deptDescInput.trim(),
+                    createdAtFa: 'آذر ۱۴۰۵',
+                  };
+                  updateState((prev) => ({
+                    ...prev,
+                    departments: [...(prev.departments || []), newDept],
+                  }));
+                  fetch('/api/admin/departments', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                      ...newDept,
+                      actor: actorPayload,
+                    }),
+                  })
+                    .then((r) => r.json())
+                    .then((res) => {
+                      if (res?.state) updateState(() => res.state);
+                    })
+                    .catch(() => {});
+                  setDeptNameInput('');
+                  setDeptSupNameInput('');
+                  setDeptSupEmailInput('');
+                  setDeptDescInput('');
+                  setDeptMsg('تیم / دپارتمان جدید با موفقیت ساخته شد.');
+                  setTimeout(() => setDeptMsg(''), 3500);
+                }}
+                className="mt-5 rounded-2xl border border-[#EAD8B0]/30 bg-[#121512] p-4"
+              >
+                <div className="text-xs font-bold text-[#EAD8B0]">
+                  ساخت تیم / دپارتمان جدید و معرفی سرپرست
+                </div>
+                <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+                  <input
+                    type="text"
+                    required
+                    value={deptNameInput}
+                    onChange={(e) => setDeptNameInput(e.target.value)}
+                    placeholder="نام تیم (مثلاً فروش، تولید محتوا، کال‌سنتر)"
+                    className="rounded-xl border border-white/15 bg-black/50 px-3.5 py-2.5 text-xs text-[#F5F0E6]"
+                  />
+                  <input
+                    type="text"
+                    value={deptSupNameInput}
+                    onChange={(e) => setDeptSupNameInput(e.target.value)}
+                    placeholder="نام سرپرست تیم"
+                    className="rounded-xl border border-white/15 bg-black/50 px-3.5 py-2.5 text-xs text-[#F5F0E6]"
+                  />
+                  <input
+                    type="text"
+                    dir="ltr"
+                    value={deptSupEmailInput}
+                    onChange={(e) => setDeptSupEmailInput(e.target.value)}
+                    placeholder="ایمیل سرپرست (مثلاً sales@clinicavida.ir)"
+                    className="rounded-xl border border-white/15 bg-black/50 px-3.5 py-2.5 text-left text-xs text-[#F5F0E6]"
+                  />
+                  <input
+                    type="text"
+                    value={deptDescInput}
+                    onChange={(e) => setDeptDescInput(e.target.value)}
+                    placeholder="شرح وظایف تیم..."
+                    className="rounded-xl border border-white/15 bg-black/50 px-3.5 py-2.5 text-xs text-[#F5F0E6]"
+                  />
+                </div>
+                <div className="mt-3 flex items-center gap-3">
+                  <button
+                    type="submit"
+                    className="btn-champagne inline-flex items-center gap-1.5 rounded-xl px-5 py-2 text-xs font-bold"
+                  >
+                    <Plus className="h-4 w-4" />
+                    <span>ثبت تیم جدید</span>
+                  </button>
+                  {deptMsg && <span className="text-xs font-bold text-[#86EFAC]">{deptMsg}</span>}
+                </div>
+              </form>
+            )}
+
+            {/* Departments Cards Grid */}
+            <div className="mt-5 grid gap-4 md:grid-cols-3">
+              {(state.departments || [])
+                .filter((d) => isSuperAdmin || d.id === userDeptId)
+                .map((dept) => {
+                  const deptStaff = (state.staff || []).filter((s) => s.departmentId === dept.id);
+                  const deptLogsCount = (state.auditLogs || []).filter(
+                    (l) => l.departmentId === dept.id
+                  ).length;
+                  const isEditingDept = editingDeptId === dept.id && editDeptDraft !== null;
+
+                  return (
+                    <div
+                      key={dept.id}
+                      className="flex flex-col justify-between rounded-2xl border border-white/12 bg-[#141714] p-4 shadow-md"
+                    >
+                      {isEditingDept && editDeptDraft ? (
+                        <div className="space-y-2.5">
+                          <div className="text-xs font-bold text-[#EAD8B0]">ویرایش دپارتمان</div>
+                          <input
+                            type="text"
+                            value={editDeptDraft.name}
+                            onChange={(e) =>
+                              setEditDeptDraft({ ...editDeptDraft, name: e.target.value })
+                            }
+                            placeholder="نام تیم"
+                            className="w-full rounded-xl border border-white/15 bg-black/50 px-3 py-2 text-xs text-[#F5F0E6]"
+                          />
+                          <input
+                            type="text"
+                            value={editDeptDraft.supervisorName}
+                            onChange={(e) =>
+                              setEditDeptDraft({ ...editDeptDraft, supervisorName: e.target.value })
+                            }
+                            placeholder="نام سرپرست"
+                            className="w-full rounded-xl border border-white/15 bg-black/50 px-3 py-2 text-xs text-[#F5F0E6]"
+                          />
+                          <input
+                            type="text"
+                            dir="ltr"
+                            value={editDeptDraft.supervisorEmail}
+                            onChange={(e) =>
+                              setEditDeptDraft({
+                                ...editDeptDraft,
+                                supervisorEmail: e.target.value,
+                              })
+                            }
+                            placeholder="ایمیل سرپرست"
+                            className="w-full rounded-xl border border-white/15 bg-black/50 px-3 py-2 text-left text-xs text-[#F5F0E6]"
+                          />
+                          <input
+                            type="text"
+                            value={editDeptDraft.description}
+                            onChange={(e) =>
+                              setEditDeptDraft({ ...editDeptDraft, description: e.target.value })
+                            }
+                            placeholder="توضیحات تیم"
+                            className="w-full rounded-xl border border-white/15 bg-black/50 px-3 py-2 text-xs text-[#F5F0E6]"
+                          />
+                          <div className="flex items-center gap-2 pt-1">
+                            <button
+                              type="button"
+                              onClick={() => {
+                                updateState((prev) => ({
+                                  ...prev,
+                                  departments: (prev.departments || []).map((item) =>
+                                    item.id === dept.id ? editDeptDraft : item
+                                  ),
+                                }));
+                                fetch(`/api/admin/departments/${dept.id}`, {
+                                  method: 'PATCH',
+                                  headers: { 'Content-Type': 'application/json' },
+                                  body: JSON.stringify({
+                                    ...editDeptDraft,
+                                    actor: actorPayload,
+                                  }),
+                                })
+                                  .then((r) => r.json())
+                                  .then((res) => {
+                                    if (res?.state) updateState(() => res.state);
+                                  })
+                                  .catch(() => {});
+                                setEditingDeptId(null);
+                                setEditDeptDraft(null);
+                              }}
+                              className="btn-champagne flex-1 rounded-xl py-1.5 text-xs font-bold"
+                            >
+                              ذخیره
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setEditingDeptId(null);
+                                setEditDeptDraft(null);
+                              }}
+                              className="rounded-xl border border-white/15 px-3 py-1.5 text-xs text-[#D8CCBF]"
+                            >
+                              انصراف
+                            </button>
+                          </div>
+                        </div>
+                      ) : (
+                        <>
+                          <div>
+                            <div className="flex items-start justify-between gap-2">
+                              <div>
+                                <h3 className="text-sm font-bold text-[#F5F0E6]">{dept.name}</h3>
+                                <div className="mt-1 inline-flex items-center gap-1 text-xs text-[#EAD8B0]">
+                                  <UserCheck className="h-3.5 w-3.5 text-[#4CB75A]" />
+                                  <span>سرپرست: {dept.supervisorName || 'تعیین‌نشده'}</span>
+                                </div>
+                              </div>
+                              {isSuperAdmin && (
+                                <div className="flex items-center gap-1">
+                                  <button
+                                    type="button"
+                                    title="ویرایش تیم و سرپرست"
+                                    onClick={() => {
+                                      setEditingDeptId(dept.id);
+                                      setEditDeptDraft({ ...dept });
+                                    }}
+                                    className="rounded-lg border border-[#EAD8B0]/30 bg-[#EAD8B0]/10 p-1.5 text-[#EAD8B0] hover:bg-[#EAD8B0] hover:text-[#141712]"
+                                  >
+                                    <Pencil className="h-3.5 w-3.5" />
+                                  </button>
+                                  {dept.id !== 'management' && (
+                                    <button
+                                      type="button"
+                                      title="حذف تیم"
+                                      onClick={() => {
+                                        updateState((prev) => ({
+                                          ...prev,
+                                          departments: (prev.departments || []).filter(
+                                            (item) => item.id !== dept.id
+                                          ),
+                                        }));
+                                        fetch(`/api/admin/departments/${dept.id}`, {
+                                          method: 'DELETE',
+                                          headers: { 'Content-Type': 'application/json' },
+                                          body: JSON.stringify({ actor: actorPayload }),
+                                        })
+                                          .then((r) => r.json())
+                                          .then((res) => {
+                                            if (res?.state) updateState(() => res.state);
+                                          })
+                                          .catch(() => {});
+                                      }}
+                                      className="rounded-lg border border-red-400/30 bg-red-500/10 p-1.5 text-red-200 hover:bg-red-500/25"
+                                    >
+                                      <Trash2 className="h-3.5 w-3.5" />
+                                    </button>
+                                  )}
+                                </div>
+                              )}
+                            </div>
+
+                            {dept.description && (
+                              <p className="mt-2 text-xs leading-relaxed text-[#D8CCBF]/80">
+                                {dept.description}
+                              </p>
+                            )}
+
+                            {/* Subordinates List inside Department Card */}
+                            <div className="mt-3 border-t border-white/10 pt-2.5">
+                              <div className="text-[11px] font-bold text-[#D8CCBF]/75">
+                                اعضای زیرمجموعه این تیم ({formatFa(deptStaff.length)} نفر):
+                              </div>
+                              <div className="mt-1.5 flex flex-wrap gap-1.5">
+                                {deptStaff.map((member) => (
+                                  <span
+                                    key={member.id}
+                                    className="inline-flex items-center gap-1 rounded-full border border-white/10 bg-black/45 px-2.5 py-0.5 text-[11px] text-[#F5F0E6]"
+                                  >
+                                    <span>{member.fullName}</span>
+                                    <span className="text-[10px] text-[#EAD8B0]">
+                                      ({member.role === 'superadmin'
+                                        ? 'مدیر کل'
+                                        : member.role === 'supervisor'
+                                        ? 'سرپرست'
+                                        : 'عضو'})
+                                    </span>
+                                  </span>
+                                ))}
+                              </div>
+                            </div>
+                          </div>
+
+                          <div className="mt-3 flex items-center justify-between border-t border-white/10 pt-2.5 text-[11px] text-[#D8CCBF]/70">
+                            <span>فعالیت‌های ثبت‌شده تیم:</span>
+                            <span className="font-bold text-[#86EFAC]">
+                              {formatFa(deptLogsCount)} لاگ
+                            </span>
+                          </div>
+                        </>
+                      )}
+                    </div>
+                  );
+                })}
+            </div>
+          </section>
+
+          {/* 2. Staff / Personnel CRUD (SuperAdmin manages all; Team Supervisor manages their own team members) */}
+          <section className="luxury-glass rounded-3xl p-6">
+            <div className="border-b border-white/10 pb-4">
+              <h2 className="text-lg font-bold text-[#F5F0E6]">
+                {isSuperAdmin
+                  ? 'افزودن و مدیریت پرسنل مجموعه (CRUD کامل اعضا)'
+                  : `افزودن و مدیریت اعضای زیرمجموعه تیم «${userDeptName}»`}
+              </h2>
+              <p className="mt-1 text-xs text-[#D8CCBF]/80">
+                هر عضو جدید با ایمیل / نام کاربری و رمز عبوری که اینجا تعیین می‌کنید می‌تواند وارد پنل شود و تمام فعالیت‌های او با نام خودش در لاگ ثبت می‌شود.
+              </p>
+            </div>
+
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                setStaffMsg(null);
+                const cleanName = staffNameInput.trim();
+                const cleanEmail = staffEmailInput.trim().toLowerCase();
+                const cleanPass = staffPassInput.trim() || 'Avida@1405';
+                const targetDeptId = isSuperAdmin ? staffDeptInput : userDeptId;
+                const targetRole: StaffRole = isSuperAdmin ? staffRoleInput : 'member';
+
+                if (!cleanName || !cleanEmail) {
+                  setStaffMsg({
+                    type: 'err',
+                    text: 'لطفاً نام و نام خانوادگی و ایمیل / نام کاربری را وارد کنید.',
+                  });
+                  return;
+                }
+
+                const deptObj = (state.departments || []).find((d) => d.id === targetDeptId);
+                const newMember: StaffMemberItem = {
+                  id: `staff-${Date.now()}`,
+                  fullName: cleanName,
+                  email: cleanEmail,
+                  departmentId: targetDeptId,
+                  departmentName: deptObj?.name || userDeptName,
+                  role: targetRole,
+                  createdAtFa: 'آذر ۱۴۰۵',
+                };
+
+                updateState((prev) => ({
+                  ...prev,
+                  staff: [...(prev.staff || []), newMember],
+                }));
+
+                fetch('/api/admin/staff', {
+                  method: 'POST',
+                  headers: { 'Content-Type': 'application/json' },
+                  body: JSON.stringify({
+                    fullName: cleanName,
+                    email: cleanEmail,
+                    password: cleanPass,
+                    departmentId: targetDeptId,
+                    role: targetRole,
+                    actor: actorPayload,
+                  }),
+                })
+                  .then((r) => r.json())
+                  .then((res) => {
+                    if (res?.state) updateState(() => res.state);
+                  })
+                  .catch(() => {});
+
+                setStaffNameInput('');
+                setStaffEmailInput('');
+                setStaffPassInput('');
+                setStaffMsg({
+                  type: 'ok',
+                  text: `عضو جدید «${cleanName}» با موفقیت به تیم «${deptObj?.name || userDeptName}» اضافه شد.`,
+                });
+              }}
+              className="mt-5 rounded-2xl border border-[#EAD8B0]/30 bg-[#121512] p-4"
+            >
+              <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
+                <div>
+                  <label className="mb-1 block text-xs text-[#D8CCBF]">نام و نام خانوادگی</label>
+                  <input
+                    type="text"
+                    required
+                    value={staffNameInput}
+                    onChange={(e) => setStaffNameInput(e.target.value)}
+                    placeholder="مثلاً مریم حسینی"
+                    className="w-full rounded-xl border border-white/15 bg-black/50 px-3.5 py-2.5 text-xs text-[#F5F0E6]"
+                  />
+                </div>
+
+                <div>
+                  <label className="mb-1 block text-xs text-[#D8CCBF]">ایمیل یا نام کاربری ورود</label>
+                  <input
+                    type="text"
+                    required
+                    dir="ltr"
+                    value={staffEmailInput}
+                    onChange={(e) => setStaffEmailInput(e.target.value)}
+                    placeholder="maryam@clinicavida.ir"
+                    className="w-full rounded-xl border border-white/15 bg-black/50 px-3.5 py-2.5 text-left text-xs text-[#F5F0E6]"
+                  />
+                </div>
+
+                <div>
+                  <label className="mb-1 block text-xs text-[#D8CCBF]">رمز عبور ورود</label>
+                  <input
+                    type="text"
+                    dir="ltr"
+                    value={staffPassInput}
+                    onChange={(e) => setStaffPassInput(e.target.value)}
+                    placeholder="Avida@1405"
+                    className="w-full rounded-xl border border-white/15 bg-black/50 px-3.5 py-2.5 text-left text-xs text-[#F5F0E6]"
+                  />
+                </div>
+
+                <div>
+                  <label className="mb-1 block text-xs text-[#D8CCBF]">تیم / دپارتمان</label>
+                  {isSuperAdmin ? (
+                    <LuxurySelect
+                      value={staffDeptInput}
+                      onChange={(val) => setStaffDeptInput(val)}
+                      options={(state.departments || []).map((d) => ({
+                        value: d.id,
+                        label: d.name,
+                      }))}
+                    />
+                  ) : (
+                    <div className="rounded-xl border border-white/15 bg-black/40 px-3.5 py-2.5 text-xs font-bold text-[#EAD8B0]">
+                      {userDeptName}
+                    </div>
+                  )}
+                </div>
+
+                <div>
+                  <label className="mb-1 block text-xs text-[#D8CCBF]">سطح دسترسی</label>
+                  {isSuperAdmin ? (
+                    <LuxurySelect
+                      value={staffRoleInput}
+                      onChange={(val) => setStaffRoleInput(val as StaffRole)}
+                      options={(Object.keys(STAFF_ROLE_LABELS) as StaffRole[]).map((r) => ({
+                        value: r,
+                        label: STAFF_ROLE_LABELS[r],
+                      }))}
+                    />
+                  ) : (
+                    <div className="rounded-xl border border-white/15 bg-black/40 px-3.5 py-2.5 text-xs font-bold text-[#86EFAC]">
+                      کارشناس / عضو زیرمجموعه تیم
+                    </div>
+                  )}
+                </div>
+              </div>
+
+              <div className="mt-3 flex flex-wrap items-center gap-3">
+                <button
+                  type="submit"
+                  className="btn-champagne inline-flex items-center gap-1.5 rounded-xl px-5 py-2.5 text-xs font-bold"
+                >
+                  <UserPlus className="h-4 w-4" />
+                  <span>افزودن عضو به مجموعه</span>
+                </button>
+                {staffMsg && (
+                  <span
+                    className={`text-xs font-bold ${
+                      staffMsg.type === 'ok' ? 'text-[#86EFAC]' : 'text-red-300'
+                    }`}
+                  >
+                    {staffMsg.text}
+                  </span>
+                )}
+              </div>
+            </form>
+
+            {/* Staff List with Full CRUD Edit & Delete */}
+            <div className="mt-6 divide-y divide-white/10">
+              {(state.staff || [])
+                .filter((member) => isSuperAdmin || member.departmentId === userDeptId)
+                .map((member, idx) => {
+                  const isEditingStaff = editingStaffId === member.id && editStaffDraft !== null;
+                  const canModifyMember =
+                    isSuperAdmin ||
+                    (member.departmentId === userDeptId && member.role !== 'superadmin');
+
+                  if (isEditingStaff && editStaffDraft) {
+                    return (
+                      <div
+                        key={member.id}
+                        className="my-2 rounded-2xl border border-[#EAD8B0]/45 bg-[#121613] p-4"
+                      >
+                        <div className="mb-3 flex items-center justify-between">
+                          <span className="text-xs font-bold text-[#EAD8B0]">
+                            ویرایش اطلاعات عضو: {member.fullName}
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setEditingStaffId(null);
+                              setEditStaffDraft(null);
+                            }}
+                            className="rounded-lg border border-white/15 px-2.5 py-1 text-xs text-[#D8CCBF]"
+                          >
+                            انصراف
+                          </button>
+                        </div>
+
+                        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
+                          <input
+                            type="text"
+                            value={editStaffDraft.fullName}
+                            onChange={(e) =>
+                              setEditStaffDraft({ ...editStaffDraft, fullName: e.target.value })
+                            }
+                            placeholder="نام و نام خانوادگی"
+                            className="rounded-xl border border-white/15 bg-black/50 px-3 py-2 text-xs text-[#F5F0E6]"
+                          />
+                          <input
+                            type="text"
+                            dir="ltr"
+                            value={editStaffDraft.email}
+                            onChange={(e) =>
+                              setEditStaffDraft({ ...editStaffDraft, email: e.target.value })
+                            }
+                            placeholder="ایمیل / نام کاربری"
+                            className="rounded-xl border border-white/15 bg-black/50 px-3 py-2 text-left text-xs text-[#F5F0E6]"
+                          />
+                          <input
+                            type="text"
+                            dir="ltr"
+                            value={editStaffDraft.password}
+                            onChange={(e) =>
+                              setEditStaffDraft({ ...editStaffDraft, password: e.target.value })
+                            }
+                            placeholder="رمز عبور جدید (خالی = بدون تغییر)"
+                            className="rounded-xl border border-white/15 bg-black/50 px-3 py-2 text-left text-xs text-[#F5F0E6]"
+                          />
+                          {isSuperAdmin ? (
+                            <LuxurySelect
+                              value={editStaffDraft.departmentId}
+                              onChange={(val) =>
+                                setEditStaffDraft({ ...editStaffDraft, departmentId: val })
+                              }
+                              options={(state.departments || []).map((d) => ({
+                                value: d.id,
+                                label: d.name,
+                              }))}
+                            />
+                          ) : (
+                            <div className="rounded-xl border border-white/15 bg-black/40 px-3 py-2 text-xs text-[#EAD8B0]">
+                              {userDeptName}
+                            </div>
+                          )}
+                          {isSuperAdmin ? (
+                            <LuxurySelect
+                              value={editStaffDraft.role}
+                              onChange={(val) =>
+                                setEditStaffDraft({
+                                  ...editStaffDraft,
+                                  role: val as StaffRole,
+                                })
+                              }
+                              options={(Object.keys(STAFF_ROLE_LABELS) as StaffRole[]).map((r) => ({
+                                value: r,
+                                label: STAFF_ROLE_LABELS[r],
+                              }))}
+                            />
+                          ) : (
+                            <div className="rounded-xl border border-white/15 bg-black/40 px-3 py-2 text-xs text-[#86EFAC]">
+                              {STAFF_ROLE_LABELS[editStaffDraft.role]}
+                            </div>
+                          )}
+                        </div>
+
+                        <div className="mt-3 flex justify-end">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              const deptObj = (state.departments || []).find(
+                                (d) => d.id === editStaffDraft.departmentId
+                              );
+                              updateState((prev) => ({
+                                ...prev,
+                                staff: (prev.staff || []).map((item) =>
+                                  item.id === member.id
+                                    ? {
+                                        ...item,
+                                        fullName: editStaffDraft.fullName.trim() || item.fullName,
+                                        email:
+                                          editStaffDraft.email.trim().toLowerCase() || item.email,
+                                        departmentId: editStaffDraft.departmentId,
+                                        departmentName: deptObj?.name || item.departmentName,
+                                        role: editStaffDraft.role,
+                                      }
+                                    : item
+                                ),
+                              }));
+                              fetch(`/api/admin/staff/${member.id}`, {
+                                method: 'PATCH',
+                                headers: { 'Content-Type': 'application/json' },
+                                body: JSON.stringify({
+                                  ...editStaffDraft,
+                                  actor: actorPayload,
+                                }),
+                              })
+                                .then((r) => r.json())
+                                .then((res) => {
+                                  if (res?.state) updateState(() => res.state);
+                                })
+                                .catch(() => {});
+                              setEditingStaffId(null);
+                              setEditStaffDraft(null);
+                            }}
+                            className="btn-champagne inline-flex items-center gap-1.5 rounded-xl px-5 py-2 text-xs font-bold"
+                          >
+                            <Check className="h-3.5 w-3.5" />
+                            <span>ذخیره تغییرات عضو</span>
+                          </button>
+                        </div>
+                      </div>
+                    );
+                  }
+
+                  return (
+                    <div
+                      key={member.id}
+                      className="flex flex-col justify-between gap-4 py-4 sm:flex-row sm:items-center"
+                    >
+                      <div className="space-y-1">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span className="text-sm font-bold text-[#F5F0E6]">
+                            {formatFa(idx + 1)}. {member.fullName}
+                          </span>
+                          <span
+                            dir="ltr"
+                            className="rounded-lg border border-white/12 bg-black/45 px-2.5 py-0.5 text-xs text-[#EAD8B0]"
+                          >
+                            {member.email}
+                          </span>
+                          <span className="rounded-full border border-[#EAD8B0]/35 bg-[#EAD8B0]/15 px-2.5 py-0.5 text-[11px] font-bold text-[#EAD8B0]">
+                            تیم: {member.departmentName}
+                          </span>
+                          <span
+                            className={`rounded-full px-2.5 py-0.5 text-[11px] font-bold ${
+                              member.role === 'superadmin'
+                                ? 'bg-[#C81E32]/25 text-[#FCA5A5]'
+                                : member.role === 'supervisor'
+                                ? 'bg-[#4CB75A]/20 text-[#86EFAC]'
+                                : 'bg-white/10 text-[#D8CCBF]'
+                            }`}
+                          >
+                            {STAFF_ROLE_LABELS[member.role] || member.role}
+                          </span>
+                        </div>
+                      </div>
+
+                      {canModifyMember && (
+                        <div className="flex items-center gap-2">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setEditingStaffId(member.id);
+                              setEditStaffDraft({
+                                fullName: member.fullName,
+                                email: member.email,
+                                password: '',
+                                departmentId: member.departmentId,
+                                role: member.role,
+                              });
+                            }}
+                            className="inline-flex items-center gap-1 rounded-xl border border-[#EAD8B0]/30 bg-[#EAD8B0]/10 px-3 py-1.5 text-xs font-bold text-[#EAD8B0] hover:bg-[#EAD8B0] hover:text-[#141712]"
+                          >
+                            <Pencil className="h-3.5 w-3.5" />
+                            <span>ویرایش</span>
+                          </button>
+
+                          {member.email !== 'superadmin@clinicavida.ir' && (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                updateState((prev) => ({
+                                  ...prev,
+                                  staff: (prev.staff || []).filter((s) => s.id !== member.id),
+                                }));
+                                fetch(`/api/admin/staff/${member.id}`, {
+                                  method: 'DELETE',
+                                  headers: { 'Content-Type': 'application/json' },
+                                  body: JSON.stringify({ actor: actorPayload }),
+                                })
+                                  .then((r) => r.json())
+                                  .then((res) => {
+                                    if (res?.state) updateState(() => res.state);
+                                  })
+                                  .catch(() => {});
+                              }}
+                              className="inline-flex items-center gap-1 rounded-xl border border-red-400/30 bg-red-500/10 px-3 py-1.5 text-xs font-bold text-red-200 hover:bg-red-500/25"
+                            >
+                              <Trash2 className="h-3.5 w-3.5" />
+                              <span>حذف</span>
+                            </button>
+                          )}
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
+            </div>
+          </section>
+
+          {/* 3. Real-Time Audit & Activity Logs (SuperAdmin sees all teams; Team Supervisor sees their team's logs) */}
+          <section className="luxury-glass rounded-3xl p-6">
+            <div className="flex flex-col justify-between gap-4 border-b border-white/10 pb-4 sm:flex-row sm:items-center">
+              <div>
+                <div className="flex items-center gap-2">
+                  <History className="h-5 w-5 text-[#EAD8B0]" />
+                  <h2 className="text-lg font-bold text-[#F5F0E6]">
+                    {isSuperAdmin
+                      ? 'لاگ دقیق عملکرد و فعالیت تمام تیم‌ها و پرسنل'
+                      : `لاگ عملکرد و فعالیت‌های تیم «${userDeptName}»`}
+                  </h2>
+                </div>
+                <p className="mt-1 text-xs text-[#D8CCBF]/80">
+                  ثبت دقیق اینکه چه شخصی، از کدام تیم، در چه تاریخ و ساعتی چه اطلاعاتی را ثبت، ویرایش یا حذف کرده است.
+                </p>
+              </div>
+
+              {isSuperAdmin && (
+                <div className="w-64">
+                  <LuxurySelect
+                    value={logDeptFilter}
+                    onChange={(val) => setLogDeptFilter(val)}
+                    options={[
+                      { value: 'all', label: 'همهٔ تیم‌ها و دپارتمان‌ها' },
+                      ...(state.departments || []).map((d) => ({
+                        value: d.id,
+                        label: `تیم: ${d.name}`,
+                      })),
+                    ]}
+                  />
+                </div>
+              )}
+            </div>
+
+            <div className="mt-4 divide-y divide-white/10">
+              {(() => {
+                const visibleLogs = (state.auditLogs || []).filter((log) => {
+                  if (!isSuperAdmin) return log.departmentId === userDeptId;
+                  if (logDeptFilter !== 'all') return log.departmentId === logDeptFilter;
+                  return true;
+                });
+
+                if (visibleLogs.length === 0) {
+                  return (
+                    <div className="py-10 text-center text-xs text-[#D8CCBF]/75">
+                      هنوز لاگ فعالیتی برای این بخش ثبت نشده است. به محض ثبت یا ویرایش لید، افزودن عضو یا تغییر تنظیمات، لاگ دقیق با نام کاربر و زمان اینجا درج می‌شود.
+                    </div>
+                  );
+                }
+
+                return visibleLogs.map((log, idx) => (
+                  <div
+                    key={log.id}
+                    className="flex flex-col justify-between gap-3 py-3.5 sm:flex-row sm:items-center"
+                  >
+                    <div className="space-y-1">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="rounded-lg border border-[#EAD8B0]/35 bg-[#EAD8B0]/15 px-2.5 py-0.5 text-xs font-bold text-[#EAD8B0]">
+                          {formatFa(idx + 1)}. {log.actionTitle}
+                        </span>
+                        <span className="rounded-full border border-[#4CB75A]/35 bg-[#4CB75A]/15 px-2.5 py-0.5 text-[11px] font-bold text-[#86EFAC]">
+                          توسط: {log.actorName} ({log.actorEmail})
+                        </span>
+                        <span className="rounded-full border border-white/12 bg-black/45 px-2.5 py-0.5 text-[11px] text-[#D8CCBF]">
+                          تیم: {log.departmentName}
+                        </span>
+                      </div>
+                      <p className="text-xs text-[#F5F0E6]/90">{log.details}</p>
+                    </div>
+
+                    <div
+                      dir="ltr"
+                      className="shrink-0 rounded-xl border border-white/10 bg-black/40 px-3 py-1.5 text-[11px] font-semibold text-[#EAD8B0]"
+                    >
+                      {log.createdAtFa}
+                    </div>
+                  </div>
+                ));
+              })()}
             </div>
           </section>
         </div>
@@ -1335,7 +2196,7 @@ export const AdminCampaignPage: React.FC = () => {
                 fetch('/api/admin/testimonials', {
                   method: 'POST',
                   headers: { 'Content-Type': 'application/json' },
-                  body: JSON.stringify(newItem),
+                  body: JSON.stringify({ ...newItem, actor: actorPayload }),
                 }).catch(() => {});
                 setTmTitle('');
                 setTmPatient('');
@@ -1503,6 +2364,8 @@ export const AdminCampaignPage: React.FC = () => {
                       }));
                       fetch(`/api/admin/testimonials/${item.id}`, {
                         method: 'DELETE',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ actor: actorPayload }),
                       }).catch(() => {});
                     }}
                     className="inline-flex items-center gap-1 self-start rounded-xl border border-red-400/30 bg-red-500/10 px-3 py-2 text-xs text-red-200 hover:bg-red-500/20 sm:self-center"

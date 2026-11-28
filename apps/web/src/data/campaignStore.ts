@@ -79,6 +79,48 @@ export interface PatientTestimonialItem {
   createdAtFa: string;
 }
 
+export type StaffRole = 'superadmin' | 'supervisor' | 'member';
+
+export const STAFF_ROLE_LABELS: Record<StaffRole, string> = {
+  superadmin: 'سوپرادمین (مدیر کل)',
+  supervisor: 'مدیر / سرپرست تیم',
+  member: 'کارشناس / عضو تیم',
+};
+
+export interface DepartmentItem {
+  id: string;
+  name: string;
+  supervisorName: string;
+  supervisorEmail: string;
+  description: string;
+  createdAtFa: string;
+}
+
+export interface StaffMemberItem {
+  id: string;
+  rawId?: number;
+  fullName: string;
+  email: string;
+  departmentId: string;
+  departmentName: string;
+  role: StaffRole;
+  createdAtFa: string;
+}
+
+export interface AuditLogItem {
+  id: string;
+  rawId?: number;
+  actorName: string;
+  actorEmail: string;
+  actorRole: string;
+  departmentId: string;
+  departmentName: string;
+  actionType: string;
+  actionTitle: string;
+  details: string;
+  createdAtFa: string;
+}
+
 export type CapacityMode = 'hybrid';
 
 export interface CampaignState {
@@ -97,6 +139,9 @@ export interface CampaignState {
   leads: CampaignLead[];
   ads: AdChannel[];
   testimonials: PatientTestimonialItem[];
+  departments: DepartmentItem[];
+  staff: StaffMemberItem[];
+  auditLogs: AuditLogItem[];
 }
 
 const STORAGE_KEY = 'avida.campaign.store.v4';
@@ -329,6 +374,62 @@ const INITIAL_STATE: CampaignState = {
       createdAtFa: 'آذر ۱۴۰۵',
     },
   ],
+  departments: [
+    {
+      id: 'management',
+      name: 'مدیریت ارشد کلینیک',
+      supervisorName: 'مجید عباسیان',
+      supervisorEmail: 'superadmin@clinicavida.ir',
+      description: 'نظارت کل بر کمپین‌ها، تیم‌ها، گزارش‌های مالی و تنظیمات کلینیک آویدا',
+      createdAtFa: 'آذر ۱۴۰۵',
+    },
+    {
+      id: 'sales',
+      name: 'فروش، پذیرش و مشاوره',
+      supervisorName: 'سرپرست فروش و پذیرش',
+      supervisorEmail: 'admin@clinicavida.ir',
+      description: 'پیگیری لیدهای ورودی، هماهنگی نوبت معاینه حضوری و ثبت مراجعین کلینیک',
+      createdAtFa: 'آذر ۱۴۰۵',
+    },
+    {
+      id: 'content',
+      name: 'تولید محتوا و شبکه‌های اجتماعی',
+      supervisorName: 'مجید عباسیان',
+      supervisorEmail: 'manager@clinicavida.ir',
+      description: 'مدیریت ویدیوهای رضایت مراجعین، بنرهای تبلیغاتی و لینک‌های اینستاگرام، تلگرام و روبیکا',
+      createdAtFa: 'آذر ۱۴۰۵',
+    },
+  ],
+  staff: [
+    {
+      id: 'staff-1',
+      fullName: 'مجید عباسیان',
+      email: 'superadmin@clinicavida.ir',
+      departmentId: 'management',
+      departmentName: 'مدیریت ارشد کلینیک',
+      role: 'superadmin',
+      createdAtFa: 'آذر ۱۴۰۵',
+    },
+    {
+      id: 'staff-2',
+      fullName: 'مدیر ارشد کمپین',
+      email: 'manager@clinicavida.ir',
+      departmentId: 'content',
+      departmentName: 'تولید محتوا و شبکه‌های اجتماعی',
+      role: 'superadmin',
+      createdAtFa: 'آذر ۱۴۰۵',
+    },
+    {
+      id: 'staff-3',
+      fullName: 'سرپرست فروش و پذیرش',
+      email: 'admin@clinicavida.ir',
+      departmentId: 'sales',
+      departmentName: 'فروش، پذیرش و مشاوره',
+      role: 'supervisor',
+      createdAtFa: 'آذر ۱۴۰۵',
+    },
+  ],
+  auditLogs: [],
 };
 
 function sanitizeDiscounts(rows?: DiscountRow[]): DiscountRow[] {
@@ -368,6 +469,15 @@ function sanitizeState(raw: Partial<CampaignState> | null | undefined): Campaign
       Array.isArray(raw.testimonials) && raw.testimonials.length > 0
         ? raw.testimonials
         : INITIAL_STATE.testimonials,
+    departments:
+      Array.isArray(raw.departments) && raw.departments.length > 0
+        ? raw.departments
+        : INITIAL_STATE.departments,
+    staff:
+      Array.isArray(raw.staff) && raw.staff.length > 0
+        ? raw.staff
+        : INITIAL_STATE.staff,
+    auditLogs: Array.isArray(raw.auditLogs) ? raw.auditLogs : [],
   };
 }
 
@@ -594,8 +704,10 @@ export function useCampaignStore() {
 
 export interface AdminUser {
   email: string;
-  role: 'superadmin' | 'admin';
+  role: StaffRole | 'admin';
   displayName?: string;
+  departmentId?: string;
+  departmentName?: string;
 }
 
 export function getAdminDisplayName(email?: string): string {
@@ -610,7 +722,14 @@ export function getAdminDisplayName(email?: string): string {
   if (clean === 'manager@clinicavida.ir' || clean === 'superadmin2@clinicavida.ir') {
     return 'مدیر ارشد کلینیک آویدا';
   }
-  return 'مدیر کمپین آویدا';
+  try {
+    const state = loadCampaignState();
+    const staffFound = state.staff.find((s) => s.email.toLowerCase() === clean);
+    if (staffFound) return staffFound.fullName;
+  } catch {
+    // ignore
+  }
+  return 'سرپرست فروش و پذیرش';
 }
 
 export function getAdminSession(): AdminUser | null {
@@ -618,12 +737,60 @@ export function getAdminSession(): AdminUser | null {
     const raw = localStorage.getItem(AUTH_KEY);
     if (!raw) return null;
     const parsed = JSON.parse(raw) as AdminUser;
+    const state = loadCampaignState();
+    const staffFound = state.staff.find(
+      (s) => s.email.toLowerCase() === (parsed.email || '').toLowerCase()
+    );
     return {
       ...parsed,
-      displayName: parsed.displayName || getAdminDisplayName(parsed.email),
+      role: staffFound?.role || parsed.role,
+      displayName: staffFound?.fullName || parsed.displayName || getAdminDisplayName(parsed.email),
+      departmentId:
+        staffFound?.departmentId ||
+        parsed.departmentId ||
+        (parsed.role === 'superadmin' ? 'management' : 'sales'),
+      departmentName:
+        staffFound?.departmentName ||
+        parsed.departmentName ||
+        (parsed.role === 'superadmin' ? 'مدیریت ارشد کلینیک' : 'فروش، پذیرش و مشاوره'),
     };
   } catch {
     return null;
+  }
+}
+
+export async function signInAdminAsync(
+  email: string,
+  password: string
+): Promise<{ ok: boolean; error?: string }> {
+  const cleanId = email.trim().toLowerCase();
+
+  try {
+    const res = await fetch('/api/auth/login', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email: cleanId, password }),
+    });
+    const data = await res.json();
+    if (!res.ok || !data?.ok) {
+      return { ok: false, error: data?.error || 'نام کاربری یا رمز عبور درست نیست.' };
+    }
+    if (data.state) {
+      saveCampaignState(data.state);
+    }
+    const sessionUser: AdminUser = {
+      email: data.email || cleanId,
+      role: data.role || 'supervisor',
+      displayName: data.displayName || getAdminDisplayName(cleanId),
+      departmentId: data.departmentId || 'sales',
+      departmentName: data.departmentName || 'فروش، پذیرش و مشاوره',
+    };
+    localStorage.setItem(AUTH_KEY, JSON.stringify(sessionUser));
+    window.dispatchEvent(new CustomEvent('avida-auth-updated'));
+    return { ok: true };
+  } catch {
+    // Fallback offline verification
+    return signInAdmin(email, password);
   }
 }
 

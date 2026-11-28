@@ -77,6 +77,36 @@ CREATE TABLE IF NOT EXISTS counters (
   key TEXT PRIMARY KEY,
   value INTEGER NOT NULL DEFAULT 0
 );
+CREATE TABLE IF NOT EXISTS departments (
+  id TEXT PRIMARY KEY,
+  name TEXT NOT NULL,
+  supervisor_name TEXT NOT NULL DEFAULT '',
+  supervisor_email TEXT NOT NULL DEFAULT '',
+  description TEXT NOT NULL DEFAULT '',
+  created_at TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS staff_users (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  full_name TEXT NOT NULL,
+  email TEXT NOT NULL UNIQUE,
+  password TEXT NOT NULL,
+  department_id TEXT NOT NULL DEFAULT 'management',
+  department_name TEXT NOT NULL DEFAULT 'مدیریت ارشد',
+  role TEXT NOT NULL DEFAULT 'member',
+  created_at TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS audit_logs (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  actor_name TEXT NOT NULL,
+  actor_email TEXT NOT NULL,
+  actor_role TEXT NOT NULL DEFAULT 'admin',
+  department_id TEXT NOT NULL DEFAULT 'management',
+  department_name TEXT NOT NULL DEFAULT 'مدیریت ارشد',
+  action_type TEXT NOT NULL,
+  action_title TEXT NOT NULL,
+  details TEXT NOT NULL DEFAULT '',
+  created_at TEXT NOT NULL
+);
 `);
 
 const DEFAULT_SETTINGS = {
@@ -139,6 +169,69 @@ if (!db.prepare('SELECT 1 FROM testimonials LIMIT 1').get()) {
     'image',
     '/images/bf/marble-tooth.jpg',
     'پاکسازی و پلمپ کامل کانال‌های ریشه جهت حفظ دندان طبیعی در محیط آرام و استریل کلینیک آویدا گرگان.',
+    'آذر ۱۴۰۵'
+  );
+}
+
+if (!db.prepare('SELECT 1 FROM departments LIMIT 1').get()) {
+  const insD = db.prepare(
+    'INSERT INTO departments (id, name, supervisor_name, supervisor_email, description, created_at) VALUES (?,?,?,?,?,?)'
+  );
+  insD.run(
+    'management',
+    'مدیریت ارشد کلینیک',
+    'مجید عباسیان',
+    'superadmin@clinicavida.ir',
+    'نظارت کل بر کمپین‌ها، تیم‌ها، گزارش‌های مالی و تنظیمات کلینیک آویدا',
+    'آذر ۱۴۰۵'
+  );
+  insD.run(
+    'sales',
+    'فروش، پذیرش و مشاوره',
+    'سرپرست فروش و پذیرش',
+    'admin@clinicavida.ir',
+    'پیگیری لیدهای ورودی، هماهنگی نوبت معاینه حضوری و ثبت مراجعین کلینیک',
+    'آذر ۱۴۰۵'
+  );
+  insD.run(
+    'content',
+    'تولید محتوا و شبکه‌های اجتماعی',
+    'مجید عباسیان',
+    'manager@clinicavida.ir',
+    'مدیریت ویدیوهای رضایت مراجعین، بنرهای تبلیغاتی و لینک‌های اینستاگرام، تلگرام و روبیکا',
+    'آذر ۱۴۰۵'
+  );
+}
+
+if (!db.prepare('SELECT 1 FROM staff_users LIMIT 1').get()) {
+  const insS = db.prepare(
+    'INSERT INTO staff_users (full_name, email, password, department_id, department_name, role, created_at) VALUES (?,?,?,?,?,?,?)'
+  );
+  insS.run(
+    'مجید عباسیان',
+    'superadmin@clinicavida.ir',
+    'Avida@SuperAdmin1405',
+    'management',
+    'مدیریت ارشد کلینیک',
+    'superadmin',
+    'آذر ۱۴۰۵'
+  );
+  insS.run(
+    'مدیر ارشد کمپین',
+    'manager@clinicavida.ir',
+    'Avida@Manager1405',
+    'content',
+    'تولید محتوا و شبکه‌های اجتماعی',
+    'superadmin',
+    'آذر ۱۴۰۵'
+  );
+  insS.run(
+    'سرپرست فروش و پذیرش',
+    'admin@clinicavida.ir',
+    'Avida@Admin1405',
+    'sales',
+    'فروش، پذیرش و مشاوره',
+    'supervisor',
     'آذر ۱۴۰۵'
   );
 }
@@ -237,4 +330,79 @@ export function mapAd(r) {
     status: r.status,
     clicks: r.clicks,
   };
+}
+
+export function getDepartments() {
+  return db
+    .prepare('SELECT * FROM departments ORDER BY created_at ASC')
+    .all()
+    .map((r) => ({
+      id: r.id,
+      name: r.name,
+      supervisorName: r.supervisor_name,
+      supervisorEmail: r.supervisor_email,
+      description: r.description,
+      createdAtFa: r.created_at,
+    }));
+}
+
+export function getStaffUsers() {
+  return db
+    .prepare('SELECT * FROM staff_users ORDER BY id ASC')
+    .all()
+    .map((r) => ({
+      id: `staff-${r.id}`,
+      rawId: r.id,
+      fullName: r.full_name,
+      email: r.email,
+      departmentId: r.department_id,
+      departmentName: r.department_name,
+      role: r.role,
+      createdAtFa: r.created_at,
+    }));
+}
+
+export function getAuditLogs(limit = 200) {
+  return db
+    .prepare('SELECT * FROM audit_logs ORDER BY id DESC LIMIT ?')
+    .all(limit)
+    .map((r) => ({
+      id: `log-${r.id}`,
+      rawId: r.id,
+      actorName: r.actor_name,
+      actorEmail: r.actor_email,
+      actorRole: r.actor_role,
+      departmentId: r.department_id,
+      departmentName: r.department_name,
+      actionType: r.action_type,
+      actionTitle: r.action_title,
+      details: r.details,
+      createdAtFa: r.created_at,
+    }));
+}
+
+export function recordAuditLog({
+  actorName = 'مدیر سیستم',
+  actorEmail = 'superadmin@clinicavida.ir',
+  actorRole = 'superadmin',
+  departmentId = 'management',
+  departmentName = 'مدیریت ارشد کلینیک',
+  actionType = 'system',
+  actionTitle = '',
+  details = '',
+  createdAtFa = '',
+}) {
+  db.prepare(
+    'INSERT INTO audit_logs (actor_name, actor_email, actor_role, department_id, department_name, action_type, action_title, details, created_at) VALUES (?,?,?,?,?,?,?,?,?)'
+  ).run(
+    actorName,
+    actorEmail,
+    actorRole,
+    departmentId,
+    departmentName,
+    actionType,
+    actionTitle,
+    details,
+    createdAtFa
+  );
 }
