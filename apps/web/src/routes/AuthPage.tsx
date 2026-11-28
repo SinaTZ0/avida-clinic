@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Link, useNavigate } from '@tanstack/react-router';
-import { Lock, Mail, AlertCircle, BookOpen, ShieldCheck, ArrowRight } from 'lucide-react';
+import { Lock, Mail, AlertCircle, BookOpen, ShieldCheck, ArrowRight, Eye, EyeOff } from 'lucide-react';
 import { AvidaLogo } from '../components/AvidaLogo';
 import { useAdminAuth } from '../data/campaignStore';
 
@@ -9,6 +9,7 @@ export const AuthPage: React.FC = () => {
   const { user, signIn } = useAdminAuth();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState('');
 
   React.useEffect(() => {
@@ -97,16 +98,31 @@ export const AuthPage: React.FC = () => {
               >
                 رمز عبور
               </label>
-              <input
-                id="sign-in-password"
-                type="password"
-                dir="ltr"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                placeholder="••••••••••••"
-                required
-                className="w-full rounded-2xl border border-white/12 bg-[#0E100E] px-4 py-3 text-left text-sm text-[#F5F0E6] placeholder:text-white/25 focus:border-[#EAD8B0] focus:outline-none"
-              />
+              <div className="relative">
+                <input
+                  id="sign-in-password"
+                  type={showPassword ? 'text' : 'password'}
+                  dir="ltr"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  placeholder="••••••••••••"
+                  required
+                  className="w-full rounded-2xl border border-white/12 bg-[#0E100E] py-3 pr-11 pl-4 text-left text-sm text-[#F5F0E6] placeholder:text-white/25 focus:border-[#EAD8B0] focus:outline-none"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPassword((v) => !v)}
+                  aria-label={showPassword ? 'مخفی کردن رمز عبور' : 'نمایش رمز عبور'}
+                  title={showPassword ? 'مخفی کردن رمز عبور' : 'نمایش رمز عبور'}
+                  className="absolute top-1/2 right-3 -translate-y-1/2 rounded-lg p-1 text-[#EAD8B0]/65 transition hover:bg-white/5 hover:text-[#EAD8B0]"
+                >
+                  {showPassword ? (
+                    <EyeOff className="h-4 w-4" />
+                  ) : (
+                    <Eye className="h-4 w-4" />
+                  )}
+                </button>
+              </div>
             </div>
 
             {error && (
