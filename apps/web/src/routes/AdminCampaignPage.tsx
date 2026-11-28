@@ -296,6 +296,21 @@ export const AdminCampaignPage: React.FC = () => {
 
   const activeNavMeta = NAV_SECTIONS.find((s) => s.id === activeTab) || NAV_SECTIONS[0];
   const adminDisplayName = user?.displayName || getAdminDisplayName(user?.email);
+  const isSuperAdmin = user?.role === 'superadmin';
+
+  const startDateFa = (() => {
+    try {
+      const d = new Date(state.startIso);
+      if (Number.isNaN(d.getTime())) return '۱ آذر ۱۴۰۵';
+      return new Intl.DateTimeFormat('fa-IR', {
+        year: 'numeric',
+        month: 'long',
+        day: 'numeric',
+      }).format(d);
+    } catch {
+      return '۱ آذر ۱۴۰۵';
+    }
+  })();
 
   const endDateFa = (() => {
     try {
@@ -323,6 +338,18 @@ export const AdminCampaignPage: React.FC = () => {
       const cur = new Date(prev.endIso);
       const base = Number.isNaN(cur.getTime()) ? new Date('2026-12-03T23:59:59+03:30') : cur;
       const nextDate = new Date(base.getTime() + daysDelta * 86400 * 1000);
+      return {
+        ...prev,
+        endIso: nextDate.toISOString(),
+      };
+    });
+  };
+
+  const handleExtendHours = (hoursDelta: number) => {
+    updateState((prev) => {
+      const cur = new Date(prev.endIso);
+      const base = Number.isNaN(cur.getTime()) ? new Date('2026-12-03T23:59:59+03:30') : cur;
+      const nextDate = new Date(base.getTime() + hoursDelta * 3600 * 1000);
       return {
         ...prev,
         endIso: nextDate.toISOString(),
@@ -423,42 +450,70 @@ export const AdminCampaignPage: React.FC = () => {
                 مهلت فعلی: تا <strong className="text-[#EAD8B0]">{endDateFa}</strong>
               </div>
 
-              {/* Quick Live Controls to Increase Capacity or Extend Deadline */}
+              {/* Quick Live Controls to Increase/Decrease Capacity or Duration (Available to all Admins) */}
               <div className="mt-3 space-y-2 rounded-2xl border border-white/10 bg-black/40 p-2.5">
                 <div className="flex items-center justify-between gap-1 text-[11px]">
-                  <span className="text-[#D8CCBF]/80">افزایش ظرفیت:</span>
+                  <span className="text-[#D8CCBF]/80">ظرفیت کل:</span>
                   <div className="flex items-center gap-1">
                     <button
                       type="button"
-                      onClick={() => handleAdjustCapacity(1)}
-                      className="rounded-lg border border-[#EAD8B0]/35 bg-[#EAD8B0]/15 px-2 py-0.5 text-[11px] font-bold text-[#EAD8B0] transition hover:bg-[#EAD8B0] hover:text-[#141712]"
+                      onClick={() => handleAdjustCapacity(-5)}
+                      className="rounded-lg border border-red-400/30 bg-red-500/10 px-1.5 py-0.5 text-[10px] font-bold text-red-200 transition hover:bg-red-500/25"
                     >
-                      +۱ نفر
+                      -۵
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleAdjustCapacity(-1)}
+                      className="rounded-lg border border-red-400/30 bg-red-500/10 px-1.5 py-0.5 text-[10px] font-bold text-red-200 transition hover:bg-red-500/25"
+                    >
+                      -۱
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleAdjustCapacity(1)}
+                      className="rounded-lg border border-[#EAD8B0]/35 bg-[#EAD8B0]/15 px-1.5 py-0.5 text-[10px] font-bold text-[#EAD8B0] transition hover:bg-[#EAD8B0] hover:text-[#141712]"
+                    >
+                      +۱
                     </button>
                     <button
                       type="button"
                       onClick={() => handleAdjustCapacity(5)}
-                      className="rounded-lg border border-[#EAD8B0]/35 bg-[#EAD8B0]/15 px-2 py-0.5 text-[11px] font-bold text-[#EAD8B0] transition hover:bg-[#EAD8B0] hover:text-[#141712]"
+                      className="rounded-lg border border-[#EAD8B0]/35 bg-[#EAD8B0]/15 px-1.5 py-0.5 text-[10px] font-bold text-[#EAD8B0] transition hover:bg-[#EAD8B0] hover:text-[#141712]"
                     >
-                      +۵ نفر
+                      +۵
                     </button>
                   </div>
                 </div>
 
                 <div className="flex items-center justify-between gap-1 border-t border-white/10 pt-2 text-[11px]">
-                  <span className="text-[#D8CCBF]/80">تمدید مهلت:</span>
+                  <span className="text-[#D8CCBF]/80">مدت زمان:</span>
                   <div className="flex items-center gap-1">
                     <button
                       type="button"
+                      onClick={() => handleExtendDays(-3)}
+                      className="rounded-lg border border-red-400/30 bg-red-500/10 px-1.5 py-0.5 text-[10px] font-bold text-red-200 transition hover:bg-red-500/25"
+                    >
+                      -۳ روز
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleExtendDays(-1)}
+                      className="rounded-lg border border-red-400/30 bg-red-500/10 px-1.5 py-0.5 text-[10px] font-bold text-red-200 transition hover:bg-red-500/25"
+                    >
+                      -۱ روز
+                    </button>
+                    <button
+                      type="button"
                       onClick={() => handleExtendDays(1)}
-                      className="rounded-lg border border-[#4CB75A]/40 bg-[#4CB75A]/15 px-2 py-0.5 text-[11px] font-bold text-[#86EFAC] transition hover:bg-[#4CB75A] hover:text-[#061009]"
+                      className="rounded-lg border border-[#4CB75A]/40 bg-[#4CB75A]/15 px-1.5 py-0.5 text-[10px] font-bold text-[#86EFAC] transition hover:bg-[#4CB75A] hover:text-[#061009]"
                     >
                       +۱ روز
                     </button>
                     <button
                       type="button"
                       onClick={() => handleExtendDays(3)}
-                      className="rounded-lg border border-[#4CB75A]/40 bg-[#4CB75A]/15 px-2 py-0.5 text-[11px] font-bold text-[#86EFAC] transition hover:bg-[#4CB75A] hover:text-[#061009]"
+                      className="rounded-lg border border-[#4CB75A]/40 bg-[#4CB75A]/15 px-1.5 py-0.5 text-[10px] font-bold text-[#86EFAC] transition hover:bg-[#4CB75A] hover:text-[#061009]"
                     >
                       +۳ روز
                     </button>
@@ -568,8 +623,12 @@ export const AdminCampaignPage: React.FC = () => {
             </div>
           </header>
 
-          {/* Structured 4+3 KPI Bento Cards Grid */}
-          <section className="grid grid-cols-2 gap-3.5 sm:grid-cols-4 lg:grid-cols-7">
+          {/* Structured KPI Bento Cards Grid (Financial CPL KPI visible only to SuperAdmin) */}
+          <section
+            className={`grid grid-cols-2 gap-3.5 sm:grid-cols-3 ${
+              isSuperAdmin ? 'lg:grid-cols-7' : 'lg:grid-cols-6'
+            }`}
+          >
             {[
               { label: 'کل لیدها', value: totalLeads, icon: Users, accent: 'text-[#F5F0E6]' },
               { label: 'لیدهای معتبر', value: validLeads, icon: CheckCircle2, accent: 'text-[#86EFAC]' },
@@ -577,7 +636,9 @@ export const AdminCampaignPage: React.FC = () => {
               { label: 'ظرفیت باقی‌مانده', value: remainingCapacity, icon: Flame, accent: 'text-[#EAD8B0]' },
               { label: 'بازدید جشنواره', value: state.pageViews, icon: Eye, accent: 'text-[#F5F0E6]' },
               { label: 'کلیک تبلیغات', value: totalAdClicks, icon: MousePointerClick, accent: 'text-[#F5F0E6]' },
-              { label: 'هزینه هر لید (CPL)', value: avgCpl, icon: Wallet, accent: 'text-[#EAD8B0]' },
+              ...(isSuperAdmin
+                ? [{ label: 'هزینه هر لید (CPL)', value: avgCpl, icon: Wallet, accent: 'text-[#EAD8B0]' }]
+                : []),
             ].map((kpi) => {
               const KpiIcon = kpi.icon;
               return (
@@ -975,39 +1036,56 @@ export const AdminCampaignPage: React.FC = () => {
           {/* Summary Bar */}
           <section className="luxury-glass rounded-3xl p-6">
             <p className="text-xs text-[#D8CCBF]">
-              پیش از فعال‌سازی تبلیغات پولی، فهرست سایت‌های محلی و استانی، بودجه و زمان‌بندی را اینجا ثبت کنید تا لینک پیگیری اختصاصی و گزارش هزینهٔ جذب هر لید (CPL) خودکار محاسبه شود.
+              فهرست سایت‌های محلی و استانی و زمان‌بندی را اینجا ثبت کنید تا لینک پیگیری اختصاصی و آمار کلیک و لید هر کانال خودکار محاسبه شود.
             </p>
-            <div className="mt-5 grid grid-cols-2 gap-4 border-y border-white/10 py-4 sm:grid-cols-4">
-              <div>
-                <div className="text-xs text-[#D8CCBF]/75">مجموع بودجهٔ پیشنهادی</div>
-                <div className="mt-1 text-xl font-black text-[#F5F0E6]">
-                  {formatFa(totalProposedBudget)} تومان
+            {isSuperAdmin ? (
+              <div className="mt-5 grid grid-cols-2 gap-4 border-y border-white/10 py-4 sm:grid-cols-4">
+                <div>
+                  <div className="text-xs text-[#D8CCBF]/75">مجموع بودجهٔ پیشنهادی</div>
+                  <div className="mt-1 text-xl font-black text-[#F5F0E6]">
+                    {formatFa(totalProposedBudget)} تومان
+                  </div>
+                </div>
+                <div>
+                  <div className="text-xs text-[#D8CCBF]/75">مجموع هزینهٔ صرف‌شده</div>
+                  <div className="mt-1 text-xl font-black text-[#EAD8B0]">
+                    {formatFa(totalActualSpend)} تومان
+                  </div>
+                </div>
+                <div>
+                  <div className="text-xs text-[#D8CCBF]/75">کلیک کل تبلیغات</div>
+                  <div className="mt-1 text-xl font-black text-[#F5F0E6]">
+                    {formatFa(totalAdClicks)}
+                  </div>
+                </div>
+                <div>
+                  <div className="text-xs text-[#D8CCBF]/75">میانگین هزینهٔ هر لید</div>
+                  <div className="mt-1 text-xl font-black text-[#4CB75A]">
+                    {formatFa(avgCpl)} تومان
+                  </div>
                 </div>
               </div>
-              <div>
-                <div className="text-xs text-[#D8CCBF]/75">مجموع هزینهٔ صرف‌شده</div>
-                <div className="mt-1 text-xl font-black text-[#EAD8B0]">
-                  {formatFa(totalActualSpend)} تومان
+            ) : (
+              <div className="mt-5 grid grid-cols-2 gap-4 border-y border-white/10 py-4">
+                <div>
+                  <div className="text-xs text-[#D8CCBF]/75">تعداد کانال‌های تبلیغاتی</div>
+                  <div className="mt-1 text-xl font-black text-[#F5F0E6]">
+                    {formatFa(state.ads.length)} کانال
+                  </div>
+                </div>
+                <div>
+                  <div className="text-xs text-[#D8CCBF]/75">کلیک کل تبلیغات</div>
+                  <div className="mt-1 text-xl font-black text-[#EAD8B0]">
+                    {formatFa(totalAdClicks)} کلیک
+                  </div>
                 </div>
               </div>
-              <div>
-                <div className="text-xs text-[#D8CCBF]/75">کلیک کل تبلیغات</div>
-                <div className="mt-1 text-xl font-black text-[#F5F0E6]">
-                  {formatFa(totalAdClicks)}
-                </div>
-              </div>
-              <div>
-                <div className="text-xs text-[#D8CCBF]/75">میانگین هزینهٔ هر لید</div>
-                <div className="mt-1 text-xl font-black text-[#4CB75A]">
-                  {formatFa(avgCpl)} تومان
-                </div>
-              </div>
-            </div>
+            )}
 
             {/* Add Channel Form */}
             <form onSubmit={handleAddAdChannel} className="mt-6">
               <h2 className="text-lg font-bold text-[#F5F0E6]">افزودن کانال تبلیغاتی جدید</h2>
-              <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+              <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
                 <input
                   type="text"
                   value={adName}
@@ -1025,20 +1103,24 @@ export const AdminCampaignPage: React.FC = () => {
                   required
                   className="rounded-xl border border-white/15 bg-black/40 px-3.5 py-2.5 text-left text-xs text-[#F5F0E6]"
                 />
-                <input
-                  type="number"
-                  value={adProposed}
-                  onChange={(e) => setAdProposed(e.target.value)}
-                  placeholder="بودجه پیشنهادی (تومان)"
-                  className="rounded-xl border border-white/15 bg-black/40 px-3.5 py-2.5 text-xs text-[#F5F0E6]"
-                />
-                <input
-                  type="number"
-                  value={adActual}
-                  onChange={(e) => setAdActual(e.target.value)}
-                  placeholder="هزینه واقعی (تومان)"
-                  className="rounded-xl border border-white/15 bg-black/40 px-3.5 py-2.5 text-xs text-[#F5F0E6]"
-                />
+                {isSuperAdmin && (
+                  <>
+                    <input
+                      type="number"
+                      value={adProposed}
+                      onChange={(e) => setAdProposed(e.target.value)}
+                      placeholder="بودجه پیشنهادی (تومان)"
+                      className="rounded-xl border border-white/15 bg-black/40 px-3.5 py-2.5 text-xs text-[#F5F0E6]"
+                    />
+                    <input
+                      type="number"
+                      value={adActual}
+                      onChange={(e) => setAdActual(e.target.value)}
+                      placeholder="هزینه واقعی (تومان)"
+                      className="rounded-xl border border-white/15 bg-black/40 px-3.5 py-2.5 text-xs text-[#F5F0E6]"
+                    />
+                  </>
+                )}
                 <input
                   type="text"
                   value={adPlatform}
@@ -1079,17 +1161,19 @@ export const AdminCampaignPage: React.FC = () => {
 
           {/* Channels Table */}
           <section className="luxury-glass overflow-x-auto rounded-3xl p-6">
-            <h2 className="mb-4 text-lg font-bold text-[#F5F0E6]">جدول کانال‌های تبلیغاتی و CPL زنده</h2>
-            <table className="w-full min-w-[780px] border-collapse text-right text-xs">
+            <h2 className="mb-4 text-lg font-bold text-[#F5F0E6]">
+              {isSuperAdmin ? 'جدول کانال‌های تبلیغاتی و CPL زنده' : 'جدول کانال‌های تبلیغاتی و آمار کلیک و لید'}
+            </h2>
+            <table className="w-full min-w-[640px] border-collapse text-right text-xs">
               <thead>
                 <tr className="border-b border-white/10 text-[#EAD8B0]">
                   <th className="py-3 pr-2">نام رسانه و لینک پیگیری</th>
                   <th className="py-3">وضعیت تأیید</th>
-                  <th className="py-3">بودجه پیشنهادی</th>
-                  <th className="py-3">هزینه واقعی</th>
+                  {isSuperAdmin && <th className="py-3">بودجه پیشنهادی</th>}
+                  {isSuperAdmin && <th className="py-3">هزینه واقعی</th>}
                   <th className="py-3">کلیک</th>
                   <th className="py-3">لید</th>
-                  <th className="py-3">هزینه هر لید (CPL)</th>
+                  {isSuperAdmin && <th className="py-3">هزینه هر لید (CPL)</th>}
                   <th className="py-3">عملیات</th>
                 </tr>
               </thead>
@@ -1117,13 +1201,15 @@ export const AdminCampaignPage: React.FC = () => {
                           {ad.status}
                         </span>
                       </td>
-                      <td className="py-3.5">{formatFa(ad.proposedBudget)}</td>
-                      <td className="py-3.5 font-semibold text-[#EAD8B0]">
-                        {formatFa(ad.actualSpend)}
-                      </td>
+                      {isSuperAdmin && <td className="py-3.5">{formatFa(ad.proposedBudget)}</td>}
+                      {isSuperAdmin && (
+                        <td className="py-3.5 font-semibold text-[#EAD8B0]">
+                          {formatFa(ad.actualSpend)}
+                        </td>
+                      )}
                       <td className="py-3.5">{formatFa(ad.clicks)}</td>
                       <td className="py-3.5 font-bold text-[#4CB75A]">{formatFa(adLeadsCount)}</td>
-                      <td className="py-3.5 font-bold">{cpl}</td>
+                      {isSuperAdmin && <td className="py-3.5 font-bold">{cpl}</td>}
                       <td className="py-3.5">
                         <button
                           type="button"
@@ -1471,67 +1557,139 @@ export const AdminCampaignPage: React.FC = () => {
                 </label>
               </div>
 
-              <div className="mt-5 grid gap-4 sm:grid-cols-3">
-                <div>
-                  <label className="mb-1.5 block text-xs text-[#D8CCBF]">
+              <div className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                {/* Capacity Control with Decrease & Increase */}
+                <div className="rounded-2xl border border-white/10 bg-black/30 p-4">
+                  <label className="mb-1.5 block text-xs font-bold text-[#EAD8B0]">
                     ظرفیت کل جشنواره (نفر)
                   </label>
-                  <div className="flex items-center gap-2">
-                    <input
-                      type="number"
-                      value={state.totalCapacity}
-                      onChange={(e) =>
-                        updateState((prev) => ({
-                          ...prev,
-                          totalCapacity: Math.max(1, Number(e.target.value) || 51),
-                        }))
-                      }
-                      className="w-full rounded-xl border border-white/15 bg-black/40 px-3.5 py-2.5 text-sm text-[#F5F0E6]"
-                    />
+                  <input
+                    type="number"
+                    value={state.totalCapacity}
+                    onChange={(e) =>
+                      updateState((prev) => ({
+                        ...prev,
+                        totalCapacity: Math.max(1, Number(e.target.value) || 51),
+                      }))
+                    }
+                    className="w-full rounded-xl border border-white/15 bg-black/50 px-3.5 py-2.5 text-sm font-bold text-[#F5F0E6]"
+                  />
+                  <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() => handleAdjustCapacity(-5)}
+                      className="rounded-lg border border-red-400/30 bg-red-500/10 px-2.5 py-1 text-xs font-bold text-red-200 hover:bg-red-500/25"
+                    >
+                      -۵ نفر
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleAdjustCapacity(-1)}
+                      className="rounded-lg border border-red-400/30 bg-red-500/10 px-2.5 py-1 text-xs font-bold text-red-200 hover:bg-red-500/25"
+                    >
+                      -۱ نفر
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleAdjustCapacity(1)}
+                      className="rounded-lg border border-[#EAD8B0]/35 bg-[#EAD8B0]/15 px-2.5 py-1 text-xs font-bold text-[#EAD8B0] hover:bg-[#EAD8B0] hover:text-[#141712]"
+                    >
+                      +۱ نفر
+                    </button>
                     <button
                       type="button"
                       onClick={() => handleAdjustCapacity(5)}
-                      className="shrink-0 rounded-xl border border-[#EAD8B0]/35 bg-[#EAD8B0]/15 px-3 py-2.5 text-xs font-bold text-[#EAD8B0] hover:bg-[#EAD8B0] hover:text-[#141712]"
+                      className="rounded-lg border border-[#EAD8B0]/35 bg-[#EAD8B0]/15 px-2.5 py-1 text-xs font-bold text-[#EAD8B0] hover:bg-[#EAD8B0] hover:text-[#141712]"
                     >
                       +۵ نفر
                     </button>
                   </div>
                 </div>
 
-                <div>
-                  <label className="mb-1.5 block text-xs text-[#D8CCBF]">
-                    مهلت پایان جشنواره ({endDateFa})
+                {/* Start Date Control */}
+                <div className="rounded-2xl border border-white/10 bg-black/30 p-4">
+                  <label className="mb-1.5 block text-xs font-bold text-[#EAD8B0]">
+                    تاریخ شروع کمپین ({startDateFa})
                   </label>
-                  <div className="flex items-center gap-2">
-                    <input
-                      type="date"
-                      dir="ltr"
-                      value={(state.endIso || '').slice(0, 10)}
-                      onChange={(e) => {
-                        if (!e.target.value) return;
-                        updateState((prev) => ({
-                          ...prev,
-                          endIso: `${e.target.value}T23:59:59+03:30`,
-                        }));
-                      }}
-                      className="w-full rounded-xl border border-white/15 bg-black/40 px-3.5 py-2 text-left text-xs text-[#F5F0E6]"
-                    />
-                    <button
-                      type="button"
-                      onClick={() => handleExtendDays(3)}
-                      className="shrink-0 rounded-xl border border-[#4CB75A]/40 bg-[#4CB75A]/15 px-3 py-2.5 text-xs font-bold text-[#86EFAC] hover:bg-[#4CB75A] hover:text-[#061009]"
-                    >
-                      +۳ روز
-                    </button>
+                  <input
+                    type="date"
+                    dir="ltr"
+                    value={(state.startIso || '').slice(0, 10)}
+                    onChange={(e) => {
+                      if (!e.target.value) return;
+                      updateState((prev) => ({
+                        ...prev,
+                        startIso: `${e.target.value}T08:00:00+03:30`,
+                      }));
+                    }}
+                    className="w-full rounded-xl border border-white/15 bg-black/50 px-3.5 py-2.5 text-left text-xs text-[#F5F0E6]"
+                  />
+                  <div className="mt-2.5 text-[11px] text-[#D8CCBF]/75">
+                    کاهش خودکار روزانه از ساعت ۸ صبح تا ۱۲ شب بر اساس این تاریخ محاسبه می‌شود.
                   </div>
                 </div>
 
-                <div>
-                  <label className="mb-1.5 block text-xs text-[#D8CCBF]">
-                    روش محاسبهٔ ظرفیت باقی‌مانده
+                {/* End Date & Duration Decrease / Increase Control */}
+                <div className="rounded-2xl border border-white/10 bg-black/30 p-4">
+                  <label className="mb-1.5 block text-xs font-bold text-[#EAD8B0]">
+                    مهلت پایان و تایمر جشنواره ({endDateFa})
                   </label>
-                  <div className="rounded-xl border border-white/15 bg-[#121613] px-3.5 py-2.5 text-xs text-[#EAD8B0]">
-                    کاهش خودکار روزانه (۸ صبح تا ۱۲ شب) + رزروهای نهایی
+                  <input
+                    type="date"
+                    dir="ltr"
+                    value={(state.endIso || '').slice(0, 10)}
+                    onChange={(e) => {
+                      if (!e.target.value) return;
+                      updateState((prev) => ({
+                        ...prev,
+                        endIso: `${e.target.value}T23:59:59+03:30`,
+                      }));
+                    }}
+                    className="w-full rounded-xl border border-white/15 bg-black/50 px-3.5 py-2.5 text-left text-xs text-[#F5F0E6]"
+                  />
+                  <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() => handleExtendDays(-3)}
+                      className="rounded-lg border border-red-400/30 bg-red-500/10 px-2 py-1 text-[11px] font-bold text-red-200 hover:bg-red-500/25"
+                    >
+                      -۳ روز
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleExtendDays(-1)}
+                      className="rounded-lg border border-red-400/30 bg-red-500/10 px-2 py-1 text-[11px] font-bold text-red-200 hover:bg-red-500/25"
+                    >
+                      -۱ روز
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleExtendHours(-6)}
+                      className="rounded-lg border border-red-400/30 bg-red-500/10 px-2 py-1 text-[11px] font-bold text-red-200 hover:bg-red-500/25"
+                    >
+                      -۶ ساعت
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleExtendHours(6)}
+                      className="rounded-lg border border-[#4CB75A]/40 bg-[#4CB75A]/15 px-2 py-1 text-[11px] font-bold text-[#86EFAC] hover:bg-[#4CB75A] hover:text-[#061009]"
+                    >
+                      +۶ ساعت
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleExtendDays(1)}
+                      className="rounded-lg border border-[#4CB75A]/40 bg-[#4CB75A]/15 px-2 py-1 text-[11px] font-bold text-[#86EFAC] hover:bg-[#4CB75A] hover:text-[#061009]"
+                    >
+                      +۱ روز
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleExtendDays(3)}
+                      className="rounded-lg border border-[#4CB75A]/40 bg-[#4CB75A]/15 px-2 py-1 text-[11px] font-bold text-[#86EFAC] hover:bg-[#4CB75A] hover:text-[#061009]"
+                    >
+                      +۳ روز
+                    </button>
                   </div>
                 </div>
               </div>
@@ -1673,7 +1831,9 @@ export const AdminCampaignPage: React.FC = () => {
                 {state.discounts.map((row) => (
                   <div
                     key={row.id}
-                    className="grid gap-4 py-4 sm:grid-cols-2 lg:grid-cols-4"
+                    className={`grid gap-4 py-4 sm:grid-cols-2 ${
+                      isSuperAdmin ? 'lg:grid-cols-4' : 'lg:grid-cols-3'
+                    }`}
                   >
                     <div>
                       <label className="mb-1.5 block text-xs text-[#D8CCBF]">نام درمان</label>
@@ -1734,32 +1894,34 @@ export const AdminCampaignPage: React.FC = () => {
                       />
                     </div>
 
-                    <div>
-                      <label className="mb-1.5 block text-xs text-[#D8CCBF]">
-                        مبلغ پایه (تومان — اختیاری)
-                      </label>
-                      <input
-                        type="number"
-                        value={row.basePriceToman ?? ''}
-                        placeholder="—"
-                        onChange={(e) =>
-                          updateState((prev) => ({
-                            ...prev,
-                            discounts: prev.discounts.map((d) =>
-                              d.id === row.id
-                                ? {
-                                    ...d,
-                                    basePriceToman: e.target.value
-                                      ? Number(e.target.value)
-                                      : null,
-                                  }
-                                : d
-                            ),
-                          }))
-                        }
-                        className="w-full rounded-xl border border-white/15 bg-black/40 px-3.5 py-2.5 text-xs text-[#F5F0E6]"
-                      />
-                    </div>
+                    {isSuperAdmin && (
+                      <div>
+                        <label className="mb-1.5 block text-xs text-[#D8CCBF]">
+                          مبلغ پایه (تومان — اختیاری)
+                        </label>
+                        <input
+                          type="number"
+                          value={row.basePriceToman ?? ''}
+                          placeholder="—"
+                          onChange={(e) =>
+                            updateState((prev) => ({
+                              ...prev,
+                              discounts: prev.discounts.map((d) =>
+                                d.id === row.id
+                                  ? {
+                                      ...d,
+                                      basePriceToman: e.target.value
+                                        ? Number(e.target.value)
+                                        : null,
+                                    }
+                                  : d
+                              ),
+                            }))
+                          }
+                          className="w-full rounded-xl border border-white/15 bg-black/40 px-3.5 py-2.5 text-xs text-[#F5F0E6]"
+                        />
+                      </div>
+                    )}
                   </div>
                 ))}
               </div>
