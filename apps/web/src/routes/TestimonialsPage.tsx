@@ -4,6 +4,7 @@ import { Video, Image as ImageIcon, Sparkles, ArrowLeft, CheckCircle2, Layers } 
 import {
   TESTIMONIAL_CATEGORY_LABELS,
   TestimonialCategory,
+  toAparatEmbedUrl,
   useCampaignStore,
 } from '../data/campaignStore';
 import { CLINIC_INFO } from '../data/clinic';
@@ -129,7 +130,7 @@ export const TestimonialsPage: React.FC = () => {
                   {item.mediaType === 'video' ? (
                     item.mediaUrl.includes('aparat.com') || item.mediaUrl.includes('youtube.com') ? (
                       <iframe
-                        src={item.mediaUrl}
+                        src={toAparatEmbedUrl(item.mediaUrl)}
                         title={item.title}
                         className="h-full w-full border-0"
                         allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"

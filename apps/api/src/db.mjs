@@ -107,7 +107,39 @@ CREATE TABLE IF NOT EXISTS audit_logs (
   details TEXT NOT NULL DEFAULT '',
   created_at TEXT NOT NULL
 );
+CREATE TABLE IF NOT EXISTS service_categories (
+  id TEXT PRIMARY KEY,
+  title TEXT NOT NULL,
+  category_group TEXT NOT NULL DEFAULT 'درمان تخصصی',
+  short_desc TEXT NOT NULL DEFAULT '',
+  full_desc TEXT NOT NULL DEFAULT '',
+  duration_label TEXT NOT NULL DEFAULT '',
+  discount_tag TEXT NOT NULL DEFAULT '',
+  image TEXT NOT NULL DEFAULT '/images/bf/gift-implant-hero.jpg',
+  aparat_url TEXT NOT NULL DEFAULT '',
+  is_active INTEGER NOT NULL DEFAULT 1,
+  created_at TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS campaigns (
+  id TEXT PRIMARY KEY,
+  name TEXT NOT NULL,
+  slug TEXT NOT NULL UNIQUE,
+  status TEXT NOT NULL DEFAULT 'فعال',
+  start_date TEXT NOT NULL,
+  end_date TEXT NOT NULL,
+  total_capacity INTEGER NOT NULL DEFAULT 51,
+  max_discount INTEGER NOT NULL DEFAULT 25,
+  description TEXT NOT NULL DEFAULT '',
+  created_at TEXT NOT NULL
+);
 `);
+
+// Safe migration: add campaign_id column to existing leads table if missing
+try {
+  db.exec("ALTER TABLE leads ADD COLUMN campaign_id TEXT NOT NULL DEFAULT 'bf-1405'");
+} catch {
+  // Column already exists
+}
 
 const DEFAULT_SETTINGS = {
   isActive: true,
@@ -236,6 +268,94 @@ if (!db.prepare('SELECT 1 FROM staff_users LIMIT 1').get()) {
   );
 }
 
+if (!db.prepare('SELECT 1 FROM service_categories LIMIT 1').get()) {
+  const insSvc = db.prepare(
+    'INSERT INTO service_categories (id, title, category_group, short_desc, full_desc, duration_label, discount_tag, image, aparat_url, is_active, created_at) VALUES (?,?,?,?,?,?,?,?,?,?,?)'
+  );
+  insSvc.run(
+    'implant',
+    'ایمپلنت دندان',
+    'ایمپلنت و جراحی',
+    'کاشت دائمی با برندهای معتبر و تا یک‌سال گارانتی درمان',
+    'ایمپلنت دندان جایگزین استاندارد و ماندگار برای دندان‌های از دست رفته است. انتخاب نوع پایه و طرح درمان پس از معاینه تخصصی انجام می‌شود.',
+    'جراحی پایه در ۱ جلسه به همراه پیگیری پس از جراحی',
+    '۲۰٪ تخفیف',
+    '/images/bf/gift-implant-hero.jpg',
+    '',
+    1,
+    'آذر ۱۴۰۵'
+  );
+  insSvc.run(
+    'veneer',
+    'لمینیت و زیبایی',
+    'زیبایی و اصلاح طرح لبخند',
+    'طراحی لبخند سرامیکی طبیعی و ظریف',
+    'لمینیت سرامیکی پوسته‌ای ظریف، مقاوم و همرنگ دندان برای اصلاح فرم، رنگ و فاصله‌های دندانی با حفظ حداکثری بافت دندان.',
+    '۲ تا ۳ جلسه پس از تأیید طرح لبخند به همراه پیگیری پس از درمان',
+    '۲۵٪ تخفیف',
+    '/images/smile-after-768.webp',
+    '',
+    1,
+    'آذر ۱۴۰۵'
+  );
+  insSvc.run(
+    'root-canal',
+    'درمان ریشه (عصب‌کشی)',
+    'درمان‌های عمومی و ریشه',
+    'عصب‌کشی دقیق و حفظ دندان طبیعی',
+    'درمان ریشه (عصب‌کشی و عصب‌کشی مجدد) با هدف حفظ دندان طبیعی و رفع عفونت با تجهیزات مدرن و پیگیری پس از درمان.',
+    '۱ تا ۲ جلسه بسته به تعداد کانال‌ها به همراه پیگیری پس از درمان',
+    '',
+    '/images/bf/marble-tooth.jpg',
+    '',
+    1,
+    'آذر ۱۴۰۵'
+  );
+  insSvc.run(
+    'filling',
+    'ترمیم و پرکردن دندان',
+    'درمان‌های عمومی و ریشه',
+    'ترمیم کامپوزیت همرنگ و بازسازی دندان',
+    'ترمیم پوسیدگی‌ها و شکستگی‌های دندانی با کامپوزیت‌های همرنگ دندان و حفظ حداکثر بافت سالم.',
+    '۱ جلسه (۳۰ تا ۴۵ دقیقه) به همراه پیگیری پس از درمان',
+    '',
+    '/images/bf/dentist-specialist.jpg',
+    '',
+    1,
+    'آذر ۱۴۰۵'
+  );
+  insSvc.run(
+    'surgery',
+    'جراحی دندان عقل',
+    'ایمپلنت و جراحی',
+    'جراحی کم‌تهاجمی دندان‌های نهفته و نیمه‌نهفته',
+    'کشیدن و جراحی دندان‌های عقل نهفته و نیمه‌نهفته پس از بررسی عکس کلی از فک (OPG) با تکنیک‌های کم‌تهاجمی.',
+    '۱ جلسه به همراه پیگیری پس از جراحی',
+    '',
+    '/images/hero-treatment-room-1280.webp',
+    '',
+    1,
+    'آذر ۱۴۰۵'
+  );
+}
+
+if (!db.prepare('SELECT 1 FROM campaigns LIMIT 1').get()) {
+  db.prepare(
+    'INSERT INTO campaigns (id, name, slug, status, start_date, end_date, total_capacity, max_discount, description, created_at) VALUES (?,?,?,?,?,?,?,?,?,?)'
+  ).run(
+    'bf-1405',
+    'جشنواره بلک فرایدی و روز مادر (آذر ۱۴۰۵)',
+    'black-friday-1405',
+    'فعال',
+    '2026-11-22',
+    '2026-12-03',
+    51,
+    25,
+    'جشنواره ویژه ایمپلنت (۲۰٪ نقدی / ۱۰٪ اقساطی) و لمینیت (۲۵٪ نقدی / ۱۵٪ اقساطی) با ظرفیت ۵۱ نفر',
+    'آذر ۱۴۰۵'
+  );
+}
+
 export function getSettings() {
   const out = { ...DEFAULT_SETTINGS };
   for (const row of db.prepare('SELECT key, value FROM settings').all()) {
@@ -309,6 +429,7 @@ export function mapLead(r) {
     phone: r.phone,
     treatment: r.treatment,
     source: r.source,
+    campaignId: r.campaign_id || 'bf-1405',
     status: r.status,
     crmStatus: r.crm_status,
     crmError: r.crm_error,
@@ -405,4 +526,41 @@ export function recordAuditLog({
     details,
     createdAtFa
   );
+}
+
+export function getServiceCategories() {
+  return db
+    .prepare('SELECT * FROM service_categories ORDER BY created_at ASC')
+    .all()
+    .map((r) => ({
+      id: r.id,
+      title: r.title,
+      categoryGroup: r.category_group,
+      shortDesc: r.short_desc,
+      fullDesc: r.full_desc,
+      durationLabel: r.duration_label,
+      discountTag: r.discount_tag,
+      image: r.image,
+      aparatUrl: r.aparat_url || '',
+      isActive: Boolean(r.is_active),
+      createdAtFa: r.created_at,
+    }));
+}
+
+export function getCampaigns() {
+  return db
+    .prepare('SELECT * FROM campaigns ORDER BY rowid DESC')
+    .all()
+    .map((r) => ({
+      id: r.id,
+      name: r.name,
+      slug: r.slug,
+      status: r.status,
+      startDate: r.start_date,
+      endDate: r.end_date,
+      totalCapacity: Number(r.total_capacity) || 51,
+      maxDiscount: Number(r.max_discount) || 25,
+      description: r.description,
+      createdAtFa: r.created_at,
+    }));
 }

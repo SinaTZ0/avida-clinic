@@ -38,9 +38,18 @@ import {
   Sun,
   Moon,
   MessageCircle,
+  Kanban,
+  List,
+  Layers,
+  Flag,
 } from 'lucide-react';
 import { AvidaLogo } from '../components/AvidaLogo';
 import { LuxurySelect } from '../components/LuxurySelect';
+import { AdminLeadsKanban } from '../components/AdminLeadsKanban';
+import {
+  AdminCampaignsTab,
+  AdminServicesTab,
+} from '../components/AdminCampaignsAndServicesTabs';
 import {
   AdApprovalStatus,
   AdChannel,
@@ -101,14 +110,16 @@ export const AdminCampaignPage: React.FC = () => {
   }, [user, navigate]);
 
   const [activeTab, setActiveTab] = useState<
-    'leads' | 'team' | 'testimonials' | 'ads' | 'report' | 'settings'
+    'leads' | 'campaigns' | 'services' | 'team' | 'testimonials' | 'ads' | 'report' | 'settings'
   >('leads');
 
   // Leads tab state
+  const [leadsViewMode, setLeadsViewMode] = useState<'kanban' | 'list'>('kanban');
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState<string>('all');
   const [treatmentFilter, setTreatmentFilter] = useState<string>('all');
   const [sourceFilter, setSourceFilter] = useState<string>('all');
+  const [campaignFilter, setCampaignFilter] = useState<string>('all');
   const [draftNotes, setDraftNotes] = useState<Record<string, string>>({});
   const [copiedCode, setCopiedCode] = useState<string | null>(null);
   const [copiedSourceLink, setCopiedSourceLink] = useState<string | null>(null);
@@ -201,6 +212,7 @@ export const AdminCampaignPage: React.FC = () => {
     if (statusFilter !== 'all' && l.status !== statusFilter) return false;
     if (treatmentFilter !== 'all' && l.treatment !== treatmentFilter) return false;
     if (sourceFilter !== 'all' && formatLeadSourceFa(l.source) !== sourceFilter) return false;
+    if (campaignFilter !== 'all' && (l.campaignId || 'bf-1405') !== campaignFilter) return false;
     if (search.trim()) {
       const q = normalizeFaSearch(search);
       const hay = normalizeFaSearch(
@@ -331,10 +343,24 @@ export const AdminCampaignPage: React.FC = () => {
   const NAV_SECTIONS = [
     {
       id: 'leads' as const,
-      label: 'لیدهای ثبت‌شده',
-      sub: `${formatFa(totalLeads)} درخواست`,
+      label: 'لیدها و بورد کانبان',
+      sub: `${formatFa(totalLeads)} درخواست · Drag & Drop`,
       icon: Users,
       badge: totalLeads,
+    },
+    {
+      id: 'campaigns' as const,
+      label: 'مدیریت و سابقه کمپین‌ها',
+      sub: `${formatFa((state.campaigns || []).length)} کمپین · گزارش کانال`,
+      icon: Flag,
+      badge: (state.campaigns || []).length,
+    },
+    {
+      id: 'services' as const,
+      label: 'دسته‌بندی و خدمات',
+      sub: `${formatFa((state.serviceCategories || []).length)} خدمت فعال`,
+      icon: Layers,
+      badge: (state.serviceCategories || []).length,
     },
     {
       id: 'team' as const,
@@ -345,7 +371,7 @@ export const AdminCampaignPage: React.FC = () => {
     },
     {
       id: 'testimonials' as const,
-      label: 'نظرات و ویدیوها',
+      label: 'نمونه‌کارها و ویدیوی آپارات',
       sub: `${formatFa((state.testimonials || []).length)} رسانه`,
       icon: Video,
       badge: (state.testimonials || []).length,
@@ -1069,24 +1095,56 @@ export const AdminCampaignPage: React.FC = () => {
                 })}
               </div>
 
-              {(statusFilter !== 'all' ||
-                sourceFilter !== 'all' ||
-                treatmentFilter !== 'all' ||
-                search.trim() !== '') && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    setStatusFilter('all');
-                    setSourceFilter('all');
-                    setTreatmentFilter('all');
-                    setSearch('');
-                  }}
-                  className="inline-flex items-center gap-1 rounded-xl border border-red-400/30 bg-red-500/10 px-3 py-1.5 text-xs font-bold text-red-200 hover:bg-red-500/20"
-                >
-                  <X className="h-3.5 w-3.5" />
-                  <span>پاک‌سازی فیلترها</span>
-                </button>
-              )}
+              <div className="flex flex-wrap items-center gap-2">
+                {/* View Switcher: ClickUp Kanban Drag & Drop vs List View */}
+                <div className="inline-flex items-center gap-1 rounded-full border border-white/15 bg-black/35 p-1">
+                  <button
+                    type="button"
+                    onClick={() => setLeadsViewMode('kanban')}
+                    className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-bold transition ${
+                      leadsViewMode === 'kanban'
+                        ? 'bg-[#EAD8B0] text-[#141712] shadow'
+                        : 'text-[#D8CCBF] hover:text-white'
+                    }`}
+                  >
+                    <Kanban className="h-3.5 w-3.5" />
+                    <span>بورد کانبان (ClickUp)</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setLeadsViewMode('list')}
+                    className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-bold transition ${
+                      leadsViewMode === 'list'
+                        ? 'bg-[#EAD8B0] text-[#141712] shadow'
+                        : 'text-[#D8CCBF] hover:text-white'
+                    }`}
+                  >
+                    <List className="h-3.5 w-3.5" />
+                    <span>نمای لیست</span>
+                  </button>
+                </div>
+
+                {(statusFilter !== 'all' ||
+                  sourceFilter !== 'all' ||
+                  treatmentFilter !== 'all' ||
+                  campaignFilter !== 'all' ||
+                  search.trim() !== '') && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setStatusFilter('all');
+                      setSourceFilter('all');
+                      setTreatmentFilter('all');
+                      setCampaignFilter('all');
+                      setSearch('');
+                    }}
+                    className="inline-flex items-center gap-1 rounded-xl border border-red-400/30 bg-red-500/10 px-3 py-1.5 text-xs font-bold text-red-200 hover:bg-red-500/20"
+                  >
+                    <X className="h-3.5 w-3.5" />
+                    <span>پاک‌سازی فیلترها</span>
+                  </button>
+                )}
+              </div>
             </div>
 
             {/* Filters */}
@@ -1104,23 +1162,23 @@ export const AdminCampaignPage: React.FC = () => {
 
               <div className="md:col-span-3">
                 <LuxurySelect
-                  value={sourceFilter}
-                  onChange={(val) => setSourceFilter(val)}
+                  value={campaignFilter}
+                  onChange={(val) => setCampaignFilter(val)}
                   options={[
-                    { value: 'all', label: 'همهٔ درگاه‌ها و منابع ورود' },
-                    ...LEAD_SOURCE_CHANNELS.map((c) => ({ value: c.label, label: c.label })),
-                    { value: 'چت‌بات لبخند یار', label: 'چت‌بات لبخند یار' },
+                    { value: 'all', label: 'همهٔ کمپین‌ها' },
+                    ...(state.campaigns || []).map((c) => ({ value: c.id, label: c.name })),
                   ]}
                 />
               </div>
 
               <div className="md:col-span-3">
                 <LuxurySelect
-                  value={statusFilter}
-                  onChange={(val) => setStatusFilter(val)}
+                  value={sourceFilter}
+                  onChange={(val) => setSourceFilter(val)}
                   options={[
-                    { value: 'all', label: 'همهٔ وضعیت‌ها' },
-                    ...LEAD_STATUSES.map((s) => ({ value: s, label: s })),
+                    { value: 'all', label: 'همهٔ درگاه‌ها و منابع ورود' },
+                    ...LEAD_SOURCE_CHANNELS.map((c) => ({ value: c.label, label: c.label })),
+                    { value: 'چت‌بات لبخند یار', label: 'چت‌بات لبخند یار' },
                   ]}
                 />
               </div>
@@ -1140,7 +1198,57 @@ export const AdminCampaignPage: React.FC = () => {
               </div>
             </div>
 
+            {/* ClickUp-Style Drag & Drop Kanban Board View */}
+            {leadsViewMode === 'kanban' && (
+              <AdminLeadsKanban
+                leads={filteredLeads}
+                statuses={LEAD_STATUSES}
+                onMoveLeadStatus={(leadId, nextStatus) => {
+                  updateState((prev) => ({
+                    ...prev,
+                    leads: prev.leads.map((item) =>
+                      item.id === leadId ? { ...item, status: nextStatus } : item
+                    ),
+                  }));
+                  fetch(`/api/admin/leads/${leadId}`, {
+                    method: 'PATCH',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ status: nextStatus, actor: actorPayload }),
+                  })
+                    .then((r) => r.json())
+                    .then((res) => {
+                      if (res?.state) updateState(() => res.state);
+                    })
+                    .catch(() => {});
+                }}
+                onEditLead={(lead) => {
+                  setLeadsViewMode('list');
+                  setEditingLeadId(lead.id);
+                  setEditLeadDraft({
+                    fullName: lead.fullName,
+                    phone: lead.phone,
+                    treatment: lead.treatment,
+                    source: formatLeadSourceFa(lead.source),
+                    status: lead.status,
+                    note: lead.note,
+                  });
+                }}
+                onDeleteLead={(leadId) => {
+                  updateState((prev) => ({
+                    ...prev,
+                    leads: prev.leads.filter((item) => item.id !== leadId),
+                  }));
+                  fetch(`/api/admin/leads/${leadId}`, {
+                    method: 'DELETE',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ actor: actorPayload }),
+                  }).catch(() => {});
+                }}
+              />
+            )}
+
             {/* Leads List */}
+            {leadsViewMode === 'list' && (
             <div className="mt-6 divide-y divide-white/10">
               {filteredLeads.length === 0 ? (
                 <div className="py-10 text-center text-xs text-[#D8CCBF]/80">
@@ -1455,8 +1563,27 @@ export const AdminCampaignPage: React.FC = () => {
                 );
               })}
             </div>
+            )}
           </section>
         </div>
+      )}
+
+      {/* TAB: CAMPAIGNS CRUD & CHANNEL ATTRIBUTION HISTORY */}
+      {activeTab === 'campaigns' && (
+        <AdminCampaignsTab
+          state={state}
+          actorPayload={actorPayload}
+          updateState={updateState}
+        />
+      )}
+
+      {/* TAB: SERVICE CATEGORIES CRUD */}
+      {activeTab === 'services' && (
+        <AdminServicesTab
+          state={state}
+          actorPayload={actorPayload}
+          updateState={updateState}
+        />
       )}
 
       {/* TAB 1.2: DEPARTMENTS, STAFF CRUD & AUDIT LOGS */}
@@ -2353,8 +2480,8 @@ export const AdminCampaignPage: React.FC = () => {
                     value={tmMediaType}
                     onChange={(val) => setTmMediaType(val as 'video' | 'image')}
                     options={[
-                      { value: 'video', label: 'ویدیو (.mp4 یا لینک Embed)' },
-                      { value: 'image', label: 'تصویر' },
+                      { value: 'video', label: 'ویدیوی آپارات یا فایل (.mp4)' },
+                      { value: 'image', label: 'تصویر نمونه‌کار' },
                     ]}
                   />
                 </div>
@@ -2363,7 +2490,7 @@ export const AdminCampaignPage: React.FC = () => {
               <div className="grid gap-3 sm:grid-cols-2">
                 <div>
                   <label className="mb-1.5 block text-xs text-[#D8CCBF]">
-                    لینک فایل ویدیو یا تصویر (URL)
+                    لینک مستقیم آپارات (https://www.aparat.com/v/...) یا آدرس فایل ویدیو/تصویر
                   </label>
                   <input
                     type="text"
@@ -2371,7 +2498,7 @@ export const AdminCampaignPage: React.FC = () => {
                     dir="ltr"
                     value={tmMediaUrl}
                     onChange={(e) => setTmMediaUrl(e.target.value)}
-                    placeholder="https://... یا /videos/patient-1.mp4"
+                    placeholder="https://www.aparat.com/v/xxxxxx"
                     className="w-full rounded-xl border border-white/15 bg-black/40 px-3.5 py-2.5 text-left text-xs text-[#F5F0E6]"
                   />
                 </div>

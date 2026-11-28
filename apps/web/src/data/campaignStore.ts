@@ -28,6 +28,7 @@ export interface CampaignLead {
   createdAtFa: string;
   dayFa: string;
   source: string;
+  campaignId?: string;
   status: LeadStatus;
   crmStatus: CrmSyncStatus;
   note: string;
@@ -121,6 +122,48 @@ export interface AuditLogItem {
   createdAtFa: string;
 }
 
+export interface ServiceCategoryItem {
+  id: string;
+  title: string;
+  categoryGroup: string;
+  shortDesc: string;
+  fullDesc: string;
+  durationLabel: string;
+  discountTag: string;
+  image: string;
+  aparatUrl?: string;
+  isActive: boolean;
+  createdAtFa: string;
+}
+
+export type CampaignStatus = 'فعال' | 'پیش‌نویس' | 'پایان‌یافته';
+
+export interface CampaignRecord {
+  id: string;
+  name: string;
+  slug: string;
+  status: CampaignStatus;
+  startDate: string;
+  endDate: string;
+  totalCapacity: number;
+  maxDiscount: number;
+  description: string;
+  createdAtFa: string;
+}
+
+export function toAparatEmbedUrl(rawUrl?: string): string {
+  const url = (rawUrl || '').trim();
+  if (!url) return '';
+  // Already an embed URL
+  if (url.includes('/video/video/embed/videohash/')) return url;
+  // Match https://www.aparat.com/v/HASH or https://aparat.com/v/HASH
+  const match = url.match(/aparat\.com\/v\/([a-zA-Z0-9_-]+)/i);
+  if (match && match[1]) {
+    return `https://www.aparat.com/video/video/embed/videohash/${match[1]}/vt/frame`;
+  }
+  return url;
+}
+
 export type CapacityMode = 'hybrid';
 
 export interface CampaignState {
@@ -142,6 +185,8 @@ export interface CampaignState {
   departments: DepartmentItem[];
   staff: StaffMemberItem[];
   auditLogs: AuditLogItem[];
+  serviceCategories: ServiceCategoryItem[];
+  campaigns: CampaignRecord[];
 }
 
 const STORAGE_KEY = 'avida.campaign.store.v4';
@@ -473,6 +518,93 @@ const INITIAL_STATE: CampaignState = {
     },
   ],
   auditLogs: [],
+  serviceCategories: [
+    {
+      id: 'implant',
+      title: 'ایمپلنت دندان',
+      categoryGroup: 'ایمپلنت و جراحی',
+      shortDesc: 'کاشت دائمی با برندهای معتبر و تا یک‌سال گارانتی درمان',
+      fullDesc:
+        'ایمپلنت دندان جایگزین استاندارد و ماندگار برای دندان‌های از دست رفته است. انتخاب نوع پایه و طرح درمان پس از معاینه تخصصی انجام می‌شود.',
+      durationLabel: 'جراحی پایه در ۱ جلسه به همراه پیگیری پس از جراحی',
+      discountTag: '۲۰٪ تخفیف',
+      image: '/images/bf/gift-implant-hero.jpg',
+      aparatUrl: '',
+      isActive: true,
+      createdAtFa: 'آذر ۱۴۰۵',
+    },
+    {
+      id: 'veneer',
+      title: 'لمینیت و زیبایی',
+      categoryGroup: 'زیبایی و اصلاح طرح لبخند',
+      shortDesc: 'طراحی لبخند سرامیکی طبیعی و ظریف',
+      fullDesc:
+        'لمینیت سرامیکی پوسته‌ای ظریف، مقاوم و همرنگ دندان برای اصلاح فرم، رنگ و فاصله‌های دندانی با حفظ حداکثری بافت دندان.',
+      durationLabel: '۲ تا ۳ جلسه پس از تأیید طرح لبخند به همراه پیگیری پس از درمان',
+      discountTag: '۲۵٪ تخفیف',
+      image: '/images/smile-after-768.webp',
+      aparatUrl: '',
+      isActive: true,
+      createdAtFa: 'آذر ۱۴۰۵',
+    },
+    {
+      id: 'root-canal',
+      title: 'درمان ریشه (عصب‌کشی)',
+      categoryGroup: 'درمان‌های عمومی و ریشه',
+      shortDesc: 'عصب‌کشی دقیق و حفظ دندان طبیعی',
+      fullDesc:
+        'درمان ریشه (عصب‌کشی و عصب‌کشی مجدد) با هدف حفظ دندان طبیعی و رفع عفونت با تجهیزات مدرن و پیگیری پس از درمان.',
+      durationLabel: '۱ تا ۲ جلسه بسته به تعداد کانال‌ها به همراه پیگیری پس از درمان',
+      discountTag: '',
+      image: '/images/bf/marble-tooth.jpg',
+      aparatUrl: '',
+      isActive: true,
+      createdAtFa: 'آذر ۱۴۰۵',
+    },
+    {
+      id: 'filling',
+      title: 'ترمیم و پرکردن دندان',
+      categoryGroup: 'درمان‌های عمومی و ریشه',
+      shortDesc: 'ترمیم کامپوزیت همرنگ و بازسازی دندان',
+      fullDesc:
+        'ترمیم پوسیدگی‌ها و شکستگی‌های دندانی با کامپوزیت‌های همرنگ دندان و حفظ حداکثر بافت سالم.',
+      durationLabel: '۱ جلسه (۳۰ تا ۴۵ دقیقه) به همراه پیگیری پس از درمان',
+      discountTag: '',
+      image: '/images/bf/dentist-specialist.jpg',
+      aparatUrl: '',
+      isActive: true,
+      createdAtFa: 'آذر ۱۴۰۵',
+    },
+    {
+      id: 'surgery',
+      title: 'جراحی دندان عقل',
+      categoryGroup: 'ایمپلنت و جراحی',
+      shortDesc: 'جراحی کم‌تهاجمی دندان‌های نهفته و نیمه‌نهفته',
+      fullDesc:
+        'کشیدن و جراحی دندان‌های عقل نهفته و نیمه‌نهفته پس از بررسی عکس کلی از فک (OPG) با تکنیک‌های کم‌تهاجمی.',
+      durationLabel: '۱ جلسه به همراه پیگیری پس از جراحی',
+      discountTag: '',
+      image: '/images/hero-treatment-room-1280.webp',
+      aparatUrl: '',
+      isActive: true,
+      createdAtFa: 'آذر ۱۴۰۵',
+    },
+  ],
+  campaigns: [
+    {
+      id: 'bf-1405',
+      name: 'جشنواره بلک فرایدی و روز مادر (آذر ۱۴۰۵)',
+      slug: 'black-friday-1405',
+      status: 'فعال',
+      startDate: '2026-11-22',
+      endDate: '2026-12-03',
+      totalCapacity: 51,
+      maxDiscount: 25,
+      description:
+        'جشنواره ویژه ایمپلنت (۲۰٪ نقدی / ۱۰٪ اقساطی) و لمینیت (۲۵٪ نقدی / ۱۵٪ اقساطی) با ظرفیت ۵۱ نفر',
+      createdAtFa: 'آذر ۱۴۰۵',
+    },
+  ],
 };
 
 function sanitizeDiscounts(rows?: DiscountRow[]): DiscountRow[] {
@@ -521,6 +653,14 @@ function sanitizeState(raw: Partial<CampaignState> | null | undefined): Campaign
         ? raw.staff
         : INITIAL_STATE.staff,
     auditLogs: Array.isArray(raw.auditLogs) ? raw.auditLogs : [],
+    serviceCategories:
+      Array.isArray(raw.serviceCategories) && raw.serviceCategories.length > 0
+        ? raw.serviceCategories
+        : INITIAL_STATE.serviceCategories,
+    campaigns:
+      Array.isArray(raw.campaigns) && raw.campaigns.length > 0
+        ? raw.campaigns
+        : INITIAL_STATE.campaigns,
   };
 }
 

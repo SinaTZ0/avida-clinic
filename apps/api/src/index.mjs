@@ -13,6 +13,8 @@ import {
   getDepartments,
   getStaffUsers,
   getAuditLogs,
+  getServiceCategories,
+  getCampaigns,
   recordAuditLog,
   incrementCounter,
   getCounter,
@@ -74,6 +76,8 @@ function buildCampaignSnapshot() {
   const departments = getDepartments();
   const staff = getStaffUsers();
   const auditLogs = getAuditLogs(200);
+  const serviceCategories = getServiceCategories();
+  const campaigns = getCampaigns();
   const leads = db
     .prepare('SELECT * FROM leads ORDER BY id DESC')
     .all()
@@ -114,7 +118,14 @@ function buildCampaignSnapshot() {
     departments,
     staff,
     auditLogs,
+    serviceCategories,
+    campaigns,
   };
+}
+
+function getActiveCampaignId() {
+  const active = db.prepare("SELECT id FROM campaigns WHERE status = 'فعال' ORDER BY rowid DESC LIMIT 1").get();
+  return active?.id || 'bf-1405';
 }
 
 function resolveActor(req) {
@@ -194,10 +205,11 @@ app.post('/api/campaign/leads', (req, res) => {
 
   const nowFa = formatNowFa();
   const crmStatus = settings.crmWebhookUrl ? 'ارسال‌شده به CRM' : 'در صف ارسال CRM';
+  const activeCampaignId = req.body?.campaignId || getActiveCampaignId();
 
   db.prepare(
-    'INSERT INTO leads (full_name, phone, treatment, source, status, crm_status, note, consent_at, created_at, updated_at) VALUES (?,?,?,?,?,?,?,?,?,?)'
-  ).run(cleanName, normalizedPhone, treatment, source, 'جدید', crmStatus, '', nowFa, nowFa, nowFa);
+    'INSERT INTO leads (full_name, phone, treatment, source, campaign_id, status, crm_status, note, consent_at, created_at, updated_at) VALUES (?,?,?,?,?,?,?,?,?,?,?)'
+  ).run(cleanName, normalizedPhone, treatment, source, activeCampaignId, 'جدید', crmStatus, '', nowFa, nowFa, nowFa);
 
   return res.status(201).json({
     ok: true,
@@ -373,6 +385,7 @@ app.post('/api/admin/leads', (req, res) => {
     phone = '',
     treatment = 'both',
     source = 'مراجعه حضوری کلینیک',
+    campaignId = '',
     status = 'جدید',
     note = '',
   } = req.body || {};
@@ -390,14 +403,16 @@ app.post('/api/admin/leads', (req, res) => {
   const nowFa = formatNowFa();
   const settings = getSettings();
   const crmStatus = settings.crmWebhookUrl ? 'ارسال‌شده به CRM' : 'در صف ارسال CRM';
+  const resolvedCampaignId = String(campaignId).trim() || getActiveCampaignId();
 
   db.prepare(
-    'INSERT INTO leads (full_name, phone, treatment, source, status, crm_status, note, consent_at, created_at, updated_at) VALUES (?,?,?,?,?,?,?,?,?,?)'
+    'INSERT INTO leads (full_name, phone, treatment, source, campaign_id, status, crm_status, note, consent_at, created_at, updated_at) VALUES (?,?,?,?,?,?,?,?,?,?,?)'
   ).run(
     cleanName,
     normalizedPhone,
     treatment,
     String(source).trim() || 'مراجعه حضوری کلینیک',
+    resolvedCampaignId,
     status,
     crmStatus,
     String(note).trim(),
@@ -421,12 +436,20 @@ app.post('/api/admin/leads', (req, res) => {
   });
 });
 
-// PATCH update lead fields (full CRUD edit: fullName, phone, treatment, source, status, note)
+// PATCH update lead fields (full CRUD edit: fullName, phone, treatment, source, campaignId, status, note)
 app.patch('/api/admin/leads/:id', (req, res) => {
   const rawId = Number(String(req.params.id).replace(/^lead-/, ''));
-  const { fullName, phone, treatment, source, status, note } = req.body || {};
+  const { fullName, phone, treatment, source, campaignId, status, note } = req.body || {};
   const nowFa = formatNowFa();
   const currentLead = db.prepare('SELECT * FROM leads WHERE id = ?').get(rawId);
+
+  if (typeof campaignId === 'string' && campaignId.trim()) {
+    db.prepare('UPDATE leads SET campaign_id = ?, updated_at = ? WHERE id = ?').run(
+      campaignId.trim(),
+      nowFa,
+      rawId
+    );
+  }
 
   if (typeof fullName === 'string' && fullName.trim()) {
     db.prepare('UPDATE leads SET full_name = ?, updated_at = ? WHERE id = ?').run(
@@ -496,6 +519,235 @@ app.delete('/api/admin/leads/:id', (req, res) => {
     details: old ? `نام: ${old.full_name} (${old.phone})` : `شناسه #${rawId}`,
     createdAtFa: formatNowFa(),
   });
+  res.json({ ok: true, state: buildCampaignSnapshot() });
+});
+
+// ==================== SERVICE CATEGORIES CRUD ====================
+
+app.post('/api/admin/service-categories', (req, res) => {
+  const {
+    title = '',
+    categoryGroup = 'درمان تخصصی',
+    shortDesc = '',
+    fullDesc = '',
+    durationLabel = '۱ جلسه به همراه پیگیری پس از درمان',
+    discountTag = '',
+    image = '/images/bf/gift-implant-hero.jpg',
+    aparatUrl = '',
+    isActive = true,
+  } = req.body || {};
+
+  const cleanTitle = String(title).trim();
+  if (!cleanTitle) {
+    return res.status(400).json({ ok: false, message: 'عنوان خدمت / دسته‌بندی الزامی است.' });
+  }
+  const id = `svc-${Date.now()}`;
+  const nowFa = formatNowFa();
+
+  db.prepare(
+    'INSERT INTO service_categories (id, title, category_group, short_desc, full_desc, duration_label, discount_tag, image, aparat_url, is_active, created_at) VALUES (?,?,?,?,?,?,?,?,?,?,?)'
+  ).run(
+    id,
+    cleanTitle,
+    String(categoryGroup).trim() || 'درمان تخصصی',
+    String(shortDesc).trim(),
+    String(fullDesc).trim(),
+    String(durationLabel).trim(),
+    String(discountTag).trim(),
+    String(image).trim() || '/images/bf/gift-implant-hero.jpg',
+    String(aparatUrl).trim(),
+    isActive ? 1 : 0,
+    nowFa
+  );
+
+  const actor = resolveActor(req);
+  recordAuditLog({
+    ...actor,
+    actionType: 'service_create',
+    actionTitle: 'افزودن خدمت / دسته‌بندی جدید',
+    details: `خدمت: «${cleanTitle}» | گروه: ${categoryGroup}`,
+    createdAtFa: nowFa,
+  });
+
+  res.status(201).json({ ok: true, state: buildCampaignSnapshot() });
+});
+
+app.patch('/api/admin/service-categories/:id', (req, res) => {
+  const svcId = String(req.params.id);
+  const existing = db.prepare('SELECT * FROM service_categories WHERE id = ?').get(svcId);
+  if (!existing) {
+    return res.status(404).json({ ok: false, message: 'خدمت موردنظر یافت نشد.' });
+  }
+  const {
+    title,
+    categoryGroup,
+    shortDesc,
+    fullDesc,
+    durationLabel,
+    discountTag,
+    image,
+    aparatUrl,
+    isActive,
+  } = req.body || {};
+
+  const nextTitle = typeof title === 'string' && title.trim() ? title.trim() : existing.title;
+  const nextGroup =
+    typeof categoryGroup === 'string' && categoryGroup.trim()
+      ? categoryGroup.trim()
+      : existing.category_group;
+  const nextShort = typeof shortDesc === 'string' ? shortDesc.trim() : existing.short_desc;
+  const nextFull = typeof fullDesc === 'string' ? fullDesc.trim() : existing.full_desc;
+  const nextDur = typeof durationLabel === 'string' ? durationLabel.trim() : existing.duration_label;
+  const nextDiscount = typeof discountTag === 'string' ? discountTag.trim() : existing.discount_tag;
+  const nextImg = typeof image === 'string' && image.trim() ? image.trim() : existing.image;
+  const nextAparat = typeof aparatUrl === 'string' ? aparatUrl.trim() : existing.aparat_url;
+  const nextActive = typeof isActive === 'boolean' ? (isActive ? 1 : 0) : existing.is_active;
+
+  db.prepare(
+    'UPDATE service_categories SET title=?, category_group=?, short_desc=?, full_desc=?, duration_label=?, discount_tag=?, image=?, aparat_url=?, is_active=? WHERE id=?'
+  ).run(
+    nextTitle,
+    nextGroup,
+    nextShort,
+    nextFull,
+    nextDur,
+    nextDiscount,
+    nextImg,
+    nextAparat,
+    nextActive,
+    svcId
+  );
+
+  const actor = resolveActor(req);
+  recordAuditLog({
+    ...actor,
+    actionType: 'service_update',
+    actionTitle: 'ویرایش خدمت / دسته‌بندی',
+    details: `خدمت: «${nextTitle}» | گروه: ${nextGroup}`,
+    createdAtFa: formatNowFa(),
+  });
+
+  res.json({ ok: true, state: buildCampaignSnapshot() });
+});
+
+app.delete('/api/admin/service-categories/:id', (req, res) => {
+  const svcId = String(req.params.id);
+  const old = db.prepare('SELECT title FROM service_categories WHERE id = ?').get(svcId);
+  db.prepare('DELETE FROM service_categories WHERE id = ?').run(svcId);
+
+  const actor = resolveActor(req);
+  recordAuditLog({
+    ...actor,
+    actionType: 'service_delete',
+    actionTitle: 'حذف خدمت / دسته‌بندی',
+    details: old ? `خدمت حذف‌شده: «${old.title}»` : svcId,
+    createdAtFa: formatNowFa(),
+  });
+
+  res.json({ ok: true, state: buildCampaignSnapshot() });
+});
+
+// ==================== CAMPAIGNS CRUD & HISTORY ====================
+
+app.post('/api/admin/campaigns', (req, res) => {
+  const {
+    name = '',
+    slug = '',
+    status = 'فعال',
+    startDate = new Date().toISOString().slice(0, 10),
+    endDate = new Date(Date.now() + 14 * 86400000).toISOString().slice(0, 10),
+    totalCapacity = 50,
+    maxDiscount = 25,
+    description = '',
+  } = req.body || {};
+
+  const cleanName = String(name).trim();
+  if (!cleanName) {
+    return res.status(400).json({ ok: false, message: 'نام کمپین الزامی است.' });
+  }
+  const cleanSlug =
+    String(slug)
+      .trim()
+      .toLowerCase()
+      .replace(/[^a-z0-9-]/g, '-') || `campaign-${Date.now()}`;
+  const id = `cmp-${Date.now()}`;
+  const nowFa = formatNowFa();
+
+  db.prepare(
+    'INSERT INTO campaigns (id, name, slug, status, start_date, end_date, total_capacity, max_discount, description, created_at) VALUES (?,?,?,?,?,?,?,?,?,?)'
+  ).run(
+    id,
+    cleanName,
+    cleanSlug,
+    status,
+    startDate,
+    endDate,
+    Math.max(1, Number(totalCapacity) || 50),
+    Math.max(0, Number(maxDiscount) || 25),
+    String(description).trim(),
+    nowFa
+  );
+
+  const actor = resolveActor(req);
+  recordAuditLog({
+    ...actor,
+    actionType: 'campaign_create',
+    actionTitle: 'ایجاد کمپین جدید',
+    details: `کمپین: «${cleanName}» | وضعیت: ${status} | ظرفیت: ${totalCapacity} نفر`,
+    createdAtFa: nowFa,
+  });
+
+  res.status(201).json({ ok: true, state: buildCampaignSnapshot() });
+});
+
+app.patch('/api/admin/campaigns/:id', (req, res) => {
+  const cmpId = String(req.params.id);
+  const existing = db.prepare('SELECT * FROM campaigns WHERE id = ?').get(cmpId);
+  if (!existing) {
+    return res.status(404).json({ ok: false, message: 'کمپین یافت نشد.' });
+  }
+  const { name, slug, status, startDate, endDate, totalCapacity, maxDiscount, description } =
+    req.body || {};
+
+  const nextName = typeof name === 'string' && name.trim() ? name.trim() : existing.name;
+  const nextSlug = typeof slug === 'string' && slug.trim() ? slug.trim() : existing.slug;
+  const nextStatus = typeof status === 'string' && status.trim() ? status.trim() : existing.status;
+  const nextStart = typeof startDate === 'string' && startDate.trim() ? startDate.trim() : existing.start_date;
+  const nextEnd = typeof endDate === 'string' && endDate.trim() ? endDate.trim() : existing.end_date;
+  const nextCap = totalCapacity ? Math.max(1, Number(totalCapacity)) : existing.total_capacity;
+  const nextDisc = maxDiscount !== undefined ? Math.max(0, Number(maxDiscount)) : existing.max_discount;
+  const nextDesc = typeof description === 'string' ? description.trim() : existing.description;
+
+  db.prepare(
+    'UPDATE campaigns SET name=?, slug=?, status=?, start_date=?, end_date=?, total_capacity=?, max_discount=?, description=? WHERE id=?'
+  ).run(nextName, nextSlug, nextStatus, nextStart, nextEnd, nextCap, nextDisc, nextDesc, cmpId);
+
+  const actor = resolveActor(req);
+  recordAuditLog({
+    ...actor,
+    actionType: 'campaign_update',
+    actionTitle: 'ویرایش کمپین',
+    details: `کمپین: «${nextName}» | وضعیت: ${nextStatus} | ظرفیت: ${nextCap} نفر`,
+    createdAtFa: formatNowFa(),
+  });
+
+  res.json({ ok: true, state: buildCampaignSnapshot() });
+});
+
+app.delete('/api/admin/campaigns/:id', (req, res) => {
+  const cmpId = String(req.params.id);
+  const old = db.prepare('SELECT name FROM campaigns WHERE id = ?').get(cmpId);
+  db.prepare('DELETE FROM campaigns WHERE id = ?').run(cmpId);
+
+  const actor = resolveActor(req);
+  recordAuditLog({
+    ...actor,
+    actionType: 'campaign_delete',
+    actionTitle: 'حذف کمپین',
+    details: old ? `کمپین حذف‌شده: «${old.name}»` : cmpId,
+    createdAtFa: formatNowFa(),
+  });
+
   res.json({ ok: true, state: buildCampaignSnapshot() });
 });
 
