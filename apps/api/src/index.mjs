@@ -327,12 +327,89 @@ app.delete('/api/admin/testimonials/:id', (req, res) => {
   res.json({ ok: true, state: buildCampaignSnapshot() });
 });
 
-// PATCH update lead status or note
+// POST admin manual create lead
+app.post('/api/admin/leads', (req, res) => {
+  const {
+    fullName = '',
+    phone = '',
+    treatment = 'both',
+    source = 'مراجعه حضوری کلینیک',
+    status = 'جدید',
+    note = '',
+  } = req.body || {};
+
+  const cleanName = String(fullName).trim();
+  const normalizedPhone = normalizePhone(phone);
+
+  if (!cleanName || !/^09\d{9}$/.test(normalizedPhone)) {
+    return res.status(400).json({
+      ok: false,
+      message: 'لطفاً نام و شماره موبایل معتبر (۰۹...) را وارد کنید.',
+    });
+  }
+
+  const nowFa = formatNowFa();
+  const settings = getSettings();
+  const crmStatus = settings.crmWebhookUrl ? 'ارسال‌شده به CRM' : 'در صف ارسال CRM';
+
+  db.prepare(
+    'INSERT INTO leads (full_name, phone, treatment, source, status, crm_status, note, consent_at, created_at, updated_at) VALUES (?,?,?,?,?,?,?,?,?,?)'
+  ).run(
+    cleanName,
+    normalizedPhone,
+    treatment,
+    String(source).trim() || 'مراجعه حضوری کلینیک',
+    status,
+    crmStatus,
+    String(note).trim(),
+    nowFa,
+    nowFa,
+    nowFa
+  );
+
+  return res.status(201).json({
+    ok: true,
+    state: buildCampaignSnapshot(),
+  });
+});
+
+// PATCH update lead fields (full CRUD edit: fullName, phone, treatment, source, status, note)
 app.patch('/api/admin/leads/:id', (req, res) => {
   const rawId = Number(String(req.params.id).replace(/^lead-/, ''));
-  const { status, note } = req.body || {};
+  const { fullName, phone, treatment, source, status, note } = req.body || {};
   const nowFa = formatNowFa();
 
+  if (typeof fullName === 'string' && fullName.trim()) {
+    db.prepare('UPDATE leads SET full_name = ?, updated_at = ? WHERE id = ?').run(
+      fullName.trim(),
+      nowFa,
+      rawId
+    );
+  }
+  if (typeof phone === 'string' && phone.trim()) {
+    const normalizedPhone = normalizePhone(phone);
+    if (/^09\d{9}$/.test(normalizedPhone)) {
+      db.prepare('UPDATE leads SET phone = ?, updated_at = ? WHERE id = ?').run(
+        normalizedPhone,
+        nowFa,
+        rawId
+      );
+    }
+  }
+  if (typeof treatment === 'string' && treatment.trim()) {
+    db.prepare('UPDATE leads SET treatment = ?, updated_at = ? WHERE id = ?').run(
+      treatment.trim(),
+      nowFa,
+      rawId
+    );
+  }
+  if (typeof source === 'string' && source.trim()) {
+    db.prepare('UPDATE leads SET source = ?, updated_at = ? WHERE id = ?').run(
+      source.trim(),
+      nowFa,
+      rawId
+    );
+  }
   if (typeof status === 'string') {
     db.prepare('UPDATE leads SET status = ?, updated_at = ? WHERE id = ?').run(status, nowFa, rawId);
   }
@@ -340,6 +417,13 @@ app.patch('/api/admin/leads/:id', (req, res) => {
     db.prepare('UPDATE leads SET note = ?, updated_at = ? WHERE id = ?').run(note, nowFa, rawId);
   }
 
+  res.json({ ok: true, state: buildCampaignSnapshot() });
+});
+
+// DELETE lead
+app.delete('/api/admin/leads/:id', (req, res) => {
+  const rawId = Number(String(req.params.id).replace(/^lead-/, ''));
+  db.prepare('DELETE FROM leads WHERE id = ?').run(rawId);
   res.json({ ok: true, state: buildCampaignSnapshot() });
 });
 

@@ -25,10 +25,18 @@ import { ContactPage } from './routes/ContactPage';
 import { PrivacyPage } from './routes/PrivacyPage';
 import { AuthPage } from './routes/AuthPage';
 import { AdminCampaignPage } from './routes/AdminCampaignPage';
-import { loadCampaignState, saveCampaignState } from './data/campaignStore';
+import {
+  captureUrlTrackingSource,
+  loadCampaignState,
+  saveCampaignState,
+} from './data/campaignStore';
 
 const RootLayout: React.FC = () => {
   const location = useLocation();
+
+  useEffect(() => {
+    captureUrlTrackingSource();
+  }, [location.search]);
   const isAdminChromeHidden =
     location.pathname.startsWith('/admin') ||
     location.pathname.startsWith('/auth') ||

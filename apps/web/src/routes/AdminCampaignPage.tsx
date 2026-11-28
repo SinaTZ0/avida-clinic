@@ -27,14 +27,24 @@ import {
   MousePointerClick,
   Wallet,
   Flame,
+  UserPlus,
+  Pencil,
+  Link2,
+  X,
+  Check,
 } from 'lucide-react';
 import { AvidaLogo } from '../components/AvidaLogo';
 import { LuxurySelect } from '../components/LuxurySelect';
 import {
   AdApprovalStatus,
   AdChannel,
+  CampaignLead,
+  formatLeadSourceFa,
   getAdminDisplayName,
+  getLeadSourceBadgeClass,
+  LEAD_SOURCE_CHANNELS,
   LeadStatus,
+  normalizeIranPhone,
   PatientTestimonialItem,
   TESTIMONIAL_CATEGORY_LABELS,
   TREATMENT_LABELS,
@@ -84,8 +94,30 @@ export const AdminCampaignPage: React.FC = () => {
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState<string>('all');
   const [treatmentFilter, setTreatmentFilter] = useState<string>('all');
+  const [sourceFilter, setSourceFilter] = useState<string>('all');
   const [draftNotes, setDraftNotes] = useState<Record<string, string>>({});
   const [copiedCode, setCopiedCode] = useState<string | null>(null);
+  const [copiedSourceLink, setCopiedSourceLink] = useState<string | null>(null);
+
+  // Manual Lead Create & Full CRUD Edit State
+  const [showAddLeadBox, setShowAddLeadBox] = useState(false);
+  const [newLeadName, setNewLeadName] = useState('');
+  const [newLeadPhone, setNewLeadPhone] = useState('');
+  const [newLeadTreatment, setNewLeadTreatment] = useState<TreatmentKey>('laminate');
+  const [newLeadSource, setNewLeadSource] = useState<string>('اینستاگرام (دایرکت / بیو)');
+  const [newLeadStatus, setNewLeadStatus] = useState<LeadStatus>('جدید');
+  const [newLeadNote, setNewLeadNote] = useState('');
+  const [leadFormMsg, setLeadFormMsg] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
+
+  const [editingLeadId, setEditingLeadId] = useState<string | null>(null);
+  const [editLeadDraft, setEditLeadDraft] = useState<{
+    fullName: string;
+    phone: string;
+    treatment: TreatmentKey;
+    source: string;
+    status: LeadStatus;
+    note: string;
+  } | null>(null);
 
   // Testimonials tab state
   const [tmTitle, setTmTitle] = useState('');
@@ -129,10 +161,11 @@ export const AdminCampaignPage: React.FC = () => {
   const filteredLeads = state.leads.filter((l) => {
     if (statusFilter !== 'all' && l.status !== statusFilter) return false;
     if (treatmentFilter !== 'all' && l.treatment !== treatmentFilter) return false;
+    if (sourceFilter !== 'all' && formatLeadSourceFa(l.source) !== sourceFilter) return false;
     if (search.trim()) {
       const q = normalizeFaSearch(search);
       const hay = normalizeFaSearch(
-        `${l.fullName} ${l.phone} ${l.source} ${l.note} ${TREATMENT_LABELS[l.treatment]}`
+        `${l.fullName} ${l.phone} ${l.source} ${formatLeadSourceFa(l.source)} ${l.note} ${TREATMENT_LABELS[l.treatment]}`
       );
       if (!hay.includes(q)) return false;
     }
@@ -660,156 +693,610 @@ export const AdminCampaignPage: React.FC = () => {
             })}
           </section>
 
-      {/* TAB 1: LEADS */}
+      {/* TAB 1: LEADS (With Channel Tracking Links, Source Filter & Full Manual Lead CRUD) */}
       {activeTab === 'leads' && (
-        <section role="tabpanel" className="luxury-glass mt-6 rounded-3xl p-6">
-          {/* Filters */}
-          <div className="grid gap-3 md:grid-cols-12">
-            <div className="relative md:col-span-6">
-              <Search className="pointer-events-none absolute top-3.5 right-3.5 h-4 w-4 text-[#EAD8B0]/60" />
-              <input
-                type="text"
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-                placeholder="جست‌وجو با نام، شماره تماس یا منبع..."
-                className="w-full rounded-xl border border-white/15 bg-black/40 py-2.5 pr-10 pl-4 text-xs text-[#F5F0E6] placeholder:text-white/35 focus:border-[#EAD8B0] focus:outline-none"
-              />
-            </div>
-
-            <div className="md:col-span-3">
-              <LuxurySelect
-                value={statusFilter}
-                onChange={(val) => setStatusFilter(val)}
-                options={[
-                  { value: 'all', label: 'همهٔ وضعیت‌ها' },
-                  ...LEAD_STATUSES.map((s) => ({ value: s, label: s })),
-                ]}
-              />
-            </div>
-
-            <div className="md:col-span-3">
-              <LuxurySelect
-                value={treatmentFilter}
-                onChange={(val) => setTreatmentFilter(val)}
-                options={[
-                  { value: 'all', label: 'همهٔ درمان‌ها' },
-                  ...(Object.keys(TREATMENT_LABELS) as TreatmentKey[]).map((k) => ({
-                    value: k,
-                    label: TREATMENT_LABELS[k],
-                  })),
-                ]}
-              />
-            </div>
-          </div>
-
-          {/* Leads List */}
-          <div className="mt-6 divide-y divide-white/10">
-            {filteredLeads.length === 0 ? (
-              <div className="py-10 text-center text-xs text-[#D8CCBF]/80">
-                هنوز هیچ درخواست مشاوره‌ای ثبت نشده است. به محض ثبت فرم در سایت، درخواست‌ها اینجا نمایش داده می‌شوند.
+        <div role="tabpanel" className="mt-6 space-y-5">
+          {/* 1. Dedicated Gateway Tracking Links Card + Manual Add Lead Button */}
+          <section className="luxury-glass rounded-3xl p-6">
+            <div className="flex flex-col justify-between gap-4 border-b border-white/10 pb-4 sm:flex-row sm:items-center">
+              <div>
+                <div className="flex items-center gap-2">
+                  <Link2 className="h-4 w-4 text-[#EAD8B0]" />
+                  <h2 className="text-base font-bold text-[#F5F0E6]">
+                    لینک‌های اختصاصی رهگیری منبع ورودی (اینستاگرام، تلگرام، واتساپ، روبیکا، بله)
+                  </h2>
+                </div>
+                <p className="mt-1 text-xs text-[#D8CCBF]/80">
+                  هر لینک را در بیو یا دایرکت همان پیام‌رسان برای مراجع بفرستید؛ وقتی مراجع فرم را پر کند، منبع ورود او خودکار با نام همان درگاه ثبت می‌شود.
+                </p>
               </div>
-            ) : null}
-            {filteredLeads.map((lead, index) => {
-              const noteVal = draftNotes[lead.id] ?? lead.note;
-              const noteDirty = noteVal !== lead.note;
 
-              return (
-                <div
-                  key={lead.id}
-                  className="grid items-center gap-4 py-4 lg:grid-cols-12"
-                >
-                  {/* Name, Phone, Timestamp */}
-                  <div className="lg:col-span-3">
-                    <div className="text-sm font-bold text-[#F5F0E6]">
-                      {formatFa(index + 1)} {lead.fullName}
+              <button
+                type="button"
+                onClick={() => {
+                  setShowAddLeadBox((v) => !v);
+                  setLeadFormMsg(null);
+                }}
+                className="btn-champagne inline-flex shrink-0 items-center gap-2 rounded-2xl px-4 py-2.5 text-xs font-bold shadow-lg"
+              >
+                <UserPlus className="h-4 w-4" />
+                <span>{showAddLeadBox ? 'بستن فرم ثبت دستی' : 'افزودن دستی لید (حضوری / دایرکت)'}</span>
+              </button>
+            </div>
+
+            {/* One-Click Copy Gateway Links */}
+            <div className="mt-4 grid gap-2.5 sm:grid-cols-2 lg:grid-cols-5">
+              {LEAD_SOURCE_CHANNELS.slice(0, 5).map((ch) => {
+                const publicOrigin =
+                  typeof window !== 'undefined'
+                    ? window.location.origin.replace('//admin.', '//')
+                    : 'https://clinicavida.ir';
+                const fullUrl = `${publicOrigin}/black-friday?src=${ch.queryValue}`;
+                const isCopied = copiedSourceLink === ch.code;
+                const channelCount = state.leads.filter(
+                  (l) => formatLeadSourceFa(l.source) === ch.label
+                ).length;
+
+                return (
+                  <div
+                    key={ch.code}
+                    className="flex flex-col justify-between rounded-2xl border border-white/10 bg-[#111311] p-3"
+                  >
+                    <div>
+                      <div className="flex items-center justify-between gap-1">
+                        <span className={`rounded-full border px-2.5 py-0.5 text-[11px] font-bold ${ch.badgeColor}`}>
+                          {ch.label}
+                        </span>
+                        <span className="text-[11px] font-bold text-[#EAD8B0]">
+                          {formatFa(channelCount)} لید
+                        </span>
+                      </div>
+                      <div
+                        dir="ltr"
+                        className="mt-2 truncate rounded-lg bg-black/50 px-2 py-1 text-[10px] text-[#D8CCBF]/75"
+                      >
+                        clinicavida.ir/black-friday?src={ch.queryValue}
+                      </div>
                     </div>
-                    <a
-                      href={`tel:${lead.phone}`}
-                      dir="ltr"
-                      className="mt-1 inline-flex items-center gap-1.5 text-sm font-bold text-[#EAD8B0] hover:underline"
-                    >
-                      <Phone className="h-3.5 w-3.5" />
-                      <span>{lead.phone}</span>
-                    </a>
-                    <div className="mt-0.5 text-[11px] text-[#D8CCBF]/65">{lead.createdAtFa}</div>
-                  </div>
 
-                  {/* Badges & Source */}
-                  <div className="flex flex-wrap items-center gap-2 lg:col-span-3">
-                    <span className="rounded-lg border border-white/15 bg-black/40 px-2.5 py-1 text-[11px] font-semibold text-[#F5F0E6]">
-                      {TREATMENT_LABELS[lead.treatment]}
-                    </span>
-                    <span className="rounded-lg bg-[#1E3F29] px-2.5 py-1 text-[11px] font-bold text-[#86EFAC]">
-                      {lead.status}
-                    </span>
-                    <span className="rounded-lg bg-[#163020] px-2.5 py-1 text-[10px] text-[#A9E0B2]">
-                      {lead.crmStatus}
-                    </span>
-                    <div className="w-full text-[11px] text-[#D8CCBF]/65" dir="ltr">
-                      {lead.source}
-                    </div>
-                  </div>
-
-                  {/* Instant Status Dropdown */}
-                  <div className="lg:col-span-2">
-                    <LuxurySelect
-                      ariaLabel="تغییر وضعیت پیگیری"
-                      value={lead.status}
-                      onChange={(val) => {
-                        const nextStatus = val as LeadStatus;
-                        updateState((prev) => ({
-                          ...prev,
-                          leads: prev.leads.map((item) =>
-                            item.id === lead.id ? { ...item, status: nextStatus } : item
-                          ),
-                        }));
-                        fetch(`/api/admin/leads/${lead.id}`, {
-                          method: 'PATCH',
-                          headers: { 'Content-Type': 'application/json' },
-                          body: JSON.stringify({ status: nextStatus }),
-                        }).catch(() => {});
+                    <button
+                      type="button"
+                      onClick={() => {
+                        navigator.clipboard?.writeText(fullUrl);
+                        setCopiedSourceLink(ch.code);
+                        setTimeout(() => setCopiedSourceLink(null), 2200);
                       }}
+                      className="mt-2.5 flex w-full items-center justify-center gap-1.5 rounded-xl border border-[#EAD8B0]/30 bg-[#EAD8B0]/10 py-1.5 text-[11px] font-bold text-[#EAD8B0] transition hover:bg-[#EAD8B0] hover:text-[#141712]"
+                    >
+                      <Copy className="h-3 w-3" />
+                      <span>{isCopied ? 'لینک کپی شد!' : 'کپی لینک اختصاصی'}</span>
+                    </button>
+                  </div>
+                );
+              })}
+            </div>
+
+            {/* Collapsible Manual Lead Creation Form (Create in CRUD) */}
+            {showAddLeadBox && (
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  setLeadFormMsg(null);
+                  const cleanName = newLeadName.trim();
+                  const normalizedPhone = normalizeIranPhone(newLeadPhone);
+                  if (!cleanName || !/^09\d{9}$/.test(normalizedPhone)) {
+                    setLeadFormMsg({
+                      type: 'err',
+                      text: 'لطفاً نام و شماره موبایل معتبر ۱۱ رقمی (۰۹...) را وارد کنید.',
+                    });
+                    return;
+                  }
+
+                  const nowFa = new Intl.DateTimeFormat('fa-IR', {
+                    month: 'long',
+                    day: 'numeric',
+                    hour: '2-digit',
+                    minute: '2-digit',
+                  }).format(new Date());
+
+                  const createdLead: CampaignLead = {
+                    id: `lead-${Date.now()}`,
+                    fullName: cleanName,
+                    phone: normalizedPhone,
+                    treatment: newLeadTreatment,
+                    createdAtFa: nowFa,
+                    dayFa: nowFa,
+                    source: newLeadSource,
+                    status: newLeadStatus,
+                    crmStatus: state.crmWebhookUrl ? 'ارسال‌شده به CRM' : 'در صف ارسال CRM',
+                    note: newLeadNote.trim(),
+                  };
+
+                  updateState((prev) => ({
+                    ...prev,
+                    leads: [createdLead, ...prev.leads],
+                  }));
+
+                  fetch('/api/admin/leads', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                      fullName: cleanName,
+                      phone: normalizedPhone,
+                      treatment: newLeadTreatment,
+                      source: newLeadSource,
+                      status: newLeadStatus,
+                      note: newLeadNote.trim(),
+                    }),
+                  })
+                    .then((r) => r.json())
+                    .then((res) => {
+                      if (res?.state) {
+                        updateState(() => res.state);
+                      }
+                    })
+                    .catch(() => {});
+
+                  setNewLeadName('');
+                  setNewLeadPhone('');
+                  setNewLeadNote('');
+                  setLeadFormMsg({
+                    type: 'ok',
+                    text: `لید «${cleanName}» با منبع «${newLeadSource}» با موفقیت ثبت شد.`,
+                  });
+                }}
+                className="mt-5 rounded-2xl border border-[#EAD8B0]/35 bg-[#121512] p-5"
+              >
+                <div className="flex items-center justify-between border-b border-white/10 pb-3">
+                  <span className="text-sm font-bold text-[#EAD8B0]">
+                    ثبت دستی لید جدید (مراجع حضوری، تماس تلفنی، دایرکت اینستاگرام، روبیکا و...)
+                  </span>
+                </div>
+
+                <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
+                  <div>
+                    <label className="mb-1 block text-xs text-[#D8CCBF]">نام و نام خانوادگی</label>
+                    <input
+                      type="text"
+                      required
+                      value={newLeadName}
+                      onChange={(e) => setNewLeadName(e.target.value)}
+                      placeholder="مثلاً سارا محمدی"
+                      className="w-full rounded-xl border border-white/15 bg-black/50 px-3.5 py-2.5 text-xs text-[#F5F0E6]"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="mb-1 block text-xs text-[#D8CCBF]">شماره موبایل</label>
+                    <input
+                      type="tel"
+                      required
+                      dir="ltr"
+                      value={newLeadPhone}
+                      onChange={(e) => setNewLeadPhone(e.target.value)}
+                      placeholder="0911..."
+                      className="w-full rounded-xl border border-white/15 bg-black/50 px-3.5 py-2.5 text-left text-xs text-[#F5F0E6]"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="mb-1 block text-xs text-[#D8CCBF]">درگاه / منبع ورود</label>
+                    <LuxurySelect
+                      value={newLeadSource}
+                      onChange={(val) => setNewLeadSource(val)}
+                      options={LEAD_SOURCE_CHANNELS.map((c) => ({
+                        value: c.label,
+                        label: c.label,
+                      }))}
+                    />
+                  </div>
+
+                  <div>
+                    <label className="mb-1 block text-xs text-[#D8CCBF]">خدمت مدنظر</label>
+                    <LuxurySelect
+                      value={newLeadTreatment}
+                      onChange={(val) => setNewLeadTreatment(val as TreatmentKey)}
+                      options={(Object.keys(TREATMENT_LABELS) as TreatmentKey[]).map((k) => ({
+                        value: k,
+                        label: TREATMENT_LABELS[k],
+                      }))}
+                    />
+                  </div>
+
+                  <div>
+                    <label className="mb-1 block text-xs text-[#D8CCBF]">وضعیت اولیه</label>
+                    <LuxurySelect
+                      value={newLeadStatus}
+                      onChange={(val) => setNewLeadStatus(val as LeadStatus)}
                       options={LEAD_STATUSES.map((s) => ({ value: s, label: s }))}
                     />
                   </div>
-
-                  {/* Consultant Note + Save */}
-                  <div className="flex items-center gap-2 lg:col-span-4">
-                    <input
-                      type="text"
-                      value={noteVal}
-                      onChange={(e) =>
-                        setDraftNotes((prev) => ({ ...prev, [lead.id]: e.target.value }))
-                      }
-                      placeholder="یادداشت پیگیری..."
-                      className="flex-1 rounded-xl border border-white/15 bg-black/40 px-3.5 py-2.5 text-xs text-[#F5F0E6] placeholder:text-white/30 focus:border-[#EAD8B0] focus:outline-none"
-                    />
-                    <button
-                      type="button"
-                      disabled={!noteDirty}
-                      onClick={() => {
-                        updateState((prev) => ({
-                          ...prev,
-                          leads: prev.leads.map((item) =>
-                            item.id === lead.id ? { ...item, note: noteVal } : item
-                          ),
-                        }));
-                        fetch(`/api/admin/leads/${lead.id}`, {
-                          method: 'PATCH',
-                          headers: { 'Content-Type': 'application/json' },
-                          body: JSON.stringify({ note: noteVal }),
-                        }).catch(() => {});
-                      }}
-                      className="rounded-xl border border-white/15 bg-white/10 px-3.5 py-2.5 text-xs font-bold text-[#F5F0E6] transition hover:bg-[#EAD8B0] hover:text-[#141712] disabled:opacity-35"
-                    >
-                      ذخیره
-                    </button>
-                  </div>
                 </div>
-              );
-            })}
-          </div>
-        </section>
+
+                <div className="mt-3 flex flex-col gap-3 sm:flex-row sm:items-center">
+                  <input
+                    type="text"
+                    value={newLeadNote}
+                    onChange={(e) => setNewLeadNote(e.target.value)}
+                    placeholder="توضیحات یا یادداشت مشاور (مثلاً: در دایرکت اینستاگرام پیام دادند، فردا ساعت ۱۱ معاینه دارند)..."
+                    className="flex-1 rounded-xl border border-white/15 bg-black/50 px-3.5 py-2.5 text-xs text-[#F5F0E6]"
+                  />
+                  <button
+                    type="submit"
+                    className="btn-champagne inline-flex shrink-0 items-center justify-center gap-1.5 rounded-xl px-6 py-2.5 text-xs font-bold"
+                  >
+                    <Plus className="h-4 w-4" />
+                    <span>ثبت نهایی لید</span>
+                  </button>
+                </div>
+
+                {leadFormMsg && (
+                  <p
+                    className={`mt-2.5 text-xs font-bold ${
+                      leadFormMsg.type === 'ok' ? 'text-[#86EFAC]' : 'text-red-300'
+                    }`}
+                  >
+                    {leadFormMsg.text}
+                  </p>
+                )}
+              </form>
+            )}
+          </section>
+
+          {/* 2. Leads Table & Filters with Full CRUD (Edit & Delete) */}
+          <section className="luxury-glass rounded-3xl p-6">
+            {/* Filters */}
+            <div className="grid gap-3 md:grid-cols-12">
+              <div className="relative md:col-span-3">
+                <Search className="pointer-events-none absolute top-3.5 right-3.5 h-4 w-4 text-[#EAD8B0]/60" />
+                <input
+                  type="text"
+                  value={search}
+                  onChange={(e) => setSearch(e.target.value)}
+                  placeholder="جست‌وجو با نام، شماره یا منبع..."
+                  className="w-full rounded-xl border border-white/15 bg-black/40 py-2.5 pr-10 pl-4 text-xs text-[#F5F0E6] placeholder:text-white/35 focus:border-[#EAD8B0] focus:outline-none"
+                />
+              </div>
+
+              <div className="md:col-span-3">
+                <LuxurySelect
+                  value={sourceFilter}
+                  onChange={(val) => setSourceFilter(val)}
+                  options={[
+                    { value: 'all', label: 'همهٔ درگاه‌ها و منابع ورود' },
+                    ...LEAD_SOURCE_CHANNELS.map((c) => ({ value: c.label, label: c.label })),
+                    { value: 'چت‌بات لبخند یار', label: 'چت‌بات لبخند یار' },
+                  ]}
+                />
+              </div>
+
+              <div className="md:col-span-3">
+                <LuxurySelect
+                  value={statusFilter}
+                  onChange={(val) => setStatusFilter(val)}
+                  options={[
+                    { value: 'all', label: 'همهٔ وضعیت‌ها' },
+                    ...LEAD_STATUSES.map((s) => ({ value: s, label: s })),
+                  ]}
+                />
+              </div>
+
+              <div className="md:col-span-3">
+                <LuxurySelect
+                  value={treatmentFilter}
+                  onChange={(val) => setTreatmentFilter(val)}
+                  options={[
+                    { value: 'all', label: 'همهٔ درمان‌ها' },
+                    ...(Object.keys(TREATMENT_LABELS) as TreatmentKey[]).map((k) => ({
+                      value: k,
+                      label: TREATMENT_LABELS[k],
+                    })),
+                  ]}
+                />
+              </div>
+            </div>
+
+            {/* Leads List */}
+            <div className="mt-6 divide-y divide-white/10">
+              {filteredLeads.length === 0 ? (
+                <div className="py-10 text-center text-xs text-[#D8CCBF]/80">
+                  هیچ لیدی با این فیلتر یافت نشد. می‌توانید از دکمهٔ «افزودن دستی لید» در بالای صفحه لید جدید ثبت کنید.
+                </div>
+              ) : null}
+              {filteredLeads.map((lead, index) => {
+                const noteVal = draftNotes[lead.id] ?? lead.note;
+                const noteDirty = noteVal !== lead.note;
+                const isEditing = editingLeadId === lead.id && editLeadDraft !== null;
+                const formattedSource = formatLeadSourceFa(lead.source);
+                const sourceBadgeClass = getLeadSourceBadgeClass(lead.source);
+
+                if (isEditing && editLeadDraft) {
+                  return (
+                    <div
+                      key={lead.id}
+                      className="my-2 rounded-2xl border border-[#EAD8B0]/45 bg-[#121613] p-4"
+                    >
+                      <div className="mb-3 flex items-center justify-between">
+                        <span className="text-xs font-bold text-[#EAD8B0]">
+                          ویرایش اطلاعات لید #{formatFa(index + 1)}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setEditingLeadId(null);
+                            setEditLeadDraft(null);
+                          }}
+                          className="inline-flex items-center gap-1 rounded-lg border border-white/15 px-2.5 py-1 text-xs text-[#D8CCBF] hover:bg-white/10"
+                        >
+                          <X className="h-3.5 w-3.5" />
+                          <span>انصراف</span>
+                        </button>
+                      </div>
+
+                      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
+                        <div>
+                          <label className="mb-1 block text-[11px] text-[#D8CCBF]">نام و نام خانوادگی</label>
+                          <input
+                            type="text"
+                            value={editLeadDraft.fullName}
+                            onChange={(e) =>
+                              setEditLeadDraft({ ...editLeadDraft, fullName: e.target.value })
+                            }
+                            className="w-full rounded-xl border border-white/15 bg-black/50 px-3 py-2 text-xs text-[#F5F0E6]"
+                          />
+                        </div>
+
+                        <div>
+                          <label className="mb-1 block text-[11px] text-[#D8CCBF]">شماره تماس</label>
+                          <input
+                            type="tel"
+                            dir="ltr"
+                            value={editLeadDraft.phone}
+                            onChange={(e) =>
+                              setEditLeadDraft({ ...editLeadDraft, phone: e.target.value })
+                            }
+                            className="w-full rounded-xl border border-white/15 bg-black/50 px-3 py-2 text-left text-xs text-[#F5F0E6]"
+                          />
+                        </div>
+
+                        <div>
+                          <label className="mb-1 block text-[11px] text-[#D8CCBF]">منبع ورود</label>
+                          <LuxurySelect
+                            value={editLeadDraft.source}
+                            onChange={(val) =>
+                              setEditLeadDraft({ ...editLeadDraft, source: val })
+                            }
+                            options={LEAD_SOURCE_CHANNELS.map((c) => ({
+                              value: c.label,
+                              label: c.label,
+                            }))}
+                          />
+                        </div>
+
+                        <div>
+                          <label className="mb-1 block text-[11px] text-[#D8CCBF]">خدمت مدنظر</label>
+                          <LuxurySelect
+                            value={editLeadDraft.treatment}
+                            onChange={(val) =>
+                              setEditLeadDraft({
+                                ...editLeadDraft,
+                                treatment: val as TreatmentKey,
+                              })
+                            }
+                            options={(Object.keys(TREATMENT_LABELS) as TreatmentKey[]).map((k) => ({
+                              value: k,
+                              label: TREATMENT_LABELS[k],
+                            }))}
+                          />
+                        </div>
+
+                        <div>
+                          <label className="mb-1 block text-[11px] text-[#D8CCBF]">وضعیت پیگیری</label>
+                          <LuxurySelect
+                            value={editLeadDraft.status}
+                            onChange={(val) =>
+                              setEditLeadDraft({
+                                ...editLeadDraft,
+                                status: val as LeadStatus,
+                              })
+                            }
+                            options={LEAD_STATUSES.map((s) => ({ value: s, label: s }))}
+                          />
+                        </div>
+                      </div>
+
+                      <div className="mt-3 flex flex-col gap-2 sm:flex-row sm:items-center">
+                        <input
+                          type="text"
+                          value={editLeadDraft.note}
+                          onChange={(e) =>
+                            setEditLeadDraft({ ...editLeadDraft, note: e.target.value })
+                          }
+                          placeholder="یادداشت مشاور..."
+                          className="flex-1 rounded-xl border border-white/15 bg-black/50 px-3 py-2 text-xs text-[#F5F0E6]"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const cleanName = editLeadDraft.fullName.trim() || lead.fullName;
+                            const cleanPhone =
+                              normalizeIranPhone(editLeadDraft.phone) || lead.phone;
+                            updateState((prev) => ({
+                              ...prev,
+                              leads: prev.leads.map((item) =>
+                                item.id === lead.id
+                                  ? {
+                                      ...item,
+                                      fullName: cleanName,
+                                      phone: cleanPhone,
+                                      treatment: editLeadDraft.treatment,
+                                      source: editLeadDraft.source,
+                                      status: editLeadDraft.status,
+                                      note: editLeadDraft.note,
+                                    }
+                                  : item
+                              ),
+                            }));
+                            fetch(`/api/admin/leads/${lead.id}`, {
+                              method: 'PATCH',
+                              headers: { 'Content-Type': 'application/json' },
+                              body: JSON.stringify({
+                                fullName: cleanName,
+                                phone: cleanPhone,
+                                treatment: editLeadDraft.treatment,
+                                source: editLeadDraft.source,
+                                status: editLeadDraft.status,
+                                note: editLeadDraft.note,
+                              }),
+                            }).catch(() => {});
+                            setEditingLeadId(null);
+                            setEditLeadDraft(null);
+                          }}
+                          className="btn-champagne inline-flex items-center justify-center gap-1.5 rounded-xl px-5 py-2 text-xs font-bold"
+                        >
+                          <Check className="h-3.5 w-3.5" />
+                          <span>ذخیره تغییرات</span>
+                        </button>
+                      </div>
+                    </div>
+                  );
+                }
+
+                return (
+                  <div
+                    key={lead.id}
+                    className="grid items-center gap-4 py-4 lg:grid-cols-12"
+                  >
+                    {/* Name, Phone, Timestamp */}
+                    <div className="lg:col-span-3">
+                      <div className="text-sm font-bold text-[#F5F0E6]">
+                        {formatFa(index + 1)}. {lead.fullName}
+                      </div>
+                      <a
+                        href={`tel:${lead.phone}`}
+                        dir="ltr"
+                        className="mt-1 inline-flex items-center gap-1.5 text-sm font-bold text-[#EAD8B0] hover:underline"
+                      >
+                        <Phone className="h-3.5 w-3.5" />
+                        <span>{lead.phone}</span>
+                      </a>
+                      <div className="mt-0.5 text-[11px] text-[#D8CCBF]/65">{lead.createdAtFa}</div>
+                    </div>
+
+                    {/* Badges & Clear Persian Gateway Source Badge */}
+                    <div className="flex flex-wrap items-center gap-1.5 lg:col-span-3">
+                      <span
+                        className={`rounded-full border px-2.5 py-0.5 text-[11px] font-bold ${sourceBadgeClass}`}
+                      >
+                        منبع: {formattedSource}
+                      </span>
+                      <span className="rounded-lg border border-white/15 bg-black/40 px-2.5 py-1 text-[11px] font-semibold text-[#F5F0E6]">
+                        {TREATMENT_LABELS[lead.treatment]}
+                      </span>
+                      <span className="rounded-lg bg-[#1E3F29] px-2.5 py-1 text-[11px] font-bold text-[#86EFAC]">
+                        {lead.status}
+                      </span>
+                    </div>
+
+                    {/* Instant Status Dropdown */}
+                    <div className="lg:col-span-2">
+                      <LuxurySelect
+                        ariaLabel="تغییر وضعیت پیگیری"
+                        value={lead.status}
+                        onChange={(val) => {
+                          const nextStatus = val as LeadStatus;
+                          updateState((prev) => ({
+                            ...prev,
+                            leads: prev.leads.map((item) =>
+                              item.id === lead.id ? { ...item, status: nextStatus } : item
+                            ),
+                          }));
+                          fetch(`/api/admin/leads/${lead.id}`, {
+                            method: 'PATCH',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify({ status: nextStatus }),
+                          }).catch(() => {});
+                        }}
+                        options={LEAD_STATUSES.map((s) => ({ value: s, label: s }))}
+                      />
+                    </div>
+
+                    {/* Consultant Note + Save + Edit + Delete CRUD Buttons */}
+                    <div className="flex items-center gap-1.5 lg:col-span-4">
+                      <input
+                        type="text"
+                        value={noteVal}
+                        onChange={(e) =>
+                          setDraftNotes((prev) => ({ ...prev, [lead.id]: e.target.value }))
+                        }
+                        placeholder="یادداشت پیگیری..."
+                        className="min-w-0 flex-1 rounded-xl border border-white/15 bg-black/40 px-3 py-2.5 text-xs text-[#F5F0E6] placeholder:text-white/30 focus:border-[#EAD8B0] focus:outline-none"
+                      />
+                      <button
+                        type="button"
+                        disabled={!noteDirty}
+                        onClick={() => {
+                          updateState((prev) => ({
+                            ...prev,
+                            leads: prev.leads.map((item) =>
+                              item.id === lead.id ? { ...item, note: noteVal } : item
+                            ),
+                          }));
+                          fetch(`/api/admin/leads/${lead.id}`, {
+                            method: 'PATCH',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify({ note: noteVal }),
+                          }).catch(() => {});
+                        }}
+                        className="rounded-xl border border-white/15 bg-white/10 px-3 py-2.5 text-xs font-bold text-[#F5F0E6] transition hover:bg-[#EAD8B0] hover:text-[#141712] disabled:opacity-35"
+                      >
+                        ذخیره
+                      </button>
+
+                      <button
+                        type="button"
+                        title="ویرایش کامل اطلاعات لید"
+                        aria-label="ویرایش کامل اطلاعات لید"
+                        onClick={() => {
+                          setEditingLeadId(lead.id);
+                          setEditLeadDraft({
+                            fullName: lead.fullName,
+                            phone: lead.phone,
+                            treatment: lead.treatment,
+                            source: formattedSource,
+                            status: lead.status,
+                            note: lead.note,
+                          });
+                        }}
+                        className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-[#EAD8B0]/30 bg-[#EAD8B0]/10 text-[#EAD8B0] transition hover:bg-[#EAD8B0] hover:text-[#141712]"
+                      >
+                        <Pencil className="h-3.5 w-3.5" />
+                      </button>
+
+                      <button
+                        type="button"
+                        title="حذف لید"
+                        aria-label="حذف لید"
+                        onClick={() => {
+                          updateState((prev) => ({
+                            ...prev,
+                            leads: prev.leads.filter((item) => item.id !== lead.id),
+                          }));
+                          fetch(`/api/admin/leads/${lead.id}`, {
+                            method: 'DELETE',
+                          }).catch(() => {});
+                        }}
+                        className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-red-400/30 bg-red-500/10 text-red-200 transition hover:bg-red-500/25"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                      </button>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </section>
+        </div>
       )}
 
       {/* TAB 1.5: TESTIMONIALS & PATIENT VIDEOS */}

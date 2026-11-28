@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { X, Send, PhoneCall, CheckCircle2, Sparkles } from 'lucide-react';
 import {
+  getActiveTrackedSource,
   normalizeIranPhone,
   submitPublicLead,
   TREATMENT_LABELS,
@@ -115,11 +116,13 @@ export const LabkhandyarChat: React.FC = () => {
     }
 
     const cleanName = nameInput.trim() || 'متقاضی مشاوره (لبخند یار)';
+    const tracked = getActiveTrackedSource('');
+    const chatSource = tracked ? `${tracked} (لبخند یار)` : 'چت‌بات لبخند یار';
     const res = submitPublicLead({
       fullName: cleanName,
       phone: normalized,
       treatment: serviceInput,
-      source: 'هوش مصنوعی لبخند یار',
+      source: chatSource,
     });
 
     setPhoneSubmitted(true);

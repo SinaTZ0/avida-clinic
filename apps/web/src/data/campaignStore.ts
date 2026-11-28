@@ -120,6 +120,134 @@ export const TESTIMONIAL_CATEGORY_LABELS: Record<TestimonialCategory, string> = 
   surgery: 'جراحی دندان',
 };
 
+export interface LeadSourceChannel {
+  code: string;
+  label: string;
+  badgeColor: string;
+  queryValue: string;
+}
+
+export const LEAD_SOURCE_CHANNELS: LeadSourceChannel[] = [
+  {
+    code: 'instagram',
+    label: 'اینستاگرام (دایرکت / بیو)',
+    badgeColor: 'border-[#E1306C]/40 bg-[#E1306C]/15 text-[#F472B6]',
+    queryValue: 'instagram',
+  },
+  {
+    code: 'telegram',
+    label: 'تلگرام',
+    badgeColor: 'border-[#229ED9]/40 bg-[#229ED9]/15 text-[#7DD3FC]',
+    queryValue: 'telegram',
+  },
+  {
+    code: 'whatsapp',
+    label: 'واتساپ',
+    badgeColor: 'border-[#25D366]/40 bg-[#25D366]/15 text-[#86EFAC]',
+    queryValue: 'whatsapp',
+  },
+  {
+    code: 'rubika',
+    label: 'روبیکا',
+    badgeColor: 'border-[#A855F7]/40 bg-[#A855F7]/15 text-[#E9D5FF]',
+    queryValue: 'rubika',
+  },
+  {
+    code: 'bale',
+    label: 'پیام‌رسان بله',
+    badgeColor: 'border-[#38BDF8]/40 bg-[#38BDF8]/15 text-[#BAE6FD]',
+    queryValue: 'bale',
+  },
+  {
+    code: 'in-person',
+    label: 'مراجعه حضوری کلینیک',
+    badgeColor: 'border-[#EAD8B0]/45 bg-[#EAD8B0]/15 text-[#EAD8B0]',
+    queryValue: 'in-person',
+  },
+  {
+    code: 'phone-call',
+    label: 'تماس تلفنی مستقیم',
+    badgeColor: 'border-[#4CB75A]/45 bg-[#4CB75A]/15 text-[#86EFAC]',
+    queryValue: 'phone-call',
+  },
+  {
+    code: 'sms',
+    label: 'پیامک تبلیغاتی (SMS)',
+    badgeColor: 'border-amber-400/40 bg-amber-500/15 text-amber-200',
+    queryValue: 'sms',
+  },
+  {
+    code: 'referral',
+    label: 'معرفی مراجعین قبلی',
+    badgeColor: 'border-emerald-400/40 bg-emerald-500/15 text-emerald-200',
+    queryValue: 'referral',
+  },
+  {
+    code: 'website',
+    label: 'ورود مستقیم وب‌سایت',
+    badgeColor: 'border-white/20 bg-white/10 text-[#F5F0E6]',
+    queryValue: 'website',
+  },
+];
+
+const SOURCE_SESSION_KEY = 'avida:tracked-source-v1';
+
+export function formatLeadSourceFa(rawSource?: string): string {
+  const s = (rawSource || '').trim();
+  if (!s) return 'ورود مستقیم وب‌سایت';
+  const lower = s.toLowerCase();
+  if (lower.includes('instagram') || lower.includes('اینستا')) return 'اینستاگرام (دایرکت / بیو)';
+  if (lower.includes('telegram') || lower.includes('تلگرام')) return 'تلگرام';
+  if (lower.includes('whatsapp') || lower.includes('واتساپ')) return 'واتساپ';
+  if (lower.includes('rubika') || lower.includes('روبیکا')) return 'روبیکا';
+  if (lower.includes('bale') || lower === 'بله' || lower.includes('پیام‌رسان بله')) return 'پیام‌رسان بله';
+  if (lower.includes('in-person') || lower.includes('حضوری')) return 'مراجعه حضوری کلینیک';
+  if (lower.includes('phone') || lower.includes('تلفن')) return 'تماس تلفنی مستقیم';
+  if (lower.includes('sms') || lower.includes('پیامک')) return 'پیامک تبلیغاتی (SMS)';
+  if (lower.includes('referral') || lower.includes('معرفی')) return 'معرفی مراجعین قبلی';
+  if (lower.includes('labkhandyar') || lower.includes('لبخند')) return 'چت‌بات لبخند یار';
+  if (lower === 'website' || lower === 'ورود مستقیم') return 'ورود مستقیم وب‌سایت';
+  return s;
+}
+
+export function getLeadSourceBadgeClass(rawSource?: string): string {
+  const formatted = formatLeadSourceFa(rawSource);
+  const found = LEAD_SOURCE_CHANNELS.find((c) => c.label === formatted);
+  return found ? found.badgeColor : 'border-[#EAD8B0]/30 bg-black/45 text-[#EAD8B0]';
+}
+
+export function captureUrlTrackingSource(): string | null {
+  if (typeof window === 'undefined') return null;
+  try {
+    const params = new URLSearchParams(window.location.search);
+    const src =
+      params.get('src') ||
+      params.get('utm_source') ||
+      params.get('source') ||
+      params.get('channel');
+    const med = params.get('utm_medium');
+    if (src && src.trim()) {
+      const raw = med ? `${src.trim()} / ${med.trim()}` : src.trim();
+      const label = formatLeadSourceFa(raw);
+      sessionStorage.setItem(SOURCE_SESSION_KEY, label);
+      localStorage.setItem(SOURCE_SESSION_KEY, label);
+      return label;
+    }
+    return (
+      sessionStorage.getItem(SOURCE_SESSION_KEY) ||
+      localStorage.getItem(SOURCE_SESSION_KEY) ||
+      null
+    );
+  } catch {
+    return null;
+  }
+}
+
+export function getActiveTrackedSource(fallback = 'ورود مستقیم وب‌سایت'): string {
+  const tracked = captureUrlTrackingSource();
+  return tracked || fallback;
+}
+
 const DEFAULT_DISCOUNTS: DiscountRow[] = [
   {
     id: 'implant-base',

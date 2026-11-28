@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Link } from '@tanstack/react-router';
 import { CheckCircle2, AlertCircle, MessageSquarePlus } from 'lucide-react';
 import {
+  getActiveTrackedSource,
   normalizeIranPhone,
   submitPublicLead,
   TREATMENT_LABELS,
@@ -54,10 +55,7 @@ export const LeadForm: React.FC = () => {
       return;
     }
 
-    const params = new URLSearchParams(window.location.search);
-    const utmSource = params.get('utm_source');
-    const utmMedium = params.get('utm_medium');
-    const sourceLabel = utmSource ? `${utmSource}${utmMedium ? ` / ${utmMedium}` : ''}` : 'ورود مستقیم';
+    const sourceLabel = getActiveTrackedSource('ورود مستقیم وب‌سایت');
 
     const res = submitPublicLead({
       fullName: fullName.trim(),
