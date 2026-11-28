@@ -92,7 +92,7 @@ export const ContactPage: React.FC = () => {
                   {CLINIC_INFO.socialPhoneDisplay}
                 </span>
               </div>
-              <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
+              <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-5">
                 <a
                   href={CLINIC_INFO.whatsappUrl}
                   target="_blank"
@@ -100,6 +100,14 @@ export const ContactPage: React.FC = () => {
                   className="flex items-center justify-center gap-1.5 rounded-xl border border-[#25D366]/35 bg-[#25D366]/15 px-3 py-2 text-xs font-bold text-[#86EFAC] transition hover:bg-[#25D366]/25"
                 >
                   <span>واتساپ</span>
+                </a>
+                <a
+                  href={CLINIC_INFO.telegramUrl}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="flex items-center justify-center gap-1.5 rounded-xl border border-[#229ED9]/35 bg-[#229ED9]/15 px-3 py-2 text-xs font-bold text-[#7DD3FC] transition hover:bg-[#229ED9]/25"
+                >
+                  <span>تلگرام</span>
                 </a>
                 <a
                   href={CLINIC_INFO.rubikaUrl}

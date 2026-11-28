@@ -20,6 +20,7 @@ export const CLINIC_INFO = {
   phoneHref: 'tel:+981732356800',
   socialPhoneDisplay: '۰۹۱۱-۴۸۴-۵۰۳۰',
   whatsappUrl: 'https://wa.me/989114845030',
+  telegramUrl: 'https://t.me/clinicavidair',
   rubikaUrl: 'https://rubika.ir/09114845030',
   baleUrl: 'https://ble.ir/09114845030',
   instagramUrl: 'https://www.instagram.com/clinicavida.ir',
