@@ -80,7 +80,7 @@ export const LuxurySelect: React.FC<LuxurySelectProps> = ({
       {open && (
         <ul
           role="listbox"
-          className="animate-modal-in absolute right-0 left-0 z-50 mt-1.5 max-h-64 overflow-y-auto rounded-2xl border border-[#EAD8B0]/35 bg-[#151815]/98 p-1.5 shadow-[0_24px_60px_rgba(0,0,0,0.85)] backdrop-blur-2xl"
+          className="animate-modal-in luxury-select-menu absolute right-0 left-0 z-50 mt-1.5 max-h-64 overflow-y-auto rounded-2xl border border-[#EAD8B0]/35 bg-[#151815]/98 p-1.5 shadow-[0_24px_60px_rgba(0,0,0,0.85)] backdrop-blur-2xl"
         >
           {options.map((opt) => {
             const isSelected = opt.value === value;

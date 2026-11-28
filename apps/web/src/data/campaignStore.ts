@@ -146,6 +146,49 @@ export interface CampaignState {
 
 const STORAGE_KEY = 'avida.campaign.store.v4';
 const AUTH_KEY = 'avida.admin.session.v1';
+const ADMIN_THEME_KEY = 'avida.admin.theme.v1';
+
+export type AdminThemeMode = 'light' | 'dark';
+
+export function getAdminTheme(): AdminThemeMode {
+  try {
+    const saved = localStorage.getItem(ADMIN_THEME_KEY);
+    if (saved === 'dark' || saved === 'light') return saved;
+  } catch {
+    // ignore
+  }
+  return 'light';
+}
+
+export function setAdminTheme(mode: AdminThemeMode): void {
+  try {
+    localStorage.setItem(ADMIN_THEME_KEY, mode);
+    window.dispatchEvent(new CustomEvent('avida-admin-theme-updated'));
+  } catch {
+    // ignore
+  }
+}
+
+export function useAdminTheme() {
+  const [theme, setThemeState] = useState<AdminThemeMode>(() => getAdminTheme());
+
+  useEffect(() => {
+    const sync = () => setThemeState(getAdminTheme());
+    window.addEventListener('avida-admin-theme-updated', sync);
+    window.addEventListener('storage', sync);
+    return () => {
+      window.removeEventListener('avida-admin-theme-updated', sync);
+      window.removeEventListener('storage', sync);
+    };
+  }, []);
+
+  const toggleTheme = () => {
+    const next: AdminThemeMode = theme === 'light' ? 'dark' : 'light';
+    setAdminTheme(next);
+  };
+
+  return { theme, setTheme: setAdminTheme, toggleTheme };
+}
 
 export const TREATMENT_LABELS: Record<TreatmentKey, string> = {
   laminate: 'لمینیت و اصلاح طرح لبخند (۲۵٪ نقدی / ۱۵٪ اقساطی)',

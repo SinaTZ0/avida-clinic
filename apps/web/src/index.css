@@ -346,3 +346,189 @@
     animation: none !important;
   }
 }
+
+/* ============================================================================
+ * ADMIN DASHBOARD HIGH-READABILITY LIGHT THEME (.admin-theme-light)
+ * Warm Daylight Ivory & Slate Contrast for comfortable everyday operation
+ * ============================================================================ */
+.admin-theme-light {
+  background-color: #f3efe8 !important;
+  color: #141a16 !important;
+  color-scheme: light;
+}
+
+.admin-theme-light .luxury-glass,
+.admin-theme-light .luxury-glass-subtle {
+  background: #ffffff !important;
+  border: 1px solid #d9d0c1 !important;
+  box-shadow: 0 12px 32px rgba(20, 26, 22, 0.06) !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+
+/* Cards, Surfaces & Containers in Light Theme */
+.admin-theme-light [class*="bg-[#0D0E0D]"],
+.admin-theme-light [class*="bg-[#0C0D0C]"] {
+  background-color: #f3efe8 !important;
+}
+
+.admin-theme-light [class*="bg-[#161816]"],
+.admin-theme-light [class*="bg-[#151715]"],
+.admin-theme-light [class*="bg-[#141714]"],
+.admin-theme-light [class*="bg-[#121512]"],
+.admin-theme-light [class*="bg-[#121613]"],
+.admin-theme-light [class*="bg-[#111311]"],
+.admin-theme-light [class*="bg-[#111210]"],
+.admin-theme-light [class*="bg-[#111411]"],
+.admin-theme-light [class*="from-[#1B1D1A]"] {
+  background: #ffffff !important;
+  border-color: #ded6c8 !important;
+}
+
+.admin-theme-light [class*="from-[#252119]"] {
+  background: linear-gradient(135deg, #fbf8f1 0%, #f3ece0 100%) !important;
+  border-color: #d6c5a3 !important;
+}
+
+.admin-theme-light [class*="from-[#2A261E]"] {
+  background: linear-gradient(90deg, #f5ecd9 0%, #fbf7ee 100%) !important;
+  border-color: #c8a86b !important;
+  box-shadow: 0 6px 18px rgba(180, 140, 68, 0.14) !important;
+}
+
+.admin-theme-light [class*="bg-[#151815]"] {
+  background: #ffffff !important;
+  border-color: #cbb994 !important;
+  box-shadow: 0 20px 50px rgba(20, 26, 22, 0.18) !important;
+}
+
+.admin-theme-light [class*="bg-[#0E100E]"],
+.admin-theme-light [class*="bg-black/30"],
+.admin-theme-light [class*="bg-black/35"],
+.admin-theme-light [class*="bg-black/40"],
+.admin-theme-light [class*="bg-black/45"],
+.admin-theme-light [class*="bg-black/50"] {
+  background-color: #f8f6f1 !important;
+  border-color: #d5ccb9 !important;
+}
+
+/* Inputs & Textareas in Light Theme */
+.admin-theme-light input[type="text"],
+.admin-theme-light input[type="tel"],
+.admin-theme-light input[type="email"],
+.admin-theme-light input[type="url"],
+.admin-theme-light input[type="number"],
+.admin-theme-light input[type="password"],
+.admin-theme-light input[type="date"],
+.admin-theme-light textarea {
+  background-color: #ffffff !important;
+  border-color: #cfc5b3 !important;
+  color: #141a16 !important;
+  font-weight: 500;
+}
+
+.admin-theme-light input::placeholder,
+.admin-theme-light textarea::placeholder {
+  color: #78827a !important;
+}
+
+.admin-theme-light input:focus,
+.admin-theme-light textarea:focus {
+  border-color: #2d6a3e !important;
+  box-shadow: 0 0 0 3px rgba(45, 106, 62, 0.14) !important;
+}
+
+/* Typography & Contrast Upgrades in Light Theme */
+.admin-theme-light [class*="text-[#F5F0E6]"],
+.admin-theme-light [class*="text-[#E5DEC9]"],
+.admin-theme-light [class*="text-white"] {
+  color: #141a16 !important;
+}
+
+.admin-theme-light [class*="bg-[#C81E32]"] [class*="text-white"],
+.admin-theme-light [class*="bg-[#C81E32]"] {
+  color: #ffffff !important;
+}
+
+.admin-theme-light [class*="text-[#D8CCBF]"] {
+  color: #3d4840 !important;
+}
+
+.admin-theme-light [class*="text-[#EAD8B0]"] {
+  color: #7c5816 !important;
+}
+
+.admin-theme-light [class*="text-[#86EFAC]"],
+.admin-theme-light [class*="text-[#A9E0B2]"],
+.admin-theme-light [class*="text-[#4CB75A]"] {
+  color: #156d33 !important;
+}
+
+.admin-theme-light [class*="bg-[#1E3F29]"],
+.admin-theme-light [class*="bg-[#163020]"],
+.admin-theme-light [class*="bg-[#4CB75A]/15"],
+.admin-theme-light [class*="bg-[#4CB75A]/20"] {
+  background-color: #e3f5e8 !important;
+  border-color: #98d8aa !important;
+  color: #115e2b !important;
+}
+
+.admin-theme-light [class*="text-red-200"],
+.admin-theme-light [class*="text-red-300"],
+.admin-theme-light [class*="text-[#FCA5A5]"] {
+  color: #b91c1c !important;
+}
+
+.admin-theme-light [class*="bg-red-500/10"],
+.admin-theme-light [class*="bg-red-500/15"] {
+  background-color: #fee2e2 !important;
+  border-color: #fca5a5 !important;
+}
+
+.admin-theme-light [class*="text-[#7DD3FC]"],
+.admin-theme-light [class*="text-[#BAE6FD]"] {
+  color: #0369a1 !important;
+}
+
+.admin-theme-light [class*="text-[#E9D5FF]"] {
+  color: #6b21a8 !important;
+}
+
+.admin-theme-light [class*="text-[#F472B6]"] {
+  color: #be185d !important;
+}
+
+.admin-theme-light [class*="text-amber-200"] {
+  color: #92400e !important;
+}
+
+/* Borders & Dividers in Light Theme */
+.admin-theme-light [class*="border-white/10"],
+.admin-theme-light [class*="border-white/12"],
+.admin-theme-light [class*="border-white/15"] {
+  border-color: #e2dacb !important;
+}
+
+.admin-theme-light [class*="divide-white/10"] > :not([hidden]) ~ :not([hidden]) {
+  border-color: #e6dfd2 !important;
+}
+
+/* Light-theme dropdown menu (LuxurySelect) readability */
+.admin-theme-light .luxury-select-menu {
+  background: #ffffff !important;
+  border-color: #cbb994 !important;
+}
+
+.admin-theme-light .luxury-select-menu button {
+  color: #141a16 !important;
+}
+
+.admin-theme-light .luxury-select-menu button:hover {
+  background-color: #f3ece0 !important;
+}
+
+.admin-theme-light .luxury-select-menu button[class*="border-[#EAD8B0]/40"] {
+  background: #f5ecd9 !important;
+  color: #7c5816 !important;
+  border-color: #c8a86b !important;
+}

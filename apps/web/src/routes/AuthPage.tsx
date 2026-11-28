@@ -1,12 +1,13 @@
 import React, { useState } from 'react';
 import { Link, useNavigate } from '@tanstack/react-router';
-import { Lock, Mail, AlertCircle, BookOpen, ShieldCheck, ArrowRight, Eye, EyeOff } from 'lucide-react';
+import { Lock, Mail, AlertCircle, BookOpen, ShieldCheck, ArrowRight, Eye, EyeOff, Sun, Moon } from 'lucide-react';
 import { AvidaLogo } from '../components/AvidaLogo';
-import { signInAdminAsync, useAdminAuth } from '../data/campaignStore';
+import { signInAdminAsync, useAdminAuth, useAdminTheme } from '../data/campaignStore';
 
 export const AuthPage: React.FC = () => {
   const navigate = useNavigate();
   const { user } = useAdminAuth();
+  const { theme, toggleTheme } = useAdminTheme();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
@@ -33,7 +34,11 @@ export const AuthPage: React.FC = () => {
   };
 
   return (
-    <main className="relative flex min-h-screen items-center justify-center bg-[#0C0D0C] px-4 py-12">
+    <main
+      className={`relative flex min-h-screen items-center justify-center bg-[#0C0D0C] px-4 py-12 transition-colors ${
+        theme === 'light' ? 'admin-theme-light' : ''
+      }`}
+    >
       {/* Subtle luxury radial ambient glow */}
       <div
         aria-hidden="true"
@@ -47,13 +52,32 @@ export const AuthPage: React.FC = () => {
       <div className="relative z-10 w-full max-w-md">
         <div className="mb-6 flex items-center justify-between">
           <AvidaLogo size={34} />
-          <Link
-            to="/"
-            className="inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-[#161816] px-3.5 py-1.5 text-xs font-medium text-[#D8CCBF] transition hover:border-[#EAD8B0]/40 hover:text-[#F5F0E6]"
-          >
-            <ArrowRight className="h-3.5 w-3.5" />
-            <span>بازگشت به وب‌سایت</span>
-          </Link>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={toggleTheme}
+              className="inline-flex items-center gap-1.5 rounded-full border border-white/12 bg-[#161816] px-3.5 py-1.5 text-xs font-bold text-[#EAD8B0] transition hover:border-[#EAD8B0]/50"
+            >
+              {theme === 'light' ? (
+                <>
+                  <Moon className="h-3.5 w-3.5" />
+                  <span>تم تیره</span>
+                </>
+              ) : (
+                <>
+                  <Sun className="h-3.5 w-3.5" />
+                  <span>تم روشن</span>
+                </>
+              )}
+            </button>
+            <Link
+              to="/"
+              className="inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-[#161816] px-3.5 py-1.5 text-xs font-medium text-[#D8CCBF] transition hover:border-[#EAD8B0]/40 hover:text-[#F5F0E6]"
+            >
+              <ArrowRight className="h-3.5 w-3.5" />
+              <span>وب‌سایت</span>
+            </Link>
+          </div>
         </div>
 
         <div className="rounded-[2rem] border border-[#EAD8B0]/20 bg-[#151715]/95 p-7 shadow-[0_32px_80px_rgba(0,0,0,0.75)] backdrop-blur-xl sm:p-9">

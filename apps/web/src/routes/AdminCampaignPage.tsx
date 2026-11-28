@@ -35,6 +35,9 @@ import {
   Building2,
   History,
   UserCheck,
+  Sun,
+  Moon,
+  MessageCircle,
 } from 'lucide-react';
 import { AvidaLogo } from '../components/AvidaLogo';
 import { LuxurySelect } from '../components/LuxurySelect';
@@ -58,6 +61,7 @@ import {
   TestimonialCategory,
   TreatmentKey,
   useAdminAuth,
+  useAdminTheme,
   useCampaignStore,
 } from '../data/campaignStore';
 import { AnimatedCounter, formatFa } from '../components/AnimatedCounter';
@@ -87,6 +91,7 @@ function normalizeFaSearch(s: string): string {
 export const AdminCampaignPage: React.FC = () => {
   const navigate = useNavigate();
   const { user, signOut } = useAdminAuth();
+  const { theme, toggleTheme } = useAdminTheme();
   const { state, remainingCapacity, maxDiscount, updateState } = useCampaignStore();
 
   React.useEffect(() => {
@@ -445,7 +450,11 @@ export const AdminCampaignPage: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen bg-[#0D0E0D] text-[#F5F0E6]">
+    <div
+      className={`min-h-screen bg-[#0D0E0D] text-[#F5F0E6] transition-colors ${
+        theme === 'light' ? 'admin-theme-light' : ''
+      }`}
+    >
       <div className="mx-auto flex max-w-[1440px] flex-col gap-6 p-4 sm:p-6 lg:flex-row lg:items-start">
         {/* VERTICAL SIDEBAR MENU (Inspired by attached dark-gold reference UI) */}
         <aside className="flex w-full shrink-0 flex-col justify-between rounded-[2.2rem] border border-[#EAD8B0]/18 bg-gradient-to-b from-[#1B1D1A] to-[#131412] p-6 shadow-[0_28px_70px_rgba(0,0,0,0.75)] lg:sticky lg:top-6 lg:min-h-[calc(100vh-3rem)] lg:w-[295px]">
@@ -453,10 +462,20 @@ export const AdminCampaignPage: React.FC = () => {
             {/* Brand & Role Header */}
             <div className="flex items-center justify-between border-b border-white/10 pb-5">
               <AvidaLogo size={34} />
-              <span className="inline-flex items-center gap-1 rounded-full border border-[#EAD8B0]/30 bg-[#EAD8B0]/10 px-2.5 py-1 text-[10px] font-bold text-[#EAD8B0]">
-                <ShieldCheck className="h-3 w-3 text-[#4CB75A]" />
-                <span>{user?.role === 'superadmin' ? 'سوپرادمین' : 'مدیر کمپین'}</span>
-              </span>
+              <div className="flex items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={toggleTheme}
+                  title={theme === 'light' ? 'تغییر به تم تیره' : 'تغییر به تم روشن'}
+                  className="inline-flex h-7 w-7 items-center justify-center rounded-full border border-[#EAD8B0]/35 bg-[#EAD8B0]/15 text-[#EAD8B0] transition hover:bg-[#EAD8B0] hover:text-[#141712]"
+                >
+                  {theme === 'light' ? <Moon className="h-3.5 w-3.5" /> : <Sun className="h-3.5 w-3.5" />}
+                </button>
+                <span className="inline-flex items-center gap-1 rounded-full border border-[#EAD8B0]/30 bg-[#EAD8B0]/10 px-2.5 py-1 text-[10px] font-bold text-[#EAD8B0]">
+                  <ShieldCheck className="h-3 w-3 text-[#4CB75A]" />
+                  <span>{user?.role === 'superadmin' ? 'سوپرادمین' : 'مدیر کمپین'}</span>
+                </span>
+              </div>
             </div>
 
             {/* Section Title & Welcome Greeting with Gold Underline Accent */}
@@ -690,6 +709,24 @@ export const AdminCampaignPage: React.FC = () => {
                   className="w-48 rounded-full border border-white/12 bg-[#0E100E] py-2 pr-9 pl-3.5 text-xs text-[#F5F0E6] placeholder:text-white/35 focus:border-[#EAD8B0] focus:outline-none sm:w-56"
                 />
               </div>
+
+              <button
+                type="button"
+                onClick={toggleTheme}
+                className="inline-flex items-center gap-1.5 rounded-full border border-[#EAD8B0]/35 bg-[#0E100E] px-3.5 py-2 text-xs font-bold text-[#EAD8B0] transition hover:border-[#EAD8B0] hover:bg-[#EAD8B0]/15"
+              >
+                {theme === 'light' ? (
+                  <>
+                    <Moon className="h-3.5 w-3.5" />
+                    <span>تم تیره</span>
+                  </>
+                ) : (
+                  <>
+                    <Sun className="h-3.5 w-3.5" />
+                    <span>تم روشن</span>
+                  </>
+                )}
+              </button>
 
               <button
                 type="button"
@@ -1000,6 +1037,58 @@ export const AdminCampaignPage: React.FC = () => {
 
           {/* 2. Leads Table & Filters with Full CRUD (Edit & Delete) */}
           <section className="luxury-glass rounded-3xl p-6">
+            {/* Quick 1-Click Status Pill Bar with Live Counts (UX Improvement) */}
+            <div className="mb-4 flex flex-wrap items-center justify-between gap-2 border-b border-white/10 pb-4">
+              <div className="flex flex-wrap items-center gap-1.5">
+                {[
+                  { id: 'all', label: 'همه لیدها', count: state.leads.length },
+                  ...LEAD_STATUSES.map((s) => ({
+                    id: s,
+                    label: s,
+                    count: state.leads.filter((l) => l.status === s).length,
+                  })),
+                ].map((pill) => {
+                  const isActivePill = statusFilter === pill.id;
+                  return (
+                    <button
+                      key={pill.id}
+                      type="button"
+                      onClick={() => setStatusFilter(pill.id)}
+                      className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-bold transition ${
+                        isActivePill
+                          ? 'border-[#4CB75A] bg-[#4CB75A]/20 text-[#86EFAC]'
+                          : 'border-white/12 bg-black/35 text-[#D8CCBF] hover:border-[#EAD8B0]/40'
+                      }`}
+                    >
+                      <span>{pill.label}</span>
+                      <span className="rounded-full bg-black/35 px-1.5 py-0.2 text-[10px]">
+                        {formatFa(pill.count)}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+
+              {(statusFilter !== 'all' ||
+                sourceFilter !== 'all' ||
+                treatmentFilter !== 'all' ||
+                search.trim() !== '') && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setStatusFilter('all');
+                    setSourceFilter('all');
+                    setTreatmentFilter('all');
+                    setSearch('');
+                  }}
+                  className="inline-flex items-center gap-1 rounded-xl border border-red-400/30 bg-red-500/10 px-3 py-1.5 text-xs font-bold text-red-200 hover:bg-red-500/20"
+                >
+                  <X className="h-3.5 w-3.5" />
+                  <span>پاک‌سازی فیلترها</span>
+                </button>
+              )}
+            </div>
+
             {/* Filters */}
             <div className="grid gap-3 md:grid-cols-12">
               <div className="relative md:col-span-3">
@@ -1223,20 +1312,33 @@ export const AdminCampaignPage: React.FC = () => {
                     key={lead.id}
                     className="grid items-center gap-4 py-4 lg:grid-cols-12"
                   >
-                    {/* Name, Phone, Timestamp */}
+                    {/* Name, Phone, Quick Call & WhatsApp Actions, Timestamp */}
                     <div className="lg:col-span-3">
                       <div className="text-sm font-bold text-[#F5F0E6]">
                         {formatFa(index + 1)}. {lead.fullName}
                       </div>
-                      <a
-                        href={`tel:${lead.phone}`}
-                        dir="ltr"
-                        className="mt-1 inline-flex items-center gap-1.5 text-sm font-bold text-[#EAD8B0] hover:underline"
-                      >
-                        <Phone className="h-3.5 w-3.5" />
-                        <span>{lead.phone}</span>
-                      </a>
-                      <div className="mt-0.5 text-[11px] text-[#D8CCBF]/65">{lead.createdAtFa}</div>
+                      <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
+                        <a
+                          href={`tel:${lead.phone}`}
+                          dir="ltr"
+                          title="تماس تلفنی مستقیم"
+                          className="inline-flex items-center gap-1.5 rounded-lg border border-[#EAD8B0]/30 bg-black/35 px-2.5 py-1 text-xs font-bold text-[#EAD8B0] transition hover:bg-[#EAD8B0] hover:text-[#141712]"
+                        >
+                          <Phone className="h-3.5 w-3.5" />
+                          <span>{lead.phone}</span>
+                        </a>
+                        <a
+                          href={`https://wa.me/98${lead.phone.replace(/^0/, '')}`}
+                          target="_blank"
+                          rel="noreferrer"
+                          title="ارسال پیام در واتساپ به این مراجع"
+                          className="inline-flex items-center gap-1 rounded-lg border border-[#4CB75A]/35 bg-[#4CB75A]/15 px-2 py-1 text-[11px] font-bold text-[#86EFAC] transition hover:bg-[#4CB75A] hover:text-[#061009]"
+                        >
+                          <MessageCircle className="h-3 w-3" />
+                          <span>واتساپ</span>
+                        </a>
+                      </div>
+                      <div className="mt-1 text-[11px] text-[#D8CCBF]/75">{lead.createdAtFa}</div>
                     </div>
 
                     {/* Badges & Clear Persian Gateway Source Badge */}
