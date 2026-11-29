@@ -105,6 +105,7 @@ function buildCampaignSnapshot() {
     startIso: settings.startIso,
     endIso: settings.endIso,
     totalCapacity: Number(settings.totalCapacity) || 51,
+    capacityOffset: Number(settings.capacityOffset) || 0,
     capacityMode: 'hybrid',
     notifyEmail: settings.notifyEmail || '',
     crmWebhookUrl: settings.crmWebhookUrl || '',
@@ -185,7 +186,9 @@ app.post('/api/campaign/leads', (req, res) => {
   const confirmedCount = Number(confirmedRow?.c || 0);
   const autoUsed = computeDaytimeAutoUsed();
   const totalCap = Number(settings.totalCapacity) || 51;
-  if (Math.max(confirmedCount, autoUsed) >= totalCap) {
+  const capOffset = Number(settings.capacityOffset) || 0;
+  const liveRemaining = Math.max(0, Math.min(totalCap, totalCap - Math.max(confirmedCount, autoUsed) + capOffset));
+  if (liveRemaining <= 0) {
     return res.status(400).json({
       ok: false,
       full: true,
@@ -1017,6 +1020,7 @@ app.put('/api/admin/settings', (req, res) => {
     startIso,
     endIso,
     totalCapacity,
+    capacityOffset,
     capacityMode,
     notifyEmail,
     crmWebhookUrl,
@@ -1032,6 +1036,7 @@ app.put('/api/admin/settings', (req, res) => {
     ...(startIso ? { startIso } : {}),
     ...(endIso ? { endIso } : {}),
     ...(totalCapacity ? { totalCapacity: Number(totalCapacity) } : {}),
+    ...(typeof capacityOffset === 'number' && Number.isFinite(capacityOffset) ? { capacityOffset: Math.round(capacityOffset) } : {}),
     ...(capacityMode ? { capacityMode } : {}),
     ...(typeof notifyEmail === 'string' ? { notifyEmail } : {}),
     ...(typeof crmWebhookUrl === 'string' ? { crmWebhookUrl } : {}),

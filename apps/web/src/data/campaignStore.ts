@@ -172,6 +172,7 @@ export interface CampaignState {
   startIso: string;
   endIso: string;
   totalCapacity: number;
+  capacityOffset?: number;
   capacityMode: CapacityMode;
   notifyEmail: string;
   crmWebhookUrl: string;
@@ -744,7 +745,8 @@ export function computeRemainingCapacity(state: CampaignState): number {
   const confirmedUsed = computeConfirmedReservations(state);
   const autoDaytimeUsed = computeDaytimeAutoUsed(state.startIso);
   const totalUsed = Math.max(autoDaytimeUsed, confirmedUsed);
-  return Math.max(0, state.totalCapacity - totalUsed);
+  const offset = Number(state.capacityOffset) || 0;
+  return Math.max(0, Math.min(state.totalCapacity, state.totalCapacity - totalUsed + offset));
 }
 
 export function submitPublicLead(input: {
@@ -863,6 +865,7 @@ export function useCampaignStore() {
         startIso: next.startIso,
         endIso: next.endIso,
         totalCapacity: next.totalCapacity,
+        capacityOffset: Number(next.capacityOffset) || 0,
         capacityMode: 'hybrid',
         notifyEmail: next.notifyEmail,
         crmWebhookUrl: next.crmWebhookUrl,

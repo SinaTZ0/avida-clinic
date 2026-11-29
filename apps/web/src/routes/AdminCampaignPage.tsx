@@ -54,6 +54,8 @@ import {
   AdApprovalStatus,
   AdChannel,
   CampaignLead,
+  computeConfirmedReservations,
+  computeDaytimeAutoUsed,
   DepartmentItem,
   formatLeadSourceFa,
   getAdminDisplayName,
@@ -444,11 +446,30 @@ export const AdminCampaignPage: React.FC = () => {
     }
   })();
 
-  const handleAdjustCapacity = (delta: number) => {
+  const handleSetTotalCapacity = (nextTotal: number) => {
+    const safeTotal = Math.max(1, Math.round(nextTotal) || 1);
     updateState((prev) => ({
       ...prev,
-      totalCapacity: Math.max(1, prev.totalCapacity + delta),
+      totalCapacity: safeTotal,
     }));
+  };
+
+  const handleSetRemainingCapacity = (nextRemaining: number) => {
+    updateState((prev) => {
+      const clamped = Math.max(0, Math.min(prev.totalCapacity, Math.round(nextRemaining) || 0));
+      const confirmedUsed = computeConfirmedReservations(prev);
+      const autoUsed = computeDaytimeAutoUsed(prev.startIso);
+      const baseUsed = Math.max(autoUsed, confirmedUsed);
+      const nextOffset = clamped - (prev.totalCapacity - baseUsed);
+      return {
+        ...prev,
+        capacityOffset: nextOffset,
+      };
+    });
+  };
+
+  const handleAdjustCapacity = (delta: number) => {
+    handleSetTotalCapacity(state.totalCapacity + delta);
   };
 
   const handleExtendDays = (daysDelta: number) => {
@@ -563,91 +584,137 @@ export const AdminCampaignPage: React.FC = () => {
             </nav>
           </div>
 
-          {/* Bottom Campaign Promo, Quick Capacity/Deadline Extenders & Profile Card */}
+          {/* Bottom Campaign Quick Control Card (Clean Total / Remaining Steppers + Date) */}
           <div className="mt-8 space-y-3">
             <div className="relative overflow-hidden rounded-3xl border border-[#EAD8B0]/25 bg-gradient-to-br from-[#252119] via-[#181A16] to-[#121311] p-4 shadow-xl">
-              <div className="flex items-center justify-between">
+              <div className="flex items-center justify-between gap-2">
                 <span className="inline-flex items-center gap-1 rounded-full bg-[#C81E32] px-2.5 py-0.5 text-[10px] font-bold text-white">
                   <Sparkles className="h-3 w-3" />
                   <span>LIVE · تا {formatFa(maxDiscount)}٪</span>
                 </span>
                 <span className="text-[11px] font-bold text-[#EAD8B0]">
-                  ظرفیت: {formatFa(remainingCapacity)} از {formatFa(state.totalCapacity)}
+                  {formatFa(remainingCapacity)} از {formatFa(state.totalCapacity)} نفر
                 </span>
               </div>
+
               <div className="mt-2.5 text-sm font-bold text-[#F5F0E6]">
                 جشنواره بلک فرایدی و روز مادر
               </div>
-              <div className="mt-0.5 text-[11px] text-[#D8CCBF]/80">
-                مهلت فعلی: تا <strong className="text-[#EAD8B0]">{endDateFa}</strong>
+
+              {/* Visual Remaining Progress Bar */}
+              <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-black/40">
+                <div
+                  className="h-full rounded-full bg-gradient-to-l from-[#4CB75A] to-[#EAD8B0] transition-all duration-300"
+                  style={{
+                    width: `${Math.min(
+                      100,
+                      Math.round((remainingCapacity / Math.max(1, state.totalCapacity)) * 100)
+                    )}%`,
+                  }}
+                />
               </div>
 
-              {/* Quick Live Controls to Increase/Decrease Capacity or Duration (Available to all Admins) */}
-              <div className="mt-3 space-y-2 rounded-2xl border border-white/10 bg-black/40 p-2.5">
-                <div className="flex items-center justify-between gap-1 text-[11px]">
-                  <span className="text-[#D8CCBF]/80">ظرفیت کل:</span>
-                  <div className="flex items-center gap-1">
+              {/* Clean Direct Steppers for Total Capacity, Remaining Capacity & End Date */}
+              <div className="mt-3 space-y-2.5 rounded-2xl border border-white/10 bg-black/40 p-3">
+                {/* 1. Total Capacity */}
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-xs font-semibold text-[#D8CCBF]">ظرفیت کل</span>
+                  <div className="flex items-center gap-1" dir="ltr">
                     <button
                       type="button"
-                      onClick={() => handleAdjustCapacity(-5)}
-                      className="rounded-lg border border-red-400/30 bg-red-500/10 px-1.5 py-0.5 text-[10px] font-bold text-red-200 transition hover:bg-red-500/25"
+                      aria-label="کاهش ظرفیت کل"
+                      onClick={() => handleSetTotalCapacity(state.totalCapacity - 1)}
+                      className="flex h-7 w-7 items-center justify-center rounded-lg border border-white/15 bg-black/45 text-sm font-bold text-[#F5F0E6] transition hover:border-[#EAD8B0]"
                     >
-                      -۵
+                      −
                     </button>
+                    <input
+                      type="number"
+                      min={1}
+                      aria-label="عدد ظرفیت کل"
+                      value={state.totalCapacity}
+                      onChange={(e) => handleSetTotalCapacity(Number(e.target.value))}
+                      className="h-7 w-14 rounded-lg border border-white/15 bg-black/50 text-center text-xs font-bold text-[#F5F0E6] focus:border-[#EAD8B0] focus:outline-none"
+                    />
                     <button
                       type="button"
-                      onClick={() => handleAdjustCapacity(-1)}
-                      className="rounded-lg border border-red-400/30 bg-red-500/10 px-1.5 py-0.5 text-[10px] font-bold text-red-200 transition hover:bg-red-500/25"
+                      aria-label="افزایش ظرفیت کل"
+                      onClick={() => handleSetTotalCapacity(state.totalCapacity + 1)}
+                      className="flex h-7 w-7 items-center justify-center rounded-lg border border-white/15 bg-black/45 text-sm font-bold text-[#F5F0E6] transition hover:border-[#EAD8B0]"
                     >
-                      -۱
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => handleAdjustCapacity(1)}
-                      className="rounded-lg border border-[#EAD8B0]/35 bg-[#EAD8B0]/15 px-1.5 py-0.5 text-[10px] font-bold text-[#EAD8B0] transition hover:bg-[#EAD8B0] hover:text-[#141712]"
-                    >
-                      +۱
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => handleAdjustCapacity(5)}
-                      className="rounded-lg border border-[#EAD8B0]/35 bg-[#EAD8B0]/15 px-1.5 py-0.5 text-[10px] font-bold text-[#EAD8B0] transition hover:bg-[#EAD8B0] hover:text-[#141712]"
-                    >
-                      +۵
+                      +
                     </button>
                   </div>
                 </div>
 
-                <div className="flex items-center justify-between gap-1 border-t border-white/10 pt-2 text-[11px]">
-                  <span className="text-[#D8CCBF]/80">مدت زمان:</span>
-                  <div className="flex items-center gap-1">
+                {/* 2. Remaining Capacity */}
+                <div className="flex items-center justify-between gap-2 border-t border-white/10 pt-2.5">
+                  <span className="text-xs font-semibold text-[#EAD8B0]">باقی‌مانده</span>
+                  <div className="flex items-center gap-1" dir="ltr">
                     <button
                       type="button"
-                      onClick={() => handleExtendDays(-3)}
-                      className="rounded-lg border border-red-400/30 bg-red-500/10 px-1.5 py-0.5 text-[10px] font-bold text-red-200 transition hover:bg-red-500/25"
+                      aria-label="کاهش ظرفیت باقی‌مانده"
+                      onClick={() => handleSetRemainingCapacity(remainingCapacity - 1)}
+                      className="flex h-7 w-7 items-center justify-center rounded-lg border border-red-400/35 bg-red-500/10 text-sm font-bold text-red-200 transition hover:bg-red-500/25"
                     >
-                      -۳ روز
+                      −
                     </button>
+                    <input
+                      type="number"
+                      min={0}
+                      max={state.totalCapacity}
+                      aria-label="عدد ظرفیت باقی‌مانده"
+                      value={remainingCapacity}
+                      onChange={(e) => handleSetRemainingCapacity(Number(e.target.value))}
+                      className="h-7 w-14 rounded-lg border border-[#EAD8B0]/40 bg-black/50 text-center text-xs font-bold text-[#EAD8B0] focus:border-[#4CB75A] focus:outline-none"
+                    />
                     <button
                       type="button"
+                      aria-label="افزایش ظرفیت باقی‌مانده"
+                      onClick={() => handleSetRemainingCapacity(remainingCapacity + 1)}
+                      className="flex h-7 w-7 items-center justify-center rounded-lg border border-[#4CB75A]/40 bg-[#4CB75A]/15 text-sm font-bold text-[#86EFAC] transition hover:bg-[#4CB75A] hover:text-[#061009]"
+                    >
+                      +
+                    </button>
+                  </div>
+                </div>
+
+                {/* 3. End Date & Quick -1 / +1 Day */}
+                <div className="space-y-1.5 border-t border-white/10 pt-2.5">
+                  <div className="flex items-center justify-between text-[11px]">
+                    <span className="font-semibold text-[#D8CCBF]">مهلت پایان:</span>
+                    <span className="font-bold text-[#EAD8B0]">{endDateFa}</span>
+                  </div>
+                  <div className="flex items-center gap-1.5">
+                    <input
+                      type="date"
+                      dir="ltr"
+                      aria-label="تاریخ پایان جشنواره"
+                      value={(state.endIso || '').slice(0, 10)}
+                      onChange={(e) => {
+                        if (!e.target.value) return;
+                        updateState((prev) => ({
+                          ...prev,
+                          endIso: `${e.target.value}T23:59:59+03:30`,
+                        }));
+                      }}
+                      className="h-8 min-w-0 flex-1 rounded-lg border border-white/15 bg-black/50 px-2 text-left text-[11px] font-semibold text-[#F5F0E6]"
+                    />
+                    <button
+                      type="button"
+                      title="کم کردن ۱ روز"
                       onClick={() => handleExtendDays(-1)}
-                      className="rounded-lg border border-red-400/30 bg-red-500/10 px-1.5 py-0.5 text-[10px] font-bold text-red-200 transition hover:bg-red-500/25"
+                      className="h-8 shrink-0 rounded-lg border border-red-400/35 bg-red-500/10 px-2 text-[11px] font-bold text-red-200 transition hover:bg-red-500/25"
                     >
-                      -۱ روز
+                      −۱ روز
                     </button>
                     <button
                       type="button"
+                      title="اضافه کردن ۱ روز"
                       onClick={() => handleExtendDays(1)}
-                      className="rounded-lg border border-[#4CB75A]/40 bg-[#4CB75A]/15 px-1.5 py-0.5 text-[10px] font-bold text-[#86EFAC] transition hover:bg-[#4CB75A] hover:text-[#061009]"
+                      className="h-8 shrink-0 rounded-lg border border-[#4CB75A]/40 bg-[#4CB75A]/15 px-2 text-[11px] font-bold text-[#86EFAC] transition hover:bg-[#4CB75A] hover:text-[#061009]"
                     >
                       +۱ روز
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => handleExtendDays(3)}
-                      className="rounded-lg border border-[#4CB75A]/40 bg-[#4CB75A]/15 px-1.5 py-0.5 text-[10px] font-bold text-[#86EFAC] transition hover:bg-[#4CB75A] hover:text-[#061009]"
-                    >
-                      +۳ روز
                     </button>
                   </div>
                 </div>
@@ -675,10 +742,10 @@ export const AdminCampaignPage: React.FC = () => {
 
             {/* Admin User Footer & Sign Out */}
             {user && (
-              <div className="flex items-center justify-between rounded-2xl border border-white/10 bg-[#111210] px-3.5 py-2.5">
-                <div className="truncate pr-1">
-                  <div className="text-xs font-bold text-[#F5F0E6]">
-                    {adminDisplayName} عزیز، خوش آمدید
+              <div className="flex items-center justify-between gap-2 rounded-2xl border border-white/10 bg-[#111210] px-3.5 py-2.5">
+                <div className="min-w-0 flex-1">
+                  <div className="truncate text-xs font-bold text-[#F5F0E6]">
+                    {adminDisplayName}
                   </div>
                   <div className="truncate text-[11px] text-[#EAD8B0]/85" dir="ltr">
                     {user.email}

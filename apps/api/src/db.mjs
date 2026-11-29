@@ -147,6 +147,7 @@ const DEFAULT_SETTINGS = {
   startIso: '2026-11-22T08:00:00+03:30',
   endIso: '2026-12-03T23:59:59+03:30',
   totalCapacity: 51,
+  capacityOffset: 0,
   capacityMode: 'hybrid',
   notifyEmail: '',
   crmWebhookUrl: '',
