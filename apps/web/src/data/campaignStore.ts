@@ -80,13 +80,80 @@ export interface PatientTestimonialItem {
   createdAtFa: string;
 }
 
-export type StaffRole = 'superadmin' | 'supervisor' | 'member';
+export type StaffRole = 'superadmin' | 'campaign_manager' | 'supervisor' | 'member';
 
 export const STAFF_ROLE_LABELS: Record<StaffRole, string> = {
-  superadmin: 'سوپرادمین (مدیر کل)',
-  supervisor: 'مدیر / سرپرست تیم',
-  member: 'کارشناس / عضو تیم',
+  superadmin: 'سوپرادمین / مدیریت ارشد',
+  campaign_manager: 'مدیر کمپین و سرپرست',
+  supervisor: 'سرپرست بخش',
+  member: 'کارشناس بخش',
 };
+
+export type PermissionKey =
+  | 'leads'
+  | 'campaigns'
+  | 'services'
+  | 'services_manage'
+  | 'team'
+  | 'testimonials'
+  | 'ads'
+  | 'report'
+  | 'settings'
+  | 'live_campaign'
+  | 'pricing_edit'
+  | 'crm_sync';
+
+export const ALL_PERMISSION_KEYS: PermissionKey[] = [
+  'leads',
+  'campaigns',
+  'services',
+  'services_manage',
+  'team',
+  'testimonials',
+  'ads',
+  'report',
+  'settings',
+  'live_campaign',
+  'pricing_edit',
+  'crm_sync',
+];
+
+export const PERMISSION_LABELS: Record<PermissionKey, string> = {
+  leads: 'داشبورد لیدها و بورد درگ‌اند‌دراپ',
+  campaigns: 'مدیریت و سابقه کمپین‌ها',
+  services: 'دسته‌بندی خدمات (مشاهده و افزودن)',
+  services_manage: 'ویرایش و حذف فهرست خدمات',
+  team: 'تیم‌ها، اعضا، پرسنل و لاگ عملکرد',
+  testimonials: 'نمونه‌کار و ویدیوی آپارات',
+  ads: 'تبلیغات و بنرها',
+  report: 'قیف تبدیل و گزارش داده زنده سرور',
+  settings: 'تنظیمات، هوش مصنوعی و CRM',
+  live_campaign: 'حالت لایو کمپین (ظرفیت و مهلت)',
+  pricing_edit: 'ادیت کمپین، قیمت‌ها، تخفیف‌ها و بودجه',
+  crm_sync: 'ارسال و همگام‌سازی مستقیم با CRM',
+};
+
+export function defaultPermissionsForRole(role: StaffRole | 'admin'): PermissionKey[] {
+  if (role === 'superadmin') return ALL_PERMISSION_KEYS;
+  if (role === 'campaign_manager') {
+    return [
+      'leads',
+      'campaigns',
+      'services',
+      'services_manage',
+      'team',
+      'testimonials',
+      'ads',
+      'report',
+      'live_campaign',
+      'pricing_edit',
+    ];
+  }
+  if (role === 'supervisor' || role === 'admin') {
+    return ['leads', 'report', 'crm_sync'];
+  }
+  return ['leads', 'report'];
+}
 
 export interface DepartmentItem {
   id: string;
@@ -105,6 +172,7 @@ export interface StaffMemberItem {
   departmentId: string;
   departmentName: string;
   role: StaffRole;
+  permissions?: PermissionKey[];
   createdAtFa: string;
 }
 
@@ -466,55 +534,127 @@ const INITIAL_STATE: CampaignState = {
   departments: [
     {
       id: 'management',
-      name: 'مدیریت ارشد کلینیک',
-      supervisorName: 'مجید عباسیان',
-      supervisorEmail: 'superadmin@clinicavida.ir',
-      description: 'نظارت کل بر کمپین‌ها، تیم‌ها، گزارش‌های مالی و تنظیمات کلینیک آویدا',
-      createdAtFa: 'آذر ۱۴۰۵',
-    },
-    {
-      id: 'sales',
-      name: 'فروش، پذیرش و مشاوره',
-      supervisorName: 'سرپرست فروش و پذیرش',
-      supervisorEmail: 'admin@clinicavida.ir',
-      description: 'پیگیری لیدهای ورودی، هماهنگی نوبت معاینه حضوری و ثبت مراجعین کلینیک',
+      name: 'بخش مدیریت',
+      supervisorName: 'خانم کردی',
+      supervisorEmail: 'kordi@clinicavida.ir',
+      description: 'مدیریت کل کمپین‌ها، قیمت‌ها، پرسنل، لاگ عملکرد، هوش مصنوعی و اتصال CRM کلینیک آویدا',
       createdAtFa: 'آذر ۱۴۰۵',
     },
     {
       id: 'content',
-      name: 'تولید محتوا و شبکه‌های اجتماعی',
-      supervisorName: 'مجید عباسیان',
-      supervisorEmail: 'manager@clinicavida.ir',
-      description: 'مدیریت ویدیوهای رضایت مراجعین، بنرهای تبلیغاتی و لینک‌های اینستاگرام، تلگرام و روبیکا',
+      name: 'بخش تولید محتوا',
+      supervisorName: 'خانم مرتضوی',
+      supervisorEmail: 'mortazavi@clinicavida.ir',
+      description: 'سرپرستی تولید محتوا، مدیریت کمپین، خدمات، نمونه‌کارهای ویدیویی آپارات و بنرها (۱ سرپرست و ۲ کارشناس)',
+      createdAtFa: 'آذر ۱۴۰۵',
+    },
+    {
+      id: 'crm',
+      name: 'امور مشتریان، تماس و CRM',
+      supervisorName: 'خانم حسینی',
+      supervisorEmail: 'hosseini@clinicavida.ir',
+      description: 'بخش ۵ تماس و پیگیری مشاور، مدیریت بورد لیدها و همگام‌سازی مستقیم با نرم‌افزار CRM کلینیک',
+      createdAtFa: 'آذر ۱۴۰۵',
+    },
+    {
+      id: 'reception',
+      name: 'بخش پذیرش',
+      supervisorName: 'خانم سید النگی و خانم تیموری',
+      supervisorEmail: 'seyedalangi@clinicavida.ir',
+      description: 'هماهنگی نوبت معاینه حضوری، پذیرش مراجعین ارجاع‌شده و ثبت رزرو نهایی درمان',
       createdAtFa: 'آذر ۱۴۰۵',
     },
   ],
   staff: [
     {
       id: 'staff-1',
-      fullName: 'مجید عباسیان',
+      fullName: 'سوپرادمین کلینیک آویدا',
       email: 'superadmin@clinicavida.ir',
       departmentId: 'management',
-      departmentName: 'مدیریت ارشد کلینیک',
+      departmentName: 'بخش مدیریت',
       role: 'superadmin',
+      permissions: ALL_PERMISSION_KEYS,
       createdAtFa: 'آذر ۱۴۰۵',
     },
     {
       id: 'staff-2',
-      fullName: 'مدیر ارشد کمپین',
-      email: 'manager@clinicavida.ir',
-      departmentId: 'content',
-      departmentName: 'تولید محتوا و شبکه‌های اجتماعی',
+      fullName: 'خانم کردی',
+      email: 'kordi@clinicavida.ir',
+      departmentId: 'management',
+      departmentName: 'بخش مدیریت',
       role: 'superadmin',
+      permissions: ALL_PERMISSION_KEYS,
       createdAtFa: 'آذر ۱۴۰۵',
     },
     {
       id: 'staff-3',
-      fullName: 'سرپرست فروش و پذیرش',
-      email: 'admin@clinicavida.ir',
-      departmentId: 'sales',
-      departmentName: 'فروش، پذیرش و مشاوره',
+      fullName: 'خانم مرتضوی',
+      email: 'mortazavi@clinicavida.ir',
+      departmentId: 'content',
+      departmentName: 'بخش تولید محتوا',
+      role: 'campaign_manager',
+      permissions: [
+        'leads',
+        'campaigns',
+        'services',
+        'services_manage',
+        'team',
+        'testimonials',
+        'ads',
+        'report',
+        'live_campaign',
+        'pricing_edit',
+      ],
+      createdAtFa: 'آذر ۱۴۰۵',
+    },
+    {
+      id: 'staff-4',
+      fullName: 'آقای عباسیان',
+      email: 'abbasian@clinicavida.ir',
+      departmentId: 'content',
+      departmentName: 'بخش تولید محتوا',
+      role: 'member',
+      permissions: ['services', 'testimonials', 'ads', 'report'],
+      createdAtFa: 'آذر ۱۴۰۵',
+    },
+    {
+      id: 'staff-5',
+      fullName: 'خانم ذورقی',
+      email: 'zoraghi@clinicavida.ir',
+      departmentId: 'content',
+      departmentName: 'بخش تولید محتوا',
+      role: 'member',
+      permissions: ['ads', 'report'],
+      createdAtFa: 'آذر ۱۴۰۵',
+    },
+    {
+      id: 'staff-6',
+      fullName: 'خانم حسینی',
+      email: 'hosseini@clinicavida.ir',
+      departmentId: 'crm',
+      departmentName: 'امور مشتریان، تماس و CRM',
       role: 'supervisor',
+      permissions: ['leads', 'report', 'crm_sync'],
+      createdAtFa: 'آذر ۱۴۰۵',
+    },
+    {
+      id: 'staff-7',
+      fullName: 'خانم سید النگی',
+      email: 'seyedalangi@clinicavida.ir',
+      departmentId: 'reception',
+      departmentName: 'بخش پذیرش',
+      role: 'member',
+      permissions: ['leads', 'report'],
+      createdAtFa: 'آذر ۱۴۰۵',
+    },
+    {
+      id: 'staff-8',
+      fullName: 'خانم تیموری',
+      email: 'teymouri@clinicavida.ir',
+      departmentId: 'reception',
+      departmentName: 'بخش پذیرش',
+      role: 'member',
+      permissions: ['leads', 'report'],
       createdAtFa: 'آذر ۱۴۰۵',
     },
   ],
@@ -894,6 +1034,24 @@ export interface AdminUser {
   displayName?: string;
   departmentId?: string;
   departmentName?: string;
+  permissions?: PermissionKey[];
+}
+
+export function resolveUserPermissions(
+  user: AdminUser | null | undefined,
+  staffList: StaffMemberItem[] = []
+): PermissionKey[] {
+  if (!user) return [];
+  if (user.role === 'superadmin') return ALL_PERMISSION_KEYS;
+  const cleanEmail = (user.email || '').trim().toLowerCase();
+  const matched = staffList.find((s) => s.email.toLowerCase() === cleanEmail);
+  if (matched?.permissions && matched.permissions.length > 0) {
+    return matched.permissions;
+  }
+  if (user.permissions && user.permissions.length > 0) {
+    return user.permissions;
+  }
+  return defaultPermissionsForRole(matched?.role || user.role);
 }
 
 export function getAdminDisplayName(email?: string): string {
@@ -903,7 +1061,7 @@ export function getAdminDisplayName(email?: string): string {
     clean === 'superadmin@clinicavida.ir' ||
     clean === 'majid@clinicavida.ir'
   ) {
-    return 'مجید عباسیان';
+    return 'سوپرادمین کلینیک آویدا';
   }
   if (clean === 'manager@clinicavida.ir' || clean === 'superadmin2@clinicavida.ir') {
     return 'مدیر ارشد کلینیک آویدا';
@@ -915,7 +1073,7 @@ export function getAdminDisplayName(email?: string): string {
   } catch {
     // ignore
   }
-  return 'سرپرست فروش و پذیرش';
+  return 'کارشناس پنل آویدا';
 }
 
 export function getAdminSession(): AdminUser | null {
@@ -927,18 +1085,26 @@ export function getAdminSession(): AdminUser | null {
     const staffFound = state.staff.find(
       (s) => s.email.toLowerCase() === (parsed.email || '').toLowerCase()
     );
+    const resolvedRole = staffFound?.role || parsed.role;
+    const resolvedPerms =
+      staffFound?.permissions && staffFound.permissions.length > 0
+        ? staffFound.permissions
+        : parsed.permissions && parsed.permissions.length > 0
+        ? parsed.permissions
+        : defaultPermissionsForRole(resolvedRole);
     return {
       ...parsed,
-      role: staffFound?.role || parsed.role,
+      role: resolvedRole,
       displayName: staffFound?.fullName || parsed.displayName || getAdminDisplayName(parsed.email),
       departmentId:
         staffFound?.departmentId ||
         parsed.departmentId ||
-        (parsed.role === 'superadmin' ? 'management' : 'sales'),
+        (resolvedRole === 'superadmin' ? 'management' : 'reception'),
       departmentName:
         staffFound?.departmentName ||
         parsed.departmentName ||
-        (parsed.role === 'superadmin' ? 'مدیریت ارشد کلینیک' : 'فروش، پذیرش و مشاوره'),
+        (resolvedRole === 'superadmin' ? 'بخش مدیریت' : 'بخش پذیرش'),
+      permissions: resolvedPerms,
     };
   } catch {
     return null;
@@ -966,10 +1132,13 @@ export async function signInAdminAsync(
     }
     const sessionUser: AdminUser = {
       email: data.email || cleanId,
-      role: data.role || 'supervisor',
+      role: data.role || 'member',
       displayName: data.displayName || getAdminDisplayName(cleanId),
-      departmentId: data.departmentId || 'sales',
-      departmentName: data.departmentName || 'فروش، پذیرش و مشاوره',
+      departmentId: data.departmentId || 'reception',
+      departmentName: data.departmentName || 'بخش پذیرش',
+      permissions: Array.isArray(data.permissions)
+        ? data.permissions
+        : defaultPermissionsForRole(data.role || 'member'),
     };
     localStorage.setItem(AUTH_KEY, JSON.stringify(sessionUser));
     window.dispatchEvent(new CustomEvent('avida-auth-updated'));

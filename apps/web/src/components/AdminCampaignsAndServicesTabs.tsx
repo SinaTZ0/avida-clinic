@@ -34,6 +34,8 @@ interface ActorPayload {
 interface CampaignsTabProps {
   state: CampaignState;
   actorPayload: ActorPayload;
+  canEditPricing?: boolean;
+  canManageServices?: boolean;
   updateState: (updater: (prev: CampaignState) => CampaignState) => void;
 }
 
@@ -42,8 +44,10 @@ const CAMPAIGN_STATUSES: CampaignStatus[] = ['فعال', 'پیش‌نویس', '�
 export const AdminCampaignsTab: React.FC<CampaignsTabProps> = ({
   state,
   actorPayload,
+  canEditPricing = false,
   updateState,
 }) => {
+  const [pricingSavedMsg, setPricingSavedMsg] = useState('');
   const [name, setName] = useState('');
   const [slug, setSlug] = useState('');
   const [status, setStatus] = useState<CampaignStatus>('فعال');
@@ -64,7 +68,8 @@ export const AdminCampaignsTab: React.FC<CampaignsTabProps> = ({
 
   return (
     <div role="tabpanel" className="mt-6 space-y-6">
-      {/* 1. Create New Campaign Form */}
+      {/* 1. Create New Campaign Form (Restricted to SuperAdmin, Management & Campaign Manager) */}
+      {canEditPricing && (
       <section className="luxury-glass rounded-3xl p-6">
         <div className="border-b border-white/10 pb-4">
           <div className="flex items-center gap-2">
@@ -226,6 +231,7 @@ export const AdminCampaignsTab: React.FC<CampaignsTabProps> = ({
           </div>
         </form>
       </section>
+      )}
 
       {/* 2. Campaign History & Per-Channel Attribution Reports */}
       <section className="space-y-4">
@@ -405,36 +411,40 @@ export const AdminCampaignsTab: React.FC<CampaignsTabProps> = ({
                         <Copy className="h-3.5 w-3.5" />
                         <span>{copiedId === cmp.id ? 'کپی شد!' : 'کپی لینک کمپین'}</span>
                       </button>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setEditingId(cmp.id);
-                          setEditDraft({ ...cmp });
-                        }}
-                        className="inline-flex items-center gap-1 rounded-xl border border-white/15 bg-black/35 px-3 py-1.5 text-xs font-bold text-[#F5F0E6] hover:border-[#EAD8B0]"
-                      >
-                        <Pencil className="h-3.5 w-3.5" />
-                        <span>ویرایش</span>
-                      </button>
-                      {cmp.id !== 'bf-1405' && (
-                        <button
-                          type="button"
-                          onClick={() => {
-                            updateState((prev) => ({
-                              ...prev,
-                              campaigns: (prev.campaigns || []).filter((c) => c.id !== cmp.id),
-                            }));
-                            fetch(`/api/admin/campaigns/${cmp.id}`, {
-                              method: 'DELETE',
-                              headers: { 'Content-Type': 'application/json' },
-                              body: JSON.stringify({ actor: actorPayload }),
-                            }).catch(() => {});
-                          }}
-                          className="inline-flex items-center gap-1 rounded-xl border border-red-400/30 bg-red-500/10 px-3 py-1.5 text-xs font-bold text-red-200 hover:bg-red-500/25"
-                        >
-                          <Trash2 className="h-3.5 w-3.5" />
-                          <span>حذف</span>
-                        </button>
+                      {canEditPricing && (
+                        <>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setEditingId(cmp.id);
+                              setEditDraft({ ...cmp });
+                            }}
+                            className="inline-flex items-center gap-1 rounded-xl border border-white/15 bg-black/35 px-3 py-1.5 text-xs font-bold text-[#F5F0E6] hover:border-[#EAD8B0]"
+                          >
+                            <Pencil className="h-3.5 w-3.5" />
+                            <span>ویرایش کمپین</span>
+                          </button>
+                          {cmp.id !== 'bf-1405' && (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                updateState((prev) => ({
+                                  ...prev,
+                                  campaigns: (prev.campaigns || []).filter((c) => c.id !== cmp.id),
+                                }));
+                                fetch(`/api/admin/campaigns/${cmp.id}`, {
+                                  method: 'DELETE',
+                                  headers: { 'Content-Type': 'application/json' },
+                                  body: JSON.stringify({ actor: actorPayload }),
+                                }).catch(() => {});
+                              }}
+                              className="inline-flex items-center gap-1 rounded-xl border border-red-400/30 bg-red-500/10 px-3 py-1.5 text-xs font-bold text-red-200 hover:bg-red-500/25"
+                            >
+                              <Trash2 className="h-3.5 w-3.5" />
+                              <span>حذف</span>
+                            </button>
+                          )}
+                        </>
                       )}
                     </div>
                   </div>
@@ -526,6 +536,123 @@ export const AdminCampaignsTab: React.FC<CampaignsTabProps> = ({
           );
         })}
       </section>
+
+      {/* Campaign Pricing & Discounts Editor (Accessible ONLY to SuperAdmin, Management, and Campaign Manager) */}
+      {canEditPricing && (
+        <section className="luxury-glass rounded-3xl p-6">
+          <div className="border-b border-white/10 pb-3">
+            <h2 className="text-lg font-bold text-[#F5F0E6]">
+              ویرایش قیمت‌های پایه و درصد تخفیفات جشنواره (ویژه سوپرادمین، مدیریت و مدیر کمپین)
+            </h2>
+            <p className="mt-1 text-xs text-[#D8CCBF]/80">
+              هر تغییری در درصد تخفیف نقدی، اقساطی یا قیمت پایه خدمات بلافاصله در صفحهٔ جشنواره سایت اعمال می‌شود.
+            </p>
+          </div>
+          <div className="mt-4 divide-y divide-white/10">
+            {state.discounts.map((row) => (
+              <div key={row.id} className="grid gap-4 py-4 sm:grid-cols-2 lg:grid-cols-4">
+                <div>
+                  <label className="mb-1 block text-xs text-[#D8CCBF]">نام درمان جشنواره</label>
+                  <input
+                    type="text"
+                    value={row.title}
+                    onChange={(e) =>
+                      updateState((prev) => ({
+                        ...prev,
+                        discounts: prev.discounts.map((d) =>
+                          d.id === row.id ? { ...d, title: e.target.value } : d
+                        ),
+                      }))
+                    }
+                    className="w-full rounded-xl border border-white/15 bg-black/40 px-3.5 py-2.5 text-xs text-[#F5F0E6]"
+                  />
+                </div>
+                <div>
+                  <label className="mb-1 block text-xs text-[#D8CCBF]">تخفیف نقدی (٪)</label>
+                  <input
+                    type="number"
+                    value={row.cashPercent}
+                    onChange={(e) =>
+                      updateState((prev) => ({
+                        ...prev,
+                        discounts: prev.discounts.map((d) =>
+                          d.id === row.id
+                            ? { ...d, cashPercent: Number(e.target.value) || 0 }
+                            : d
+                        ),
+                      }))
+                    }
+                    className="w-full rounded-xl border border-white/15 bg-black/40 px-3.5 py-2.5 text-xs font-bold text-[#EAD8B0]"
+                  />
+                </div>
+                <div>
+                  <label className="mb-1 block text-xs text-[#D8CCBF]">تخفیف اقساطی (٪)</label>
+                  <input
+                    type="number"
+                    value={row.installmentPercent}
+                    onChange={(e) =>
+                      updateState((prev) => ({
+                        ...prev,
+                        discounts: prev.discounts.map((d) =>
+                          d.id === row.id
+                            ? { ...d, installmentPercent: Number(e.target.value) || 0 }
+                            : d
+                        ),
+                      }))
+                    }
+                    className="w-full rounded-xl border border-white/15 bg-black/40 px-3.5 py-2.5 text-xs text-[#F5F0E6]"
+                  />
+                </div>
+                <div>
+                  <label className="mb-1 block text-xs text-[#D8CCBF]">
+                    مبلغ پایه (تومان — اختیاری)
+                  </label>
+                  <input
+                    type="number"
+                    value={row.basePriceToman ?? ''}
+                    placeholder="—"
+                    onChange={(e) =>
+                      updateState((prev) => ({
+                        ...prev,
+                        discounts: prev.discounts.map((d) =>
+                          d.id === row.id
+                            ? {
+                                ...d,
+                                basePriceToman: e.target.value ? Number(e.target.value) : null,
+                              }
+                            : d
+                        ),
+                      }))
+                    }
+                    className="w-full rounded-xl border border-white/15 bg-black/40 px-3.5 py-2.5 text-xs text-[#F5F0E6]"
+                  />
+                </div>
+              </div>
+            ))}
+          </div>
+          <div className="mt-4 flex flex-wrap items-center gap-3">
+            <button
+              type="button"
+              onClick={() => {
+                fetch('/api/admin/settings', {
+                  method: 'PUT',
+                  headers: { 'Content-Type': 'application/json' },
+                  body: JSON.stringify({ discounts: state.discounts }),
+                }).catch(() => {});
+                setPricingSavedMsg('قیمت‌ها و تخفیفات جشنواره با موفقیت ذخیره شد.');
+                setTimeout(() => setPricingSavedMsg(''), 3500);
+              }}
+              className="btn-champagne inline-flex items-center gap-1.5 rounded-xl px-5 py-2.5 text-xs font-bold"
+            >
+              <Check className="h-4 w-4" />
+              <span>ذخیره قیمت‌ها و تخفیفات جشنواره</span>
+            </button>
+            {pricingSavedMsg && (
+              <span className="text-xs font-bold text-[#86EFAC]">{pricingSavedMsg}</span>
+            )}
+          </div>
+        </section>
+      )}
     </div>
   );
 };
@@ -535,6 +662,7 @@ export const AdminCampaignsTab: React.FC<CampaignsTabProps> = ({
 export const AdminServicesTab: React.FC<CampaignsTabProps> = ({
   state,
   actorPayload,
+  canManageServices = false,
   updateState,
 }) => {
   const [title, setTitle] = useState('');
@@ -865,39 +993,41 @@ export const AdminServicesTab: React.FC<CampaignsTabProps> = ({
                   <p className="text-xs text-[#D8CCBF]/85">{svc.fullDesc || svc.shortDesc}</p>
                 </div>
 
-                <div className="flex shrink-0 items-center gap-2">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setEditingId(svc.id);
-                      setEditDraft({ ...svc });
-                    }}
-                    className="inline-flex items-center gap-1 rounded-xl border border-[#EAD8B0]/30 bg-[#EAD8B0]/10 px-3 py-1.5 text-xs font-bold text-[#EAD8B0] hover:bg-[#EAD8B0] hover:text-[#141712]"
-                  >
-                    <Pencil className="h-3.5 w-3.5" />
-                    <span>ویرایش</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      updateState((prev) => ({
-                        ...prev,
-                        serviceCategories: (prev.serviceCategories || []).filter(
-                          (s) => s.id !== svc.id
-                        ),
-                      }));
-                      fetch(`/api/admin/service-categories/${svc.id}`, {
-                        method: 'DELETE',
-                        headers: { 'Content-Type': 'application/json' },
-                        body: JSON.stringify({ actor: actorPayload }),
-                      }).catch(() => {});
-                    }}
-                    className="inline-flex items-center gap-1 rounded-xl border border-red-400/30 bg-red-500/10 px-3 py-1.5 text-xs font-bold text-red-200 hover:bg-red-500/25"
-                  >
-                    <Trash2 className="h-3.5 w-3.5" />
-                    <span>حذف</span>
-                  </button>
-                </div>
+                {canManageServices && (
+                  <div className="flex shrink-0 items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setEditingId(svc.id);
+                        setEditDraft({ ...svc });
+                      }}
+                      className="inline-flex items-center gap-1 rounded-xl border border-[#EAD8B0]/30 bg-[#EAD8B0]/10 px-3 py-1.5 text-xs font-bold text-[#EAD8B0] hover:bg-[#EAD8B0] hover:text-[#141712]"
+                    >
+                      <Pencil className="h-3.5 w-3.5" />
+                      <span>ویرایش</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        updateState((prev) => ({
+                          ...prev,
+                          serviceCategories: (prev.serviceCategories || []).filter(
+                            (s) => s.id !== svc.id
+                          ),
+                        }));
+                        fetch(`/api/admin/service-categories/${svc.id}`, {
+                          method: 'DELETE',
+                          headers: { 'Content-Type': 'application/json' },
+                          body: JSON.stringify({ actor: actorPayload }),
+                        }).catch(() => {});
+                      }}
+                      className="inline-flex items-center gap-1 rounded-xl border border-red-400/30 bg-red-500/10 px-3 py-1.5 text-xs font-bold text-red-200 hover:bg-red-500/25"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                      <span>حذف</span>
+                    </button>
+                  </div>
+                )}
               </div>
             );
           })}

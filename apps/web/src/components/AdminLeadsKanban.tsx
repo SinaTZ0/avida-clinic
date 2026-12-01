@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { GripVertical, Phone, MessageCircle, Pencil, Trash2 } from 'lucide-react';
+import { GripVertical, Phone, MessageCircle, Pencil, Trash2, RefreshCw } from 'lucide-react';
 import {
   CampaignLead,
   formatLeadSourceFa,
@@ -12,6 +12,8 @@ import { formatFa } from './AnimatedCounter';
 interface AdminLeadsKanbanProps {
   leads: CampaignLead[];
   statuses: LeadStatus[];
+  canSyncCrm?: boolean;
+  onSyncLeadCrm?: (leadId: string) => void;
   onMoveLeadStatus: (leadId: string, nextStatus: LeadStatus) => void;
   onEditLead: (lead: CampaignLead) => void;
   onDeleteLead: (leadId: string) => void;
@@ -53,6 +55,8 @@ const COLUMN_ACCENTS: Record<LeadStatus, { dot: string; border: string; headerBg
 export const AdminLeadsKanban: React.FC<AdminLeadsKanbanProps> = ({
   leads,
   statuses,
+  canSyncCrm = false,
+  onSyncLeadCrm,
   onMoveLeadStatus,
   onEditLead,
   onDeleteLead,
@@ -212,8 +216,30 @@ export const AdminLeadsKanban: React.FC<AdminLeadsKanbanProps> = ({
                           </p>
                         )}
 
-                        <div className="mt-2 text-left text-[10px] text-[#D8CCBF]/55">
-                          {lead.createdAtFa}
+                        <div className="mt-2 flex items-center justify-between gap-1.5">
+                          {canSyncCrm && onSyncLeadCrm ? (
+                            <button
+                              type="button"
+                              onClick={() => onSyncLeadCrm(lead.id)}
+                              className={`inline-flex items-center gap-1 rounded-md border px-2 py-0.5 text-[10px] font-bold transition ${
+                                lead.crmStatus === 'ارسال‌شده به CRM'
+                                  ? 'border-[#4CB75A]/40 bg-[#4CB75A]/15 text-[#86EFAC]'
+                                  : 'border-[#EAD8B0]/35 bg-[#EAD8B0]/10 text-[#EAD8B0] hover:bg-[#EAD8B0] hover:text-[#141712]'
+                              }`}
+                            >
+                              <RefreshCw className="h-2.5 w-2.5" />
+                              <span>
+                                {lead.crmStatus === 'ارسال‌شده به CRM'
+                                  ? 'ارسال‌شده به CRM'
+                                  : 'ارسال به CRM'}
+                              </span>
+                            </button>
+                          ) : (
+                            <span />
+                          )}
+                          <span className="text-left text-[10px] text-[#D8CCBF]/55">
+                            {lead.createdAtFa}
+                          </span>
                         </div>
                       </div>
                     );

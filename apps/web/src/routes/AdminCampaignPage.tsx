@@ -53,9 +53,11 @@ import {
 import {
   AdApprovalStatus,
   AdChannel,
+  ALL_PERMISSION_KEYS,
   CampaignLead,
   computeConfirmedReservations,
   computeDaytimeAutoUsed,
+  defaultPermissionsForRole,
   DepartmentItem,
   formatLeadSourceFa,
   getAdminDisplayName,
@@ -64,6 +66,9 @@ import {
   LeadStatus,
   normalizeIranPhone,
   PatientTestimonialItem,
+  PERMISSION_LABELS,
+  PermissionKey,
+  resolveUserPermissions,
   STAFF_ROLE_LABELS,
   StaffMemberItem,
   StaffRole,
@@ -167,9 +172,11 @@ export const AdminCampaignPage: React.FC = () => {
   const [adStatus, setAdStatus] = useState<AdApprovalStatus>('در انتظار تأیید مدیریت');
   const [adError, setAdError] = useState('');
 
-  // Settings tab state
+  // Settings & CRM state
   const [settingsSavedMsg, setSettingsSavedMsg] = useState('');
   const [crmTestMsg, setCrmTestMsg] = useState('');
+  const [crmHmacInput, setCrmHmacInput] = useState('');
+  const [crmSyncMsg, setCrmSyncMsg] = useState('');
   const [gapgptApiKeyInput, setGapgptApiKeyInput] = useState('');
   const [gapgptModelInput, setGapgptModelInput] = useState('gpt-4o-mini');
 
@@ -185,8 +192,9 @@ export const AdminCampaignPage: React.FC = () => {
   const [staffNameInput, setStaffNameInput] = useState('');
   const [staffEmailInput, setStaffEmailInput] = useState('');
   const [staffPassInput, setStaffPassInput] = useState('');
-  const [staffDeptInput, setStaffDeptInput] = useState<string>('sales');
+  const [staffDeptInput, setStaffDeptInput] = useState<string>('reception');
   const [staffRoleInput, setStaffRoleInput] = useState<StaffRole>('member');
+  const [staffPermsInput, setStaffPermsInput] = useState<PermissionKey[]>(['leads', 'report']);
   const [staffMsg, setStaffMsg] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
   const [editingStaffId, setEditingStaffId] = useState<string | null>(null);
   const [editStaffDraft, setEditStaffDraft] = useState<{
@@ -195,6 +203,7 @@ export const AdminCampaignPage: React.FC = () => {
     password: string;
     departmentId: string;
     role: StaffRole;
+    permissions: PermissionKey[];
   } | null>(null);
   const [logDeptFilter, setLogDeptFilter] = useState<string>('all');
 
@@ -401,14 +410,34 @@ export const AdminCampaignPage: React.FC = () => {
     },
   ];
 
-  const activeNavMeta = NAV_SECTIONS.find((s) => s.id === activeTab) || NAV_SECTIONS[0];
-  const adminDisplayName = user?.displayName || getAdminDisplayName(user?.email);
   const isSuperAdmin = user?.role === 'superadmin';
-  const userDeptId = user?.departmentId || (isSuperAdmin ? 'management' : 'sales');
+  const userPermissions = resolveUserPermissions(user, state.staff);
+  const hasPerm = (perm: PermissionKey) => isSuperAdmin || userPermissions.includes(perm);
+  const canEditPricing = hasPerm('pricing_edit');
+  const canLiveCampaign = hasPerm('live_campaign');
+  const canSyncCrm = hasPerm('crm_sync');
+
+  const visibleNavSections = NAV_SECTIONS.filter((item) => hasPerm(item.id));
+  const activeNavMeta =
+    visibleNavSections.find((s) => s.id === activeTab) ||
+    visibleNavSections[0] ||
+    NAV_SECTIONS[0];
+
+  React.useEffect(() => {
+    if (
+      visibleNavSections.length > 0 &&
+      !visibleNavSections.some((item) => item.id === activeTab)
+    ) {
+      setActiveTab(visibleNavSections[0].id);
+    }
+  }, [activeTab, visibleNavSections]);
+
+  const adminDisplayName = user?.displayName || getAdminDisplayName(user?.email);
+  const userDeptId = user?.departmentId || (isSuperAdmin ? 'management' : 'reception');
   const userDeptName =
     user?.departmentName ||
     (state.departments || []).find((d) => d.id === userDeptId)?.name ||
-    (isSuperAdmin ? 'مدیریت ارشد کلینیک' : 'فروش، پذیرش و مشاوره');
+    (isSuperAdmin ? 'بخش مدیریت' : 'بخش پذیرش');
 
   const actorPayload = {
     displayName: adminDisplayName,
@@ -416,6 +445,44 @@ export const AdminCampaignPage: React.FC = () => {
     role: user?.role || 'superadmin',
     departmentId: userDeptId,
     departmentName: userDeptName,
+  };
+
+  const handleSyncLeadCrm = (leadId: string) => {
+    setCrmSyncMsg('در حال ارسال اطلاعات لید به CRM...');
+    fetch(`/api/admin/leads/${leadId}/sync-crm`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ actor: actorPayload }),
+    })
+      .then((r) => r.json())
+      .then((res) => {
+        if (res?.state) updateState(() => res.state);
+        setCrmSyncMsg(res?.message || 'عملیات ارسال به CRM انجام شد.');
+        setTimeout(() => setCrmSyncMsg(''), 4000);
+      })
+      .catch(() => {
+        setCrmSyncMsg('خطا در برقراری ارتباط با سرور CRM.');
+        setTimeout(() => setCrmSyncMsg(''), 4000);
+      });
+  };
+
+  const handleBulkSyncCrm = () => {
+    setCrmSyncMsg('در حال همگام‌سازی تمام لیدهای در صف با CRM...');
+    fetch('/api/admin/crm/sync-all', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ actor: actorPayload }),
+    })
+      .then((r) => r.json())
+      .then((res) => {
+        if (res?.state) updateState(() => res.state);
+        setCrmSyncMsg(res?.message || 'همگام‌سازی گروهی با CRM انجام شد.');
+        setTimeout(() => setCrmSyncMsg(''), 4500);
+      })
+      .catch(() => {
+        setCrmSyncMsg('خطا در همگام‌سازی گروهی CRM.');
+        setTimeout(() => setCrmSyncMsg(''), 4000);
+      });
   };
 
   const startDateFa = (() => {
@@ -520,7 +587,9 @@ export const AdminCampaignPage: React.FC = () => {
                 </button>
                 <span className="inline-flex items-center gap-1 rounded-full border border-[#EAD8B0]/30 bg-[#EAD8B0]/10 px-2.5 py-1 text-[10px] font-bold text-[#EAD8B0]">
                   <ShieldCheck className="h-3 w-3 text-[#4CB75A]" />
-                  <span>{user?.role === 'superadmin' ? 'سوپرادمین' : 'مدیر کمپین'}</span>
+                  <span>
+                    {STAFF_ROLE_LABELS[(user?.role as StaffRole) || 'member'] || 'کارشناس پنل'}
+                  </span>
                 </span>
               </div>
             </div>
@@ -530,6 +599,7 @@ export const AdminCampaignPage: React.FC = () => {
               <div className="text-xs font-bold text-[#EAD8B0]">
                 {adminDisplayName} عزیز، خوش آمدید
               </div>
+              <div className="mt-0.5 text-[11px] text-[#86EFAC]">{userDeptName}</div>
               <div className="mt-1 text-xl font-bold text-[#F5F0E6]">داشبورد کمپین آویدا</div>
               <div className="mt-2 flex items-center gap-1.5">
                 <span className="h-1 w-7 rounded-full bg-gradient-to-l from-[#D8BE8A] to-[#EAD8B0]" />
@@ -539,7 +609,7 @@ export const AdminCampaignPage: React.FC = () => {
 
             {/* Vertical Navigation Pill List with Circular Medallion Icons */}
             <nav role="tablist" aria-label="منوی داشبورد مدیریت" className="mt-6 space-y-2">
-              {NAV_SECTIONS.map((item) => {
+              {visibleNavSections.map((item) => {
                 const Icon = item.icon;
                 const isActive = activeTab === item.id;
                 return (
@@ -614,111 +684,120 @@ export const AdminCampaignPage: React.FC = () => {
                 />
               </div>
 
-              {/* Clean Direct Steppers for Total Capacity, Remaining Capacity & End Date */}
-              <div className="mt-3 space-y-2.5 rounded-2xl border border-white/10 bg-black/40 p-3">
-                {/* 1. Total Capacity */}
-                <div className="flex items-center justify-between gap-2">
-                  <span className="text-xs font-semibold text-[#D8CCBF]">ظرفیت کل</span>
-                  <div className="flex items-center gap-1" dir="ltr">
-                    <button
-                      type="button"
-                      aria-label="کاهش ظرفیت کل"
-                      onClick={() => handleSetTotalCapacity(state.totalCapacity - 1)}
-                      className="flex h-7 w-7 items-center justify-center rounded-lg border border-white/15 bg-black/45 text-sm font-bold text-[#F5F0E6] transition hover:border-[#EAD8B0]"
-                    >
-                      −
-                    </button>
-                    <input
-                      type="number"
-                      min={1}
-                      aria-label="عدد ظرفیت کل"
-                      value={state.totalCapacity}
-                      onChange={(e) => handleSetTotalCapacity(Number(e.target.value))}
-                      className="h-7 w-14 rounded-lg border border-white/15 bg-black/50 text-center text-xs font-bold text-[#F5F0E6] focus:border-[#EAD8B0] focus:outline-none"
-                    />
-                    <button
-                      type="button"
-                      aria-label="افزایش ظرفیت کل"
-                      onClick={() => handleSetTotalCapacity(state.totalCapacity + 1)}
-                      className="flex h-7 w-7 items-center justify-center rounded-lg border border-white/15 bg-black/45 text-sm font-bold text-[#F5F0E6] transition hover:border-[#EAD8B0]"
-                    >
-                      +
-                    </button>
+              {/* Clean Direct Steppers for Total Capacity, Remaining Capacity & End Date (Restricted to Live Campaign Permission) */}
+              {canLiveCampaign ? (
+                <div className="mt-3 space-y-2.5 rounded-2xl border border-white/10 bg-black/40 p-3">
+                  {/* 1. Total Capacity */}
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-xs font-semibold text-[#D8CCBF]">ظرفیت کل</span>
+                    <div className="flex items-center gap-1" dir="ltr">
+                      <button
+                        type="button"
+                        aria-label="کاهش ظرفیت کل"
+                        onClick={() => handleSetTotalCapacity(state.totalCapacity - 1)}
+                        className="flex h-7 w-7 items-center justify-center rounded-lg border border-white/15 bg-black/45 text-sm font-bold text-[#F5F0E6] transition hover:border-[#EAD8B0]"
+                      >
+                        −
+                      </button>
+                      <input
+                        type="number"
+                        min={1}
+                        aria-label="عدد ظرفیت کل"
+                        value={state.totalCapacity}
+                        onChange={(e) => handleSetTotalCapacity(Number(e.target.value))}
+                        className="h-7 w-14 rounded-lg border border-white/15 bg-black/50 text-center text-xs font-bold text-[#F5F0E6] focus:border-[#EAD8B0] focus:outline-none"
+                      />
+                      <button
+                        type="button"
+                        aria-label="افزایش ظرفیت کل"
+                        onClick={() => handleSetTotalCapacity(state.totalCapacity + 1)}
+                        className="flex h-7 w-7 items-center justify-center rounded-lg border border-white/15 bg-black/45 text-sm font-bold text-[#F5F0E6] transition hover:border-[#EAD8B0]"
+                      >
+                        +
+                      </button>
+                    </div>
                   </div>
-                </div>
 
-                {/* 2. Remaining Capacity */}
-                <div className="flex items-center justify-between gap-2 border-t border-white/10 pt-2.5">
-                  <span className="text-xs font-semibold text-[#EAD8B0]">باقی‌مانده</span>
-                  <div className="flex items-center gap-1" dir="ltr">
-                    <button
-                      type="button"
-                      aria-label="کاهش ظرفیت باقی‌مانده"
-                      onClick={() => handleSetRemainingCapacity(remainingCapacity - 1)}
-                      className="flex h-7 w-7 items-center justify-center rounded-lg border border-red-400/35 bg-red-500/10 text-sm font-bold text-red-200 transition hover:bg-red-500/25"
-                    >
-                      −
-                    </button>
-                    <input
-                      type="number"
-                      min={0}
-                      max={state.totalCapacity}
-                      aria-label="عدد ظرفیت باقی‌مانده"
-                      value={remainingCapacity}
-                      onChange={(e) => handleSetRemainingCapacity(Number(e.target.value))}
-                      className="h-7 w-14 rounded-lg border border-[#EAD8B0]/40 bg-black/50 text-center text-xs font-bold text-[#EAD8B0] focus:border-[#4CB75A] focus:outline-none"
-                    />
-                    <button
-                      type="button"
-                      aria-label="افزایش ظرفیت باقی‌مانده"
-                      onClick={() => handleSetRemainingCapacity(remainingCapacity + 1)}
-                      className="flex h-7 w-7 items-center justify-center rounded-lg border border-[#4CB75A]/40 bg-[#4CB75A]/15 text-sm font-bold text-[#86EFAC] transition hover:bg-[#4CB75A] hover:text-[#061009]"
-                    >
-                      +
-                    </button>
+                  {/* 2. Remaining Capacity */}
+                  <div className="flex items-center justify-between gap-2 border-t border-white/10 pt-2.5">
+                    <span className="text-xs font-semibold text-[#EAD8B0]">باقی‌مانده</span>
+                    <div className="flex items-center gap-1" dir="ltr">
+                      <button
+                        type="button"
+                        aria-label="کاهش ظرفیت باقی‌مانده"
+                        onClick={() => handleSetRemainingCapacity(remainingCapacity - 1)}
+                        className="flex h-7 w-7 items-center justify-center rounded-lg border border-red-400/35 bg-red-500/10 text-sm font-bold text-red-200 transition hover:bg-red-500/25"
+                      >
+                        −
+                      </button>
+                      <input
+                        type="number"
+                        min={0}
+                        max={state.totalCapacity}
+                        aria-label="عدد ظرفیت باقی‌مانده"
+                        value={remainingCapacity}
+                        onChange={(e) => handleSetRemainingCapacity(Number(e.target.value))}
+                        className="h-7 w-14 rounded-lg border border-[#EAD8B0]/40 bg-black/50 text-center text-xs font-bold text-[#EAD8B0] focus:border-[#4CB75A] focus:outline-none"
+                      />
+                      <button
+                        type="button"
+                        aria-label="افزایش ظرفیت باقی‌مانده"
+                        onClick={() => handleSetRemainingCapacity(remainingCapacity + 1)}
+                        className="flex h-7 w-7 items-center justify-center rounded-lg border border-[#4CB75A]/40 bg-[#4CB75A]/15 text-sm font-bold text-[#86EFAC] transition hover:bg-[#4CB75A] hover:text-[#061009]"
+                      >
+                        +
+                      </button>
+                    </div>
                   </div>
-                </div>
 
-                {/* 3. End Date & Quick -1 / +1 Day */}
-                <div className="space-y-1.5 border-t border-white/10 pt-2.5">
-                  <div className="flex items-center justify-between text-[11px]">
-                    <span className="font-semibold text-[#D8CCBF]">مهلت پایان:</span>
-                    <span className="font-bold text-[#EAD8B0]">{endDateFa}</span>
-                  </div>
-                  <div className="flex items-center gap-1.5">
-                    <input
-                      type="date"
-                      dir="ltr"
-                      aria-label="تاریخ پایان جشنواره"
-                      value={(state.endIso || '').slice(0, 10)}
-                      onChange={(e) => {
-                        if (!e.target.value) return;
-                        updateState((prev) => ({
-                          ...prev,
-                          endIso: `${e.target.value}T23:59:59+03:30`,
-                        }));
-                      }}
-                      className="h-8 min-w-0 flex-1 rounded-lg border border-white/15 bg-black/50 px-2 text-left text-[11px] font-semibold text-[#F5F0E6]"
-                    />
-                    <button
-                      type="button"
-                      title="کم کردن ۱ روز"
-                      onClick={() => handleExtendDays(-1)}
-                      className="h-8 shrink-0 rounded-lg border border-red-400/35 bg-red-500/10 px-2 text-[11px] font-bold text-red-200 transition hover:bg-red-500/25"
-                    >
-                      −۱ روز
-                    </button>
-                    <button
-                      type="button"
-                      title="اضافه کردن ۱ روز"
-                      onClick={() => handleExtendDays(1)}
-                      className="h-8 shrink-0 rounded-lg border border-[#4CB75A]/40 bg-[#4CB75A]/15 px-2 text-[11px] font-bold text-[#86EFAC] transition hover:bg-[#4CB75A] hover:text-[#061009]"
-                    >
-                      +۱ روز
-                    </button>
+                  {/* 3. End Date & Quick -1 / +1 Day */}
+                  <div className="space-y-1.5 border-t border-white/10 pt-2.5">
+                    <div className="flex items-center justify-between text-[11px]">
+                      <span className="font-semibold text-[#D8CCBF]">مهلت پایان:</span>
+                      <span className="font-bold text-[#EAD8B0]">{endDateFa}</span>
+                    </div>
+                    <div className="flex items-center gap-1.5">
+                      <input
+                        type="date"
+                        dir="ltr"
+                        aria-label="تاریخ پایان جشنواره"
+                        value={(state.endIso || '').slice(0, 10)}
+                        onChange={(e) => {
+                          if (!e.target.value) return;
+                          updateState((prev) => ({
+                            ...prev,
+                            endIso: `${e.target.value}T23:59:59+03:30`,
+                          }));
+                        }}
+                        className="h-8 min-w-0 flex-1 rounded-lg border border-white/15 bg-black/50 px-2 text-left text-[11px] font-semibold text-[#F5F0E6]"
+                      />
+                      <button
+                        type="button"
+                        title="کم کردن ۱ روز"
+                        onClick={() => handleExtendDays(-1)}
+                        className="h-8 shrink-0 rounded-lg border border-red-400/35 bg-red-500/10 px-2 text-[11px] font-bold text-red-200 transition hover:bg-red-500/25"
+                      >
+                        −۱ روز
+                      </button>
+                      <button
+                        type="button"
+                        title="اضافه کردن ۱ روز"
+                        onClick={() => handleExtendDays(1)}
+                        className="h-8 shrink-0 rounded-lg border border-[#4CB75A]/40 bg-[#4CB75A]/15 px-2 text-[11px] font-bold text-[#86EFAC] transition hover:bg-[#4CB75A] hover:text-[#061009]"
+                      >
+                        +۱ روز
+                      </button>
+                    </div>
                   </div>
                 </div>
-              </div>
+              ) : (
+                <div className="mt-3 rounded-2xl border border-white/10 bg-black/35 px-3 py-2.5 text-[11px] text-[#D8CCBF]">
+                  <div className="flex items-center justify-between">
+                    <span>مهلت فعلی جشنواره:</span>
+                    <span className="font-bold text-[#EAD8B0]">تا {endDateFa}</span>
+                  </div>
+                </div>
+              )}
 
               <div className="mt-3 flex items-center gap-2">
                 <Link
@@ -788,20 +867,22 @@ export const AdminCampaignPage: React.FC = () => {
             </div>
 
             <div className="flex flex-wrap items-center gap-2.5">
-              {/* Quick Search Pill in Top Bar */}
-              <div className="relative">
-                <Search className="pointer-events-none absolute top-2.5 right-3.5 h-3.5 w-3.5 text-[#EAD8B0]/65" />
-                <input
-                  type="text"
-                  value={search}
-                  onChange={(e) => {
-                    setSearch(e.target.value);
-                    if (activeTab !== 'leads') setActiveTab('leads');
-                  }}
-                  placeholder="جست‌وجوی سریع لید یا شماره..."
-                  className="w-48 rounded-full border border-white/12 bg-[#0E100E] py-2 pr-9 pl-3.5 text-xs text-[#F5F0E6] placeholder:text-white/35 focus:border-[#EAD8B0] focus:outline-none sm:w-56"
-                />
-              </div>
+              {/* Quick Search Pill in Top Bar (visible when user has leads access) */}
+              {hasPerm('leads') && (
+                <div className="relative">
+                  <Search className="pointer-events-none absolute top-2.5 right-3.5 h-3.5 w-3.5 text-[#EAD8B0]/65" />
+                  <input
+                    type="text"
+                    value={search}
+                    onChange={(e) => {
+                      setSearch(e.target.value);
+                      if (activeTab !== 'leads') setActiveTab('leads');
+                    }}
+                    placeholder="جست‌وجوی سریع لید یا شماره..."
+                    className="w-48 rounded-full border border-white/12 bg-[#0E100E] py-2 pr-9 pl-3.5 text-xs text-[#F5F0E6] placeholder:text-white/35 focus:border-[#EAD8B0] focus:outline-none sm:w-56"
+                  />
+                </div>
+              )}
 
               <button
                 type="button"
@@ -821,14 +902,16 @@ export const AdminCampaignPage: React.FC = () => {
                 )}
               </button>
 
-              <button
-                type="button"
-                onClick={exportLeadsExcel}
-                className="btn-champagne inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-xs font-bold shadow"
-              >
-                <Download className="h-3.5 w-3.5" />
-                <span>خروجی اکسل (.csv)</span>
-              </button>
+              {hasPerm('leads') && (
+                <button
+                  type="button"
+                  onClick={exportLeadsExcel}
+                  className="btn-champagne inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-xs font-bold shadow"
+                >
+                  <Download className="h-3.5 w-3.5" />
+                  <span>خروجی اکسل (.csv)</span>
+                </button>
+              )}
 
               <Link
                 to="/"
@@ -840,10 +923,10 @@ export const AdminCampaignPage: React.FC = () => {
             </div>
           </header>
 
-          {/* Structured KPI Bento Cards Grid (Financial CPL KPI visible only to SuperAdmin) */}
+          {/* Structured KPI Bento Cards Grid (Financial CPL KPI visible only to Pricing Editors) */}
           <section
             className={`grid grid-cols-2 gap-3.5 sm:grid-cols-3 ${
-              isSuperAdmin ? 'lg:grid-cols-7' : 'lg:grid-cols-6'
+              canEditPricing ? 'lg:grid-cols-7' : 'lg:grid-cols-6'
             }`}
           >
             {[
@@ -853,7 +936,7 @@ export const AdminCampaignPage: React.FC = () => {
               { label: 'ظرفیت باقی‌مانده', value: remainingCapacity, icon: Flame, accent: 'text-[#EAD8B0]' },
               { label: 'بازدید جشنواره', value: state.pageViews, icon: Eye, accent: 'text-[#F5F0E6]' },
               { label: 'کلیک تبلیغات', value: totalAdClicks, icon: MousePointerClick, accent: 'text-[#F5F0E6]' },
-              ...(isSuperAdmin
+              ...(canEditPricing
                 ? [{ label: 'هزینه هر لید (CPL)', value: avgCpl, icon: Wallet, accent: 'text-[#EAD8B0]' }]
                 : []),
             ].map((kpi) => {
@@ -878,8 +961,104 @@ export const AdminCampaignPage: React.FC = () => {
           </section>
 
       {/* TAB 1: LEADS (With Channel Tracking Links, Source Filter & Full Manual Lead CRUD) */}
-      {activeTab === 'leads' && (
+      {activeTab === 'leads' && hasPerm('leads') && (
         <div role="tabpanel" className="mt-6 space-y-5">
+          {/* CRM Integration & Sync Panel for خانم حسینی (CRM Dept), Management & SuperAdmin */}
+          {canSyncCrm && (
+            <section className="luxury-glass rounded-3xl border border-[#4CB75A]/30 p-5">
+              <div className="flex flex-col justify-between gap-4 border-b border-white/10 pb-3.5 sm:flex-row sm:items-center">
+                <div>
+                  <div className="flex items-center gap-2">
+                    <RefreshCw className="h-4 w-4 text-[#86EFAC]" />
+                    <h2 className="text-base font-bold text-[#F5F0E6]">
+                      اتصال مستقیم سایت به نرم‌افزار CRM کلینیک (ویژه بخش امور مشتریان و مدیریت)
+                    </h2>
+                  </div>
+                  <p className="mt-1 text-xs text-[#D8CCBF]/85">
+                    لیدهای جدید و تغییر مراحل پیگیری (۵ تماس و سی‌آر‌ام) به‌صورت خودکار از طریق وب‌هوک به CRM ارسال می‌شوند. سازگار با دیدار، پیام‌گستر، سرو، n8n و هر CRM استاندارد.
+                  </p>
+                </div>
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="rounded-full border border-[#4CB75A]/35 bg-[#4CB75A]/15 px-3 py-1 text-xs font-bold text-[#86EFAC]">
+                    ارسال‌شده به CRM:{' '}
+                    {formatFa(
+                      state.leads.filter((l) => l.crmStatus === 'ارسال‌شده به CRM').length
+                    )}{' '}
+                    از {formatFa(state.leads.length)}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={handleBulkSyncCrm}
+                    className="btn-champagne inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-bold"
+                  >
+                    <RefreshCw className="h-3.5 w-3.5" />
+                    <span>ارسال یکجای لیدهای در صف به CRM</span>
+                  </button>
+                </div>
+              </div>
+
+              <div className="mt-3.5 grid gap-3 sm:grid-cols-12 sm:items-end">
+                <div className="sm:col-span-6">
+                  <label className="mb-1 block text-[11px] text-[#D8CCBF]">
+                    آدرس وب‌هوک دریافت لید در CRM کلینیک (Webhook URL)
+                  </label>
+                  <input
+                    type="url"
+                    dir="ltr"
+                    value={state.crmWebhookUrl}
+                    onChange={(e) =>
+                      updateState((prev) => ({ ...prev, crmWebhookUrl: e.target.value }))
+                    }
+                    placeholder="https://crm.clinicavida.ir/api/webhooks/leads"
+                    className="w-full rounded-xl border border-white/15 bg-black/45 px-3 py-2 text-left text-xs text-[#F5F0E6]"
+                  />
+                </div>
+                <div className="sm:col-span-3">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setCrmSyncMsg('در حال ذخیره و تست اتصال وب‌هوک CRM...');
+                      fetch('/api/admin/crm/test', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({
+                          crmWebhookUrl: state.crmWebhookUrl,
+                          saveUrl: true,
+                        }),
+                      })
+                        .then((r) => r.json())
+                        .then((res) => {
+                          if (res?.state) updateState(() => res.state);
+                          setCrmSyncMsg(
+                            res?.message || 'آدرس وب‌هوک CRM ذخیره و بررسی شد.'
+                          );
+                          setTimeout(() => setCrmSyncMsg(''), 5000);
+                        })
+                        .catch(() => {
+                          setCrmSyncMsg('خطا در تست اتصال وب‌هوک CRM.');
+                        });
+                    }}
+                    className="inline-flex w-full items-center justify-center gap-1.5 rounded-xl border border-[#EAD8B0]/35 bg-[#EAD8B0]/15 px-3 py-2 text-xs font-bold text-[#EAD8B0] transition hover:bg-[#EAD8B0] hover:text-[#141712]"
+                  >
+                    <CheckCircle2 className="h-3.5 w-3.5" />
+                    <span>ذخیره و تست اتصال CRM</span>
+                  </button>
+                </div>
+                <div className="sm:col-span-3">
+                  <div className="rounded-xl border border-white/10 bg-black/40 px-3 py-1.5 text-[10px] text-[#D8CCBF]/80">
+                    <div>وب‌سرویس دریافت از سمت CRM:</div>
+                    <code dir="ltr" className="block truncate font-bold text-[#EAD8B0]">
+                      GET /api/crm/leads
+                    </code>
+                  </div>
+                </div>
+              </div>
+
+              {crmSyncMsg && (
+                <div className="mt-2.5 text-xs font-bold text-[#86EFAC]">{crmSyncMsg}</div>
+              )}
+            </section>
+          )}
           {/* 1. Dedicated Gateway Tracking Links Card + Manual Add Lead Button */}
           <section className="luxury-glass rounded-3xl p-6">
             <div className="flex flex-col justify-between gap-4 border-b border-white/10 pb-4 sm:flex-row sm:items-center">
@@ -1270,6 +1449,8 @@ export const AdminCampaignPage: React.FC = () => {
               <AdminLeadsKanban
                 leads={filteredLeads}
                 statuses={LEAD_STATUSES}
+                canSyncCrm={canSyncCrm}
+                onSyncLeadCrm={handleSyncLeadCrm}
                 onMoveLeadStatus={(leadId, nextStatus) => {
                   updateState((prev) => ({
                     ...prev,
@@ -1529,6 +1710,24 @@ export const AdminCampaignPage: React.FC = () => {
                       <span className="rounded-lg bg-[#1E3F29] px-2.5 py-1 text-[11px] font-bold text-[#86EFAC]">
                         {lead.status}
                       </span>
+                      {canSyncCrm && (
+                        <button
+                          type="button"
+                          onClick={() => handleSyncLeadCrm(lead.id)}
+                          className={`inline-flex items-center gap-1 rounded-lg border px-2 py-0.5 text-[10px] font-bold transition ${
+                            lead.crmStatus === 'ارسال‌شده به CRM'
+                              ? 'border-[#4CB75A]/40 bg-[#4CB75A]/15 text-[#86EFAC]'
+                              : 'border-[#EAD8B0]/35 bg-[#EAD8B0]/10 text-[#EAD8B0] hover:bg-[#EAD8B0] hover:text-[#141712]'
+                          }`}
+                        >
+                          <RefreshCw className="h-3 w-3" />
+                          <span>
+                            {lead.crmStatus === 'ارسال‌شده به CRM'
+                              ? 'ارسال‌شده به CRM'
+                              : 'ارسال به CRM'}
+                          </span>
+                        </button>
+                      )}
                     </div>
 
                     {/* Instant Status Dropdown */}
@@ -1636,25 +1835,27 @@ export const AdminCampaignPage: React.FC = () => {
       )}
 
       {/* TAB: CAMPAIGNS CRUD & CHANNEL ATTRIBUTION HISTORY */}
-      {activeTab === 'campaigns' && (
+      {activeTab === 'campaigns' && hasPerm('campaigns') && (
         <AdminCampaignsTab
           state={state}
           actorPayload={actorPayload}
+          canEditPricing={canEditPricing}
           updateState={updateState}
         />
       )}
 
       {/* TAB: SERVICE CATEGORIES CRUD */}
-      {activeTab === 'services' && (
+      {activeTab === 'services' && hasPerm('services') && (
         <AdminServicesTab
           state={state}
           actorPayload={actorPayload}
+          canManageServices={hasPerm('services_manage')}
           updateState={updateState}
         />
       )}
 
       {/* TAB 1.2: DEPARTMENTS, STAFF CRUD & AUDIT LOGS */}
-      {activeTab === 'team' && (
+      {activeTab === 'team' && hasPerm('team') && (
         <div role="tabpanel" className="mt-6 space-y-6">
           {/* 1. Departments / Teams Management (SuperAdmin Full CRUD; Supervisors view their own team) */}
           <section className="luxury-glass rounded-3xl p-6">
@@ -2000,6 +2201,12 @@ export const AdminCampaignPage: React.FC = () => {
                 }
 
                 const deptObj = (state.departments || []).find((d) => d.id === targetDeptId);
+                const finalPerms: PermissionKey[] =
+                  targetRole === 'superadmin'
+                    ? ALL_PERMISSION_KEYS
+                    : staffPermsInput.length > 0
+                    ? staffPermsInput
+                    : defaultPermissionsForRole(targetRole);
                 const newMember: StaffMemberItem = {
                   id: `staff-${Date.now()}`,
                   fullName: cleanName,
@@ -2007,6 +2214,7 @@ export const AdminCampaignPage: React.FC = () => {
                   departmentId: targetDeptId,
                   departmentName: deptObj?.name || userDeptName,
                   role: targetRole,
+                  permissions: finalPerms,
                   createdAtFa: 'آذر ۱۴۰۵',
                 };
 
@@ -2024,6 +2232,7 @@ export const AdminCampaignPage: React.FC = () => {
                     password: cleanPass,
                     departmentId: targetDeptId,
                     role: targetRole,
+                    permissions: finalPerms,
                     actor: actorPayload,
                   }),
                 })
@@ -2104,7 +2313,11 @@ export const AdminCampaignPage: React.FC = () => {
                   {isSuperAdmin ? (
                     <LuxurySelect
                       value={staffRoleInput}
-                      onChange={(val) => setStaffRoleInput(val as StaffRole)}
+                      onChange={(val) => {
+                        const r = val as StaffRole;
+                        setStaffRoleInput(r);
+                        setStaffPermsInput(defaultPermissionsForRole(r));
+                      }}
                       options={(Object.keys(STAFF_ROLE_LABELS) as StaffRole[]).map((r) => ({
                         value: r,
                         label: STAFF_ROLE_LABELS[r],
@@ -2115,6 +2328,42 @@ export const AdminCampaignPage: React.FC = () => {
                       کارشناس / عضو زیرمجموعه تیم
                     </div>
                   )}
+                </div>
+              </div>
+
+              {/* Granular Module Permissions Checkboxes */}
+              <div className="mt-3 rounded-xl border border-white/10 bg-black/35 p-3">
+                <div className="mb-2 text-xs font-bold text-[#EAD8B0]">
+                  انتخاب دقیق بخش‌های فعال در پنل برای این پرسنل:
+                </div>
+                <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
+                  {ALL_PERMISSION_KEYS.filter(
+                    (pk) => isSuperAdmin || !['settings', 'pricing_edit'].includes(pk)
+                  ).map((pk) => {
+                    const checked =
+                      staffRoleInput === 'superadmin' || staffPermsInput.includes(pk);
+                    return (
+                      <label
+                        key={pk}
+                        className="inline-flex cursor-pointer items-center gap-2 rounded-lg border border-white/10 bg-black/30 px-2.5 py-1.5 text-[11px] text-[#F5F0E6]"
+                      >
+                        <input
+                          type="checkbox"
+                          disabled={staffRoleInput === 'superadmin'}
+                          checked={checked}
+                          onChange={(e) => {
+                            setStaffPermsInput((prev) =>
+                              e.target.checked
+                                ? Array.from(new Set([...prev, pk]))
+                                : prev.filter((x) => x !== pk)
+                            );
+                          }}
+                          className="h-3.5 w-3.5 accent-[#4CB75A]"
+                        />
+                        <span>{PERMISSION_LABELS[pk]}</span>
+                      </label>
+                    );
+                  })}
                 </div>
               </div>
 
@@ -2219,12 +2468,17 @@ export const AdminCampaignPage: React.FC = () => {
                           {isSuperAdmin ? (
                             <LuxurySelect
                               value={editStaffDraft.role}
-                              onChange={(val) =>
+                              onChange={(val) => {
+                                const nextR = val as StaffRole;
                                 setEditStaffDraft({
                                   ...editStaffDraft,
-                                  role: val as StaffRole,
-                                })
-                              }
+                                  role: nextR,
+                                  permissions:
+                                    nextR === 'superadmin'
+                                      ? ALL_PERMISSION_KEYS
+                                      : editStaffDraft.permissions,
+                                });
+                              }}
                               options={(Object.keys(STAFF_ROLE_LABELS) as StaffRole[]).map((r) => ({
                                 value: r,
                                 label: STAFF_ROLE_LABELS[r],
@@ -2237,6 +2491,44 @@ export const AdminCampaignPage: React.FC = () => {
                           )}
                         </div>
 
+                        <div className="mt-3 rounded-xl border border-white/10 bg-black/35 p-3">
+                          <div className="mb-2 text-xs font-bold text-[#EAD8B0]">
+                            دسترسی‌های فعال این کاربر:
+                          </div>
+                          <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
+                            {ALL_PERMISSION_KEYS.filter(
+                              (pk) => isSuperAdmin || !['settings', 'pricing_edit'].includes(pk)
+                            ).map((pk) => {
+                              const isChecked =
+                                editStaffDraft.role === 'superadmin' ||
+                                editStaffDraft.permissions.includes(pk);
+                              return (
+                                <label
+                                  key={pk}
+                                  className="inline-flex cursor-pointer items-center gap-2 rounded-lg border border-white/10 bg-black/30 px-2.5 py-1.5 text-[11px] text-[#F5F0E6]"
+                                >
+                                  <input
+                                    type="checkbox"
+                                    disabled={editStaffDraft.role === 'superadmin'}
+                                    checked={isChecked}
+                                    onChange={(e) => {
+                                      const nextPerms = e.target.checked
+                                        ? Array.from(new Set([...editStaffDraft.permissions, pk]))
+                                        : editStaffDraft.permissions.filter((x) => x !== pk);
+                                      setEditStaffDraft({
+                                        ...editStaffDraft,
+                                        permissions: nextPerms,
+                                      });
+                                    }}
+                                    className="h-3.5 w-3.5 accent-[#4CB75A]"
+                                  />
+                                  <span>{PERMISSION_LABELS[pk]}</span>
+                                </label>
+                              );
+                            })}
+                          </div>
+                        </div>
+
                         <div className="mt-3 flex justify-end">
                           <button
                             type="button"
@@ -2244,6 +2536,10 @@ export const AdminCampaignPage: React.FC = () => {
                               const deptObj = (state.departments || []).find(
                                 (d) => d.id === editStaffDraft.departmentId
                               );
+                              const savedPerms =
+                                editStaffDraft.role === 'superadmin'
+                                  ? ALL_PERMISSION_KEYS
+                                  : editStaffDraft.permissions;
                               updateState((prev) => ({
                                 ...prev,
                                 staff: (prev.staff || []).map((item) =>
@@ -2256,6 +2552,7 @@ export const AdminCampaignPage: React.FC = () => {
                                         departmentId: editStaffDraft.departmentId,
                                         departmentName: deptObj?.name || item.departmentName,
                                         role: editStaffDraft.role,
+                                        permissions: savedPerms,
                                       }
                                     : item
                                 ),
@@ -2265,6 +2562,7 @@ export const AdminCampaignPage: React.FC = () => {
                                 headers: { 'Content-Type': 'application/json' },
                                 body: JSON.stringify({
                                   ...editStaffDraft,
+                                  permissions: savedPerms,
                                   actor: actorPayload,
                                 }),
                               })
@@ -2317,6 +2615,19 @@ export const AdminCampaignPage: React.FC = () => {
                             {STAFF_ROLE_LABELS[member.role] || member.role}
                           </span>
                         </div>
+                        <div className="mt-1.5 flex flex-wrap gap-1">
+                          {(member.permissions && member.permissions.length > 0
+                            ? member.permissions
+                            : defaultPermissionsForRole(member.role)
+                          ).map((pk) => (
+                            <span
+                              key={pk}
+                              className="rounded-md border border-white/10 bg-black/35 px-2 py-0.5 text-[10px] text-[#D8CCBF]/85"
+                            >
+                              {PERMISSION_LABELS[pk] || pk}
+                            </span>
+                          ))}
+                        </div>
                       </div>
 
                       {canModifyMember && (
@@ -2331,6 +2642,10 @@ export const AdminCampaignPage: React.FC = () => {
                                 password: '',
                                 departmentId: member.departmentId,
                                 role: member.role,
+                                permissions:
+                                  member.permissions && member.permissions.length > 0
+                                    ? member.permissions
+                                    : defaultPermissionsForRole(member.role),
                               });
                             }}
                             className="inline-flex items-center gap-1 rounded-xl border border-[#EAD8B0]/30 bg-[#EAD8B0]/10 px-3 py-1.5 text-xs font-bold text-[#EAD8B0] hover:bg-[#EAD8B0] hover:text-[#141712]"
@@ -2677,14 +2992,14 @@ export const AdminCampaignPage: React.FC = () => {
       )}
 
       {/* TAB 2: ADS, BUDGET & BANNERS */}
-      {activeTab === 'ads' && (
+      {activeTab === 'ads' && hasPerm('ads') && (
         <div role="tabpanel" className="mt-6 space-y-6">
           {/* Summary Bar */}
           <section className="luxury-glass rounded-3xl p-6">
             <p className="text-xs text-[#D8CCBF]">
               فهرست سایت‌های محلی و استانی و زمان‌بندی را اینجا ثبت کنید تا لینک پیگیری اختصاصی و آمار کلیک و لید هر کانال خودکار محاسبه شود.
             </p>
-            {isSuperAdmin ? (
+            {canEditPricing ? (
               <div className="mt-5 grid grid-cols-2 gap-4 border-y border-white/10 py-4 sm:grid-cols-4">
                 <div>
                   <div className="text-xs text-[#D8CCBF]/75">مجموع بودجهٔ پیشنهادی</div>
@@ -2749,7 +3064,7 @@ export const AdminCampaignPage: React.FC = () => {
                   required
                   className="rounded-xl border border-white/15 bg-black/40 px-3.5 py-2.5 text-left text-xs text-[#F5F0E6]"
                 />
-                {isSuperAdmin && (
+                {canEditPricing && (
                   <>
                     <input
                       type="number"
@@ -2808,18 +3123,18 @@ export const AdminCampaignPage: React.FC = () => {
           {/* Channels Table */}
           <section className="luxury-glass overflow-x-auto rounded-3xl p-6">
             <h2 className="mb-4 text-lg font-bold text-[#F5F0E6]">
-              {isSuperAdmin ? 'جدول کانال‌های تبلیغاتی و CPL زنده' : 'جدول کانال‌های تبلیغاتی و آمار کلیک و لید'}
+              {canEditPricing ? 'جدول کانال‌های تبلیغاتی و CPL زنده' : 'جدول کانال‌های تبلیغاتی و آمار کلیک و لید'}
             </h2>
             <table className="w-full min-w-[640px] border-collapse text-right text-xs">
               <thead>
                 <tr className="border-b border-white/10 text-[#EAD8B0]">
                   <th className="py-3 pr-2">نام رسانه و لینک پیگیری</th>
                   <th className="py-3">وضعیت تأیید</th>
-                  {isSuperAdmin && <th className="py-3">بودجه پیشنهادی</th>}
-                  {isSuperAdmin && <th className="py-3">هزینه واقعی</th>}
+                  {canEditPricing && <th className="py-3">بودجه پیشنهادی</th>}
+                  {canEditPricing && <th className="py-3">هزینه واقعی</th>}
                   <th className="py-3">کلیک</th>
                   <th className="py-3">لید</th>
-                  {isSuperAdmin && <th className="py-3">هزینه هر لید (CPL)</th>}
+                  {canEditPricing && <th className="py-3">هزینه هر لید (CPL)</th>}
                   <th className="py-3">عملیات</th>
                 </tr>
               </thead>
@@ -2847,15 +3162,15 @@ export const AdminCampaignPage: React.FC = () => {
                           {ad.status}
                         </span>
                       </td>
-                      {isSuperAdmin && <td className="py-3.5">{formatFa(ad.proposedBudget)}</td>}
-                      {isSuperAdmin && (
+                      {canEditPricing && <td className="py-3.5">{formatFa(ad.proposedBudget)}</td>}
+                      {canEditPricing && (
                         <td className="py-3.5 font-semibold text-[#EAD8B0]">
                           {formatFa(ad.actualSpend)}
                         </td>
                       )}
                       <td className="py-3.5">{formatFa(ad.clicks)}</td>
                       <td className="py-3.5 font-bold text-[#4CB75A]">{formatFa(adLeadsCount)}</td>
-                      {isSuperAdmin && <td className="py-3.5 font-bold">{cpl}</td>}
+                      {canEditPricing && <td className="py-3.5 font-bold">{cpl}</td>}
                       <td className="py-3.5">
                         <button
                           type="button"
@@ -3120,7 +3435,7 @@ export const AdminCampaignPage: React.FC = () => {
       )}
 
       {/* TAB 4: SETTINGS, DISCOUNTS & CRM (matches settings-general.png & settings-discounts.png) */}
-      {activeTab === 'settings' && (
+      {activeTab === 'settings' && hasPerm('settings') && (
         <div role="tabpanel" className="mt-6">
           <form
             onSubmit={(e) => {
@@ -3136,7 +3451,8 @@ export const AdminCampaignPage: React.FC = () => {
                   totalCapacity: state.totalCapacity,
                   notifyEmail: state.notifyEmail,
                   crmWebhookUrl: state.crmWebhookUrl,
-                  discounts: state.discounts,
+                  ...(crmHmacInput.trim() ? { crmHmacSecret: crmHmacInput.trim() } : {}),
+                  ...(canEditPricing ? { discounts: state.discounts } : {}),
                   ...(gapgptApiKeyInput.trim()
                     ? { gapgptApiKey: gapgptApiKeyInput.trim() }
                     : {}),
@@ -3145,6 +3461,9 @@ export const AdminCampaignPage: React.FC = () => {
                     : {}),
                 }),
               }).catch(() => {});
+              if (crmHmacInput.trim()) {
+                setCrmHmacInput('');
+              }
               if (gapgptApiKeyInput.trim()) {
                 updateState((prev) => ({ ...prev, gapgptApiKeyConfigured: true }));
                 setGapgptApiKeyInput('');
@@ -3437,11 +3756,13 @@ export const AdminCampaignPage: React.FC = () => {
                 </div>
                 <div>
                   <label className="mb-1.5 block text-xs text-[#D8CCBF]">
-                    کلید امضای HMAC-SHA256 (اختیاری — سرآیند X-Avida-Signature)
+                    کلید امضای HMAC-SHA256 / کلید API (اختیاری — سرآیند X-Avida-Signature)
                   </label>
                   <input
                     type="password"
                     dir="ltr"
+                    value={crmHmacInput}
+                    onChange={(e) => setCrmHmacInput(e.target.value)}
                     placeholder="••••••••••••••••"
                     className="w-full rounded-xl border border-white/15 bg-black/40 px-3.5 py-2.5 text-left text-xs text-[#F5F0E6]"
                   />
@@ -3455,30 +3776,49 @@ export const AdminCampaignPage: React.FC = () => {
                       setCrmTestMsg(
                         'نشانی وب‌هوک CRM باید با https:// آغاز شود و دامنهٔ عمومی معتبر داشته باشد.'
                       );
-                    } else {
-                      setCrmTestMsg('اتصال CRM برقرار است · کد پاسخ: 200 OK (زمان پاسخ: ۴۸ میلی‌ثانیه)');
+                      return;
                     }
+                    setCrmTestMsg('در حال ارسال پینگ آزمایشی از سرور آویدا به CRM...');
+                    fetch('/api/admin/crm/test', {
+                      method: 'POST',
+                      headers: { 'Content-Type': 'application/json' },
+                      body: JSON.stringify({
+                        crmWebhookUrl: state.crmWebhookUrl,
+                        crmHmacSecret: crmHmacInput,
+                        saveUrl: true,
+                      }),
+                    })
+                      .then((r) => r.json())
+                      .then((res) => {
+                        setCrmTestMsg(
+                          res?.message || 'تست اتصال CRM انجام شد.'
+                        );
+                      })
+                      .catch(() => {
+                        setCrmTestMsg('خطا در برقراری ارتباط با آدرس وب‌هوک CRM.');
+                      });
                   }}
                   className="luxury-glass-subtle inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-bold text-[#EAD8B0] hover:border-[#EAD8B0]/60"
                 >
                   <RefreshCw className="h-3.5 w-3.5" />
-                  <span>تست اتصال CRM</span>
+                  <span>ذخیره و تست زنده اتصال CRM</span>
                 </button>
                 {crmTestMsg && <span className="text-xs text-[#86EFAC]">{crmTestMsg}</span>}
               </div>
             </section>
 
-            {/* Section 3: Editable Discounts Table (matches settings-discounts.png) */}
+            {/* Section 3: Editable Discounts Table (Restricted to SuperAdmin, Management & Campaign Manager) */}
+            {canEditPricing && (
             <section className="luxury-glass rounded-3xl p-6">
               <h2 className="border-b border-white/10 pb-3 text-lg font-bold text-[#F5F0E6]">
-                ویرایش جدول تخفیفات
+                ویرایش جدول تخفیفات و قیمت‌های پایه (ویژه سوپرادمین، مدیریت و مدیر کمپین)
               </h2>
               <div className="mt-4 divide-y divide-white/10">
                 {state.discounts.map((row) => (
                   <div
                     key={row.id}
                     className={`grid gap-4 py-4 sm:grid-cols-2 ${
-                      isSuperAdmin ? 'lg:grid-cols-4' : 'lg:grid-cols-3'
+                      canEditPricing ? 'lg:grid-cols-4' : 'lg:grid-cols-3'
                     }`}
                   >
                     <div>
@@ -3540,7 +3880,7 @@ export const AdminCampaignPage: React.FC = () => {
                       />
                     </div>
 
-                    {isSuperAdmin && (
+                    {canEditPricing && (
                       <div>
                         <label className="mb-1.5 block text-xs text-[#D8CCBF]">
                           مبلغ پایه (تومان — اختیاری)
@@ -3571,22 +3911,23 @@ export const AdminCampaignPage: React.FC = () => {
                   </div>
                 ))}
               </div>
-
-              <div className="mt-5 flex flex-wrap items-center justify-between gap-4">
-                <button
-                  type="submit"
-                  className="btn-champagne rounded-xl px-6 py-3 text-xs font-bold"
-                >
-                  ذخیرهٔ تنظیمات کمپین
-                </button>
-                {settingsSavedMsg && (
-                  <span className="inline-flex items-center gap-1.5 text-xs font-bold text-[#4CB75A]">
-                    <CheckCircle2 className="h-4 w-4" />
-                    {settingsSavedMsg}
-                  </span>
-                )}
-              </div>
             </section>
+            )}
+
+            <div className="flex flex-wrap items-center justify-between gap-4 rounded-3xl border border-white/10 bg-[#161816] px-6 py-4">
+              <button
+                type="submit"
+                className="btn-champagne rounded-xl px-6 py-3 text-xs font-bold"
+              >
+                ذخیرهٔ تنظیمات کمپین
+              </button>
+              {settingsSavedMsg && (
+                <span className="inline-flex items-center gap-1.5 text-xs font-bold text-[#4CB75A]">
+                  <CheckCircle2 className="h-4 w-4" />
+                  {settingsSavedMsg}
+                </span>
+              )}
+            </div>
           </form>
         </div>
       )}

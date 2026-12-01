@@ -141,6 +141,13 @@ try {
   // Column already exists
 }
 
+// Safe migration: add permissions JSON column to existing staff_users table if missing
+try {
+  db.exec("ALTER TABLE staff_users ADD COLUMN permissions TEXT NOT NULL DEFAULT '[]'");
+} catch {
+  // Column already exists
+}
+
 const DEFAULT_SETTINGS = {
   isActive: true,
   isBlackFridayTheme: true,
@@ -206,66 +213,179 @@ if (!db.prepare('SELECT 1 FROM testimonials LIMIT 1').get()) {
   );
 }
 
-if (!db.prepare('SELECT 1 FROM departments LIMIT 1').get()) {
-  const insD = db.prepare(
-    'INSERT INTO departments (id, name, supervisor_name, supervisor_email, description, created_at) VALUES (?,?,?,?,?,?)'
-  );
-  insD.run(
+export const ALL_PERMISSIONS = [
+  'leads',
+  'campaigns',
+  'services',
+  'services_manage',
+  'team',
+  'testimonials',
+  'ads',
+  'report',
+  'settings',
+  'live_campaign',
+  'pricing_edit',
+  'crm_sync',
+];
+
+const REQUIRED_DEPARTMENTS = [
+  [
     'management',
-    'مدیریت ارشد کلینیک',
-    'مجید عباسیان',
-    'superadmin@clinicavida.ir',
-    'نظارت کل بر کمپین‌ها، تیم‌ها، گزارش‌های مالی و تنظیمات کلینیک آویدا',
-    'آذر ۱۴۰۵'
-  );
-  insD.run(
-    'sales',
-    'فروش، پذیرش و مشاوره',
-    'سرپرست فروش و پذیرش',
-    'admin@clinicavida.ir',
-    'پیگیری لیدهای ورودی، هماهنگی نوبت معاینه حضوری و ثبت مراجعین کلینیک',
-    'آذر ۱۴۰۵'
-  );
-  insD.run(
+    'بخش مدیریت',
+    'خانم کردی',
+    'kordi@clinicavida.ir',
+    'مدیریت کل کمپین‌ها، قیمت‌ها، پرسنل، لاگ عملکرد، هوش مصنوعی و اتصال CRM کلینیک آویدا',
+    'آذر ۱۴۰۵',
+  ],
+  [
     'content',
-    'تولید محتوا و شبکه‌های اجتماعی',
-    'مجید عباسیان',
-    'manager@clinicavida.ir',
-    'مدیریت ویدیوهای رضایت مراجعین، بنرهای تبلیغاتی و لینک‌های اینستاگرام، تلگرام و روبیکا',
-    'آذر ۱۴۰۵'
-  );
+    'بخش تولید محتوا',
+    'خانم مرتضوی',
+    'mortazavi@clinicavida.ir',
+    'سرپرستی تولید محتوا، مدیریت کمپین، خدمات، نمونه‌کارهای ویدیویی آپارات و بنرهای تبلیغاتی (۱ سرپرست و ۲ کارشناس)',
+    'آذر ۱۴۰۵',
+  ],
+  [
+    'crm',
+    'امور مشتریان، تماس و CRM',
+    'خانم حسینی',
+    'hosseini@clinicavida.ir',
+    'بخش ۵ تماس و پیگیری مشاور، مدیریت بورد لیدها و همگام‌سازی مستقیم با نرم‌افزار CRM کلینیک',
+    'آذر ۱۴۰۵',
+  ],
+  [
+    'reception',
+    'بخش پذیرش',
+    'خانم سید النگی و خانم تیموری',
+    'seyedalangi@clinicavida.ir',
+    'هماهنگی نوبت معاینه حضوری، پذیرش مراجعین ارجاع‌شده و ثبت رزرو نهایی درمان',
+    'آذر ۱۴۰۵',
+  ],
+];
+
+const upsertDeptStmt = db.prepare(`
+  INSERT INTO departments (id, name, supervisor_name, supervisor_email, description, created_at)
+  VALUES (?, ?, ?, ?, ?, ?)
+  ON CONFLICT(id) DO UPDATE SET
+    name = CASE WHEN departments.name IN ('مدیریت ارشد کلینیک', 'تولید محتوا و شبکه‌های اجتماعی') THEN excluded.name ELSE departments.name END,
+    supervisor_name = CASE WHEN departments.supervisor_name IN ('مجید عباسیان', 'سرپرست فروش و پذیرش', '') THEN excluded.supervisor_name ELSE departments.supervisor_name END,
+    supervisor_email = CASE WHEN departments.supervisor_email IN ('manager@clinicavida.ir', 'admin@clinicavida.ir', '') THEN excluded.supervisor_email ELSE departments.supervisor_email END,
+    description = CASE WHEN departments.description = '' THEN excluded.description ELSE departments.description END
+`);
+for (const d of REQUIRED_DEPARTMENTS) {
+  upsertDeptStmt.run(...d);
 }
 
-if (!db.prepare('SELECT 1 FROM staff_users LIMIT 1').get()) {
-  const insS = db.prepare(
-    'INSERT INTO staff_users (full_name, email, password, department_id, department_name, role, created_at) VALUES (?,?,?,?,?,?,?)'
-  );
-  insS.run(
-    'مجید عباسیان',
-    'superadmin@clinicavida.ir',
-    'Avida@SuperAdmin1405',
-    'management',
-    'مدیریت ارشد کلینیک',
-    'superadmin',
+const REQUIRED_STAFF_ACCOUNTS = [
+  {
+    fullName: 'سوپرادمین کلینیک آویدا',
+    email: 'superadmin@clinicavida.ir',
+    password: 'Avida@SuperAdmin1405',
+    departmentId: 'management',
+    departmentName: 'بخش مدیریت',
+    role: 'superadmin',
+    permissions: ALL_PERMISSIONS,
+  },
+  {
+    fullName: 'خانم کردی',
+    email: 'kordi@clinicavida.ir',
+    password: 'Avida@Kordi1405',
+    departmentId: 'management',
+    departmentName: 'بخش مدیریت',
+    role: 'superadmin',
+    permissions: ALL_PERMISSIONS,
+  },
+  {
+    fullName: 'خانم مرتضوی',
+    email: 'mortazavi@clinicavida.ir',
+    password: 'Avida@Mortazavi1405',
+    departmentId: 'content',
+    departmentName: 'بخش تولید محتوا',
+    role: 'campaign_manager',
+    permissions: [
+      'leads',
+      'campaigns',
+      'services',
+      'services_manage',
+      'team',
+      'testimonials',
+      'ads',
+      'report',
+      'live_campaign',
+      'pricing_edit',
+    ],
+  },
+  {
+    fullName: 'آقای عباسیان',
+    email: 'abbasian@clinicavida.ir',
+    password: 'Avida@Abbasian1405',
+    departmentId: 'content',
+    departmentName: 'بخش تولید محتوا',
+    role: 'member',
+    permissions: ['services', 'testimonials', 'ads', 'report'],
+  },
+  {
+    fullName: 'خانم ذورقی',
+    email: 'zoraghi@clinicavida.ir',
+    password: 'Avida@Zoraghi1405',
+    departmentId: 'content',
+    departmentName: 'بخش تولید محتوا',
+    role: 'member',
+    permissions: ['ads', 'report'],
+  },
+  {
+    fullName: 'خانم حسینی',
+    email: 'hosseini@clinicavida.ir',
+    password: 'Avida@Hosseini1405',
+    departmentId: 'crm',
+    departmentName: 'امور مشتریان، تماس و CRM',
+    role: 'supervisor',
+    permissions: ['leads', 'report', 'crm_sync'],
+  },
+  {
+    fullName: 'خانم سید النگی',
+    email: 'seyedalangi@clinicavida.ir',
+    password: 'Avida@Alangi1405',
+    departmentId: 'reception',
+    departmentName: 'بخش پذیرش',
+    role: 'member',
+    permissions: ['leads', 'report'],
+  },
+  {
+    fullName: 'خانم تیموری',
+    email: 'teymouri@clinicavida.ir',
+    password: 'Avida@Teymouri1405',
+    departmentId: 'reception',
+    departmentName: 'بخش پذیرش',
+    role: 'member',
+    permissions: ['leads', 'report'],
+  },
+];
+
+const insStaffIgnore = db.prepare(
+  'INSERT OR IGNORE INTO staff_users (full_name, email, password, department_id, department_name, role, permissions, created_at) VALUES (?,?,?,?,?,?,?,?)'
+);
+const updEmptyStaffPerms = db.prepare(
+  "UPDATE staff_users SET permissions = ?, role = ?, department_id = ?, department_name = ? WHERE lower(email) = ? AND (permissions IS NULL OR permissions = '[]' OR permissions = '')"
+);
+for (const acc of REQUIRED_STAFF_ACCOUNTS) {
+  const permJson = JSON.stringify(acc.permissions);
+  insStaffIgnore.run(
+    acc.fullName,
+    acc.email,
+    acc.password,
+    acc.departmentId,
+    acc.departmentName,
+    acc.role,
+    permJson,
     'آذر ۱۴۰۵'
   );
-  insS.run(
-    'مدیر ارشد کمپین',
-    'manager@clinicavida.ir',
-    'Avida@Manager1405',
-    'content',
-    'تولید محتوا و شبکه‌های اجتماعی',
-    'superadmin',
-    'آذر ۱۴۰۵'
-  );
-  insS.run(
-    'سرپرست فروش و پذیرش',
-    'admin@clinicavida.ir',
-    'Avida@Admin1405',
-    'sales',
-    'فروش، پذیرش و مشاوره',
-    'supervisor',
-    'آذر ۱۴۰۵'
+  updEmptyStaffPerms.run(
+    permJson,
+    acc.role,
+    acc.departmentId,
+    acc.departmentName,
+    acc.email.toLowerCase()
   );
 }
 
@@ -468,6 +588,34 @@ export function getDepartments() {
     }));
 }
 
+export function parseStaffPermissions(rawPermissions, role = 'member') {
+  try {
+    const parsed = JSON.parse(rawPermissions || '[]');
+    if (Array.isArray(parsed) && parsed.length > 0) {
+      return parsed;
+    }
+  } catch {
+    // ignore invalid JSON
+  }
+  if (role === 'superadmin') return ALL_PERMISSIONS;
+  if (role === 'campaign_manager') {
+    return [
+      'leads',
+      'campaigns',
+      'services',
+      'services_manage',
+      'team',
+      'testimonials',
+      'ads',
+      'report',
+      'live_campaign',
+      'pricing_edit',
+    ];
+  }
+  if (role === 'supervisor') return ['leads', 'team', 'report', 'crm_sync'];
+  return ['leads', 'report'];
+}
+
 export function getStaffUsers() {
   return db
     .prepare('SELECT * FROM staff_users ORDER BY id ASC')
@@ -480,6 +628,7 @@ export function getStaffUsers() {
       departmentId: r.department_id,
       departmentName: r.department_name,
       role: r.role,
+      permissions: parseStaffPermissions(r.permissions, r.role),
       createdAtFa: r.created_at,
     }));
 }

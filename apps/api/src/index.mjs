@@ -5,6 +5,8 @@ import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import {
   db,
+  ALL_PERMISSIONS,
+  parseStaffPermissions,
   getSettings,
   setSettings,
   getDiscounts,
@@ -46,6 +48,75 @@ function formatNowFa() {
     }).format(new Date());
   } catch {
     return '۱۴۰۵/۰۹/۰۳';
+  }
+}
+
+async function dispatchLeadToCrm(leadRow, eventType = 'lead.created') {
+  if (!leadRow) return { ok: false, skipped: true, statusText: 'در صف ارسال CRM' };
+  const settings = getSettings();
+  const webhookUrl = String(settings.crmWebhookUrl || '').trim();
+  if (!webhookUrl || !/^https?:\/\//i.test(webhookUrl)) {
+    return { ok: false, skipped: true, statusText: 'در صف ارسال CRM' };
+  }
+
+  const payloadObj = {
+    event: eventType,
+    timestamp: new Date().toISOString(),
+    clinic: 'کلینیک دندانپزشکی آویدا گرگان',
+    lead: {
+      id: `lead-${leadRow.id}`,
+      rawId: leadRow.id,
+      fullName: leadRow.full_name,
+      phone: leadRow.phone,
+      treatment: leadRow.treatment,
+      source: leadRow.source,
+      campaignId: leadRow.campaign_id || 'bf-1405',
+      status: leadRow.status,
+      note: leadRow.note || '',
+      createdAtFa: leadRow.created_at,
+      updatedAtFa: leadRow.updated_at,
+    },
+  };
+
+  const bodyStr = JSON.stringify(payloadObj);
+  const headers = {
+    'Content-Type': 'application/json',
+    'User-Agent': 'Avida-Dental-CRM-Bridge/1.0',
+  };
+
+  if (settings.crmHmacSecret) {
+    const sig = crypto
+      .createHmac('sha256', String(settings.crmHmacSecret))
+      .update(bodyStr)
+      .digest('hex');
+    headers['X-Avida-Signature'] = `sha256=${sig}`;
+  }
+
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 6000);
+
+  try {
+    const startedAt = Date.now();
+    const resp = await fetch(webhookUrl, {
+      method: 'POST',
+      headers,
+      body: bodyStr,
+      signal: controller.signal,
+    });
+    clearTimeout(timer);
+    const latencyMs = Date.now() - startedAt;
+    const nextStatus = resp.ok ? 'ارسال‌شده به CRM' : `خطای CRM (${resp.status})`;
+    if (leadRow.id) {
+      db.prepare('UPDATE leads SET crm_status = ? WHERE id = ?').run(nextStatus, leadRow.id);
+    }
+    return { ok: resp.ok, httpStatus: resp.status, latencyMs, statusText: nextStatus };
+  } catch (err) {
+    clearTimeout(timer);
+    const nextStatus = 'خطای اتصال CRM';
+    if (leadRow.id) {
+      db.prepare('UPDATE leads SET crm_status = ? WHERE id = ?').run(nextStatus, leadRow.id);
+    }
+    return { ok: false, error: err?.message || 'timeout', statusText: nextStatus };
   }
 }
 
@@ -207,12 +278,31 @@ app.post('/api/campaign/leads', (req, res) => {
   }
 
   const nowFa = formatNowFa();
-  const crmStatus = settings.crmWebhookUrl ? 'ارسال‌شده به CRM' : 'در صف ارسال CRM';
+  const crmStatus = settings.crmWebhookUrl ? 'در حال ارسال به CRM...' : 'در صف ارسال CRM';
   const activeCampaignId = req.body?.campaignId || getActiveCampaignId();
 
-  db.prepare(
-    'INSERT INTO leads (full_name, phone, treatment, source, campaign_id, status, crm_status, note, consent_at, created_at, updated_at) VALUES (?,?,?,?,?,?,?,?,?,?,?)'
-  ).run(cleanName, normalizedPhone, treatment, source, activeCampaignId, 'جدید', crmStatus, '', nowFa, nowFa, nowFa);
+  const insInfo = db
+    .prepare(
+      'INSERT INTO leads (full_name, phone, treatment, source, campaign_id, status, crm_status, note, consent_at, created_at, updated_at) VALUES (?,?,?,?,?,?,?,?,?,?,?)'
+    )
+    .run(
+      cleanName,
+      normalizedPhone,
+      treatment,
+      source,
+      activeCampaignId,
+      'جدید',
+      crmStatus,
+      '',
+      nowFa,
+      nowFa,
+      nowFa
+    );
+
+  const insertedLead = db.prepare('SELECT * FROM leads WHERE id = ?').get(insInfo.lastInsertRowid);
+  if (settings.crmWebhookUrl && insertedLead) {
+    dispatchLeadToCrm(insertedLead, 'lead.created').catch(() => {});
+  }
 
   return res.status(201).json({
     ok: true,
@@ -405,24 +495,31 @@ app.post('/api/admin/leads', (req, res) => {
 
   const nowFa = formatNowFa();
   const settings = getSettings();
-  const crmStatus = settings.crmWebhookUrl ? 'ارسال‌شده به CRM' : 'در صف ارسال CRM';
+  const crmStatus = settings.crmWebhookUrl ? 'در حال ارسال به CRM...' : 'در صف ارسال CRM';
   const resolvedCampaignId = String(campaignId).trim() || getActiveCampaignId();
 
-  db.prepare(
-    'INSERT INTO leads (full_name, phone, treatment, source, campaign_id, status, crm_status, note, consent_at, created_at, updated_at) VALUES (?,?,?,?,?,?,?,?,?,?,?)'
-  ).run(
-    cleanName,
-    normalizedPhone,
-    treatment,
-    String(source).trim() || 'مراجعه حضوری کلینیک',
-    resolvedCampaignId,
-    status,
-    crmStatus,
-    String(note).trim(),
-    nowFa,
-    nowFa,
-    nowFa
-  );
+  const insManual = db
+    .prepare(
+      'INSERT INTO leads (full_name, phone, treatment, source, campaign_id, status, crm_status, note, consent_at, created_at, updated_at) VALUES (?,?,?,?,?,?,?,?,?,?,?)'
+    )
+    .run(
+      cleanName,
+      normalizedPhone,
+      treatment,
+      String(source).trim() || 'مراجعه حضوری کلینیک',
+      resolvedCampaignId,
+      status,
+      crmStatus,
+      String(note).trim(),
+      nowFa,
+      nowFa,
+      nowFa
+    );
+
+  const manualLead = db.prepare('SELECT * FROM leads WHERE id = ?').get(insManual.lastInsertRowid);
+  if (settings.crmWebhookUrl && manualLead) {
+    dispatchLeadToCrm(manualLead, 'lead.created_manual').catch(() => {});
+  }
 
   const actor = resolveActor(req);
   recordAuditLog({
@@ -506,7 +603,165 @@ app.patch('/api/admin/leads/:id', (req, res) => {
     createdAtFa: nowFa,
   });
 
+  const updatedLead = db.prepare('SELECT * FROM leads WHERE id = ?').get(rawId);
+  if (updatedLead && getSettings().crmWebhookUrl) {
+    dispatchLeadToCrm(updatedLead, 'lead.updated').catch(() => {});
+  }
+
   res.json({ ok: true, state: buildCampaignSnapshot() });
+});
+
+// POST manual 1-click sync of a single lead to CRM (for خانم حسینی & management)
+app.post('/api/admin/leads/:id/sync-crm', async (req, res) => {
+  const rawId = Number(String(req.params.id).replace(/^lead-/, ''));
+  const leadRow = db.prepare('SELECT * FROM leads WHERE id = ?').get(rawId);
+  if (!leadRow) {
+    return res.status(404).json({ ok: false, message: 'لید موردنظر یافت نشد.' });
+  }
+
+  const settings = getSettings();
+  if (!settings.crmWebhookUrl || !/^https?:\/\//i.test(String(settings.crmWebhookUrl).trim())) {
+    return res.status(400).json({
+      ok: false,
+      message: 'ابتدا آدرس وب‌هوک CRM را در بخش اتصال CRM وارد و ذخیره کنید.',
+    });
+  }
+
+  const result = await dispatchLeadToCrm(leadRow, 'lead.manual_sync');
+  const actor = resolveActor(req);
+  recordAuditLog({
+    ...actor,
+    actionType: 'crm_sync',
+    actionTitle: 'ارسال مستقیم لید به CRM',
+    details: `لید: ${leadRow.full_name} (${leadRow.phone}) | نتیجه: ${result.statusText}`,
+    createdAtFa: formatNowFa(),
+  });
+
+  return res.json({
+    ok: result.ok,
+    crmStatus: result.statusText,
+    message: result.ok
+      ? `اطلاعات «${leadRow.full_name}» با موفقیت به CRM ارسال شد.`
+      : `خطا در ارسال به CRM (${result.statusText}). آدرس وب‌هوک را بررسی کنید.`,
+    state: buildCampaignSnapshot(),
+  });
+});
+
+// POST bulk sync all unsent leads to CRM
+app.post('/api/admin/crm/sync-all', async (req, res) => {
+  const settings = getSettings();
+  if (!settings.crmWebhookUrl || !/^https?:\/\//i.test(String(settings.crmWebhookUrl).trim())) {
+    return res.status(400).json({
+      ok: false,
+      message: 'ابتدا آدرس وب‌هوک CRM کلینیک را ثبت کنید.',
+    });
+  }
+
+  const unsent = db
+    .prepare("SELECT * FROM leads WHERE crm_status != 'ارسال‌شده به CRM' ORDER BY id DESC LIMIT 100")
+    .all();
+
+  let sentCount = 0;
+  for (const row of unsent) {
+    const r = await dispatchLeadToCrm(row, 'lead.bulk_sync');
+    if (r.ok) sentCount++;
+  }
+
+  const actor = resolveActor(req);
+  recordAuditLog({
+    ...actor,
+    actionType: 'crm_bulk_sync',
+    actionTitle: 'همگام‌سازی گروهی لیدها با CRM',
+    details: `ارسال موفق ${sentCount} از ${unsent.length} لید در صف به CRM`,
+    createdAtFa: formatNowFa(),
+  });
+
+  return res.json({
+    ok: true,
+    sentCount,
+    totalAttempted: unsent.length,
+    message:
+      unsent.length === 0
+        ? 'تمام لیدها قبلاً با CRM همگام‌سازی شده‌اند.'
+        : `${sentCount} از ${unsent.length} لید با موفقیت به نرم‌افزار CRM ارسال شد.`,
+    state: buildCampaignSnapshot(),
+  });
+});
+
+// POST live CRM webhook ping test + quick save of CRM URL for CRM supervisor
+app.post('/api/admin/crm/test', async (req, res) => {
+  const { crmWebhookUrl, crmHmacSecret, saveUrl = false } = req.body || {};
+  const settings = getSettings();
+  const targetUrl = String(crmWebhookUrl ?? settings.crmWebhookUrl ?? '').trim();
+
+  if (!targetUrl || !/^https?:\/\//i.test(targetUrl)) {
+    return res.status(400).json({
+      ok: false,
+      message: 'نشانی وب‌هوک CRM باید با https:// آغاز شود.',
+    });
+  }
+
+  if (saveUrl) {
+    setSettings({
+      crmWebhookUrl: targetUrl,
+      ...(typeof crmHmacSecret === 'string' && crmHmacSecret.trim()
+        ? { crmHmacSecret: crmHmacSecret.trim() }
+        : {}),
+    });
+  }
+
+  const testLead = {
+    id: 0,
+    full_name: 'تست اتصال CRM کلینیک آویدا',
+    phone: '09114845030',
+    treatment: 'both',
+    source: 'تست پنل مدیریت آویدا',
+    campaign_id: 'bf-1405',
+    status: 'تماس و پیگیری',
+    note: 'پینگ آزمایشی اتصال سایت به CRM (امور مشتریان)',
+    created_at: formatNowFa(),
+    updated_at: formatNowFa(),
+  };
+
+  // Temporarily ensure dispatch uses targetUrl
+  const prevUrl = settings.crmWebhookUrl;
+  if (!saveUrl && targetUrl !== prevUrl) {
+    setSettings({ crmWebhookUrl: targetUrl });
+  }
+  const result = await dispatchLeadToCrm(testLead, 'crm.ping_test');
+  if (!saveUrl && targetUrl !== prevUrl) {
+    setSettings({ crmWebhookUrl: prevUrl });
+  }
+
+  return res.json({
+    ok: result.ok,
+    httpStatus: result.httpStatus || 0,
+    latencyMs: result.latencyMs || 0,
+    message: result.ok
+      ? `اتصال CRM برقرار است · کد پاسخ: ${result.httpStatus} OK (${result.latencyMs}ms)`
+      : `عدم دریافت پاسخ ۲۰۰ از وب‌هوک CRM (${result.statusText})`,
+    state: buildCampaignSnapshot(),
+  });
+});
+
+// GET pull endpoint so external CRMs (Didar, PayamGostar, n8n, Zapier) can also fetch leads via API key
+app.get('/api/crm/leads', (req, res) => {
+  const settings = getSettings();
+  const configuredSecret = String(settings.crmHmacSecret || '').trim();
+  if (configuredSecret) {
+    const authHeader = String(req.headers.authorization || '').replace(/^Bearer\s+/i, '').trim();
+    const apiKeyQuery = String(req.query.api_key || '').trim();
+    if (authHeader !== configuredSecret && apiKeyQuery !== configuredSecret) {
+      return res.status(401).json({ ok: false, error: 'کلید دسترسی CRM نامعتبر است.' });
+    }
+  }
+  const rows = db.prepare('SELECT * FROM leads ORDER BY id DESC LIMIT 500').all().map(mapLead);
+  return res.json({
+    ok: true,
+    clinic: 'کلینیک دندانپزشکی آویدا',
+    count: rows.length,
+    leads: rows,
+  });
 });
 
 // DELETE lead
@@ -852,8 +1107,9 @@ app.post('/api/admin/staff', (req, res) => {
     fullName = '',
     email = '',
     password = '',
-    departmentId = 'sales',
+    departmentId = 'reception',
     role = 'member',
+    permissions,
   } = req.body || {};
 
   const cleanName = String(fullName).trim();
@@ -874,15 +1130,27 @@ app.post('/api/admin/staff', (req, res) => {
   }
 
   const dept = db.prepare('SELECT name FROM departments WHERE id = ?').get(departmentId);
-  const deptName = dept?.name || 'فروش، پذیرش و مشاوره';
+  const deptName = dept?.name || 'بخش پذیرش';
   const nowFa = formatNowFa();
+  const resolvedPerms = Array.isArray(permissions) && permissions.length > 0
+    ? permissions
+    : parseStaffPermissions('[]', role);
 
   db.prepare(
-    'INSERT INTO staff_users (full_name, email, password, department_id, department_name, role, created_at) VALUES (?,?,?,?,?,?,?)'
-  ).run(cleanName, cleanEmail, cleanPass, departmentId, deptName, role, nowFa);
+    'INSERT INTO staff_users (full_name, email, password, department_id, department_name, role, permissions, created_at) VALUES (?,?,?,?,?,?,?,?)'
+  ).run(
+    cleanName,
+    cleanEmail,
+    cleanPass,
+    departmentId,
+    deptName,
+    role,
+    JSON.stringify(resolvedPerms),
+    nowFa
+  );
 
-  // If role is supervisor, also update department supervisor
-  if (role === 'supervisor') {
+  // If role is supervisor or campaign_manager, also update department supervisor
+  if (role === 'supervisor' || role === 'campaign_manager') {
     db.prepare(
       'UPDATE departments SET supervisor_name = ?, supervisor_email = ? WHERE id = ?'
     ).run(cleanName, cleanEmail, departmentId);
@@ -903,7 +1171,7 @@ app.post('/api/admin/staff', (req, res) => {
 // PATCH update staff member
 app.patch('/api/admin/staff/:id', (req, res) => {
   const rawId = Number(String(req.params.id).replace(/^staff-/, ''));
-  const { fullName, email, password, departmentId, role } = req.body || {};
+  const { fullName, email, password, departmentId, role, permissions } = req.body || {};
   const existing = db.prepare('SELECT * FROM staff_users WHERE id = ?').get(rawId);
   if (!existing) {
     return res.status(404).json({ ok: false, message: 'کاربر یافت نشد.' });
@@ -922,12 +1190,15 @@ app.patch('/api/admin/staff/:id', (req, res) => {
   const dept = db.prepare('SELECT name FROM departments WHERE id = ?').get(nextDeptId);
   const nextDeptName = dept?.name || existing.department_name;
   const nextRole = typeof role === 'string' && role.trim() ? role.trim() : existing.role;
+  const nextPermsJson = Array.isArray(permissions)
+    ? JSON.stringify(permissions)
+    : existing.permissions || JSON.stringify(parseStaffPermissions('[]', nextRole));
 
   db.prepare(
-    'UPDATE staff_users SET full_name = ?, email = ?, password = ?, department_id = ?, department_name = ?, role = ? WHERE id = ?'
-  ).run(nextName, nextEmail, nextPass, nextDeptId, nextDeptName, nextRole, rawId);
+    'UPDATE staff_users SET full_name = ?, email = ?, password = ?, department_id = ?, department_name = ?, role = ?, permissions = ? WHERE id = ?'
+  ).run(nextName, nextEmail, nextPass, nextDeptId, nextDeptName, nextRole, nextPermsJson, rawId);
 
-  if (nextRole === 'supervisor') {
+  if (nextRole === 'supervisor' || nextRole === 'campaign_manager') {
     db.prepare(
       'UPDATE departments SET supervisor_name = ?, supervisor_email = ? WHERE id = ?'
     ).run(nextName, nextEmail, nextDeptId);
@@ -937,7 +1208,7 @@ app.patch('/api/admin/staff/:id', (req, res) => {
   recordAuditLog({
     ...actor,
     actionType: 'staff_update',
-    actionTitle: 'ویرایش اطلاعات عضو مجموعه',
+    actionTitle: 'ویرایش اطلاعات و دسترسی عضو مجموعه',
     details: `نام: ${nextName} (${nextEmail}) | تیم: ${nextDeptName} | نقش: ${nextRole}`,
     createdAtFa: formatNowFa(),
   });
@@ -1117,6 +1388,12 @@ app.post('/api/auth/login', (req, res) => {
     ? 'مدیریت ارشد کلینیک'
     : 'فروش، پذیرش و مشاوره';
 
+  const matchedPermissions = isDbStaffValid
+    ? parseStaffPermissions(dbStaff.permissions, matchedRole)
+    : isSuper
+    ? ALL_PERMISSIONS
+    : ['leads', 'report'];
+
   const token = crypto.randomBytes(24).toString('hex');
   const tokenHash = crypto.createHash('sha256').update(token).digest('hex');
   db.prepare('INSERT INTO sessions (token_hash, email, expires_at) VALUES (?, ?, ?)').run(
@@ -1144,6 +1421,7 @@ app.post('/api/auth/login', (req, res) => {
     displayName: matchedName,
     departmentId: matchedDeptId,
     departmentName: matchedDeptName,
+    permissions: matchedPermissions,
     token,
     state: buildCampaignSnapshot(),
   });
