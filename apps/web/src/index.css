@@ -403,6 +403,7 @@
 }
 
 .admin-theme-light [class*="bg-[#0E100E]"],
+.admin-theme-light [class*="bg-black/25"],
 .admin-theme-light [class*="bg-black/30"],
 .admin-theme-light [class*="bg-black/35"],
 .admin-theme-light [class*="bg-black/40"],
@@ -410,6 +411,24 @@
 .admin-theme-light [class*="bg-black/50"] {
   background-color: #f8f6f1 !important;
   border-color: #d5ccb9 !important;
+}
+
+.admin-theme-light .offer-highlight-card,
+.admin-theme-light [class*="bg-[#252119]"] {
+  background: linear-gradient(135deg, #fbf7ec 0%, #f4ecda 100%) !important;
+  border-color: #d4be92 !important;
+}
+
+.admin-theme-light .chat-bubble-user {
+  background-color: #e4f6ea !important;
+  border-color: #8fd4a3 !important;
+  color: #0e2e19 !important;
+}
+
+.admin-theme-light .chat-bubble-bot {
+  background-color: #ffffff !important;
+  border-color: #d6c8ae !important;
+  color: #141a16 !important;
 }
 
 /* Inputs & Textareas in Light Theme */

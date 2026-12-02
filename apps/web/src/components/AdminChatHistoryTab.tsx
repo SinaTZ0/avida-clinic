@@ -191,7 +191,7 @@ export const AdminChatHistoryTab: React.FC<AdminChatHistoryTabProps> = ({
         </div>
 
         {analytics.sortedTopics.length === 0 ? (
-          <div className="mt-5 rounded-2xl border border-dashed border-white/15 bg-black/25 p-6 text-center text-xs text-[#D8CCBF]/80">
+          <div className="mt-5 rounded-2xl border border-dashed border-white/15 bg-black/30 p-6 text-center text-xs text-[#D8CCBF]">
             هنوز مکالمه‌ای در چت‌بات ثبت نشده است. به محض اینکه مراجعین در سایت از «لبخند یار» سوال بپرسند، دسته‌بندی سوالات پرتکرار و پیشنهاد آفر به‌صورت زنده اینجا نمایش داده می‌شود.
           </div>
         ) : (
@@ -445,7 +445,7 @@ export const AdminChatHistoryTab: React.FC<AdminChatHistoryTabProps> = ({
                   </div>
 
                   {/* Smart Recommended Offer + Custom Offer Save + 1-Click WhatsApp Pitch */}
-                  <div className="mt-3 rounded-2xl border border-[#EAD8B0]/30 bg-[#1B1914] p-3.5">
+                  <div className="offer-highlight-card mt-3 rounded-2xl border border-[#EAD8B0]/35 bg-[#252119] p-3.5">
                     <div className="mb-1.5 flex items-center gap-1.5 text-xs font-bold text-[#EAD8B0]">
                       <Gift className="h-4 w-4 text-[#4CB75A]" />
                       <span>آفر پیشنهادی اختصاصی برای این کاربر (قابل ویرایش و ارسال):</span>
@@ -519,17 +519,17 @@ export const AdminChatHistoryTab: React.FC<AdminChatHistoryTabProps> = ({
 
                   {/* Expanded Full Chat Bubble Transcript */}
                   {isOpen && (
-                    <div className="mt-3 space-y-2.5 rounded-2xl border border-white/10 bg-black/45 p-4">
-                      <div className="flex items-center gap-1.5 border-b border-white/10 pb-2 text-xs font-bold text-[#EAD8B0]">
+                    <div className="mt-3 space-y-3 rounded-2xl border border-white/12 bg-black/35 p-4">
+                      <div className="flex items-center gap-1.5 border-b border-white/10 pb-2.5 text-xs font-bold text-[#EAD8B0]">
                         <Sparkles className="h-3.5 w-3.5" />
                         <span>متن کامل گفتگو با چت‌بات لبخند یار:</span>
                       </div>
                       {(session.messages || []).length === 0 ? (
-                        <p className="text-xs text-[#D8CCBF]/70">
+                        <p className="text-xs text-[#D8CCBF]">
                           کاربر بدون ارسال پیام متنی، مستقیماً فرم شماره تماس داخل چت‌بات را تکمیل کرده است.
                         </p>
                       ) : (
-                        <div className="max-h-[340px] space-y-2.5 overflow-y-auto pr-1">
+                        <div className="max-h-[380px] space-y-3 overflow-y-auto pr-1">
                           {session.messages.map((m, i) => (
                             <div
                               key={`${session.sessionId}-m-${i}`}
@@ -538,19 +538,25 @@ export const AdminChatHistoryTab: React.FC<AdminChatHistoryTabProps> = ({
                               }`}
                             >
                               <div
-                                className={`max-w-[85%] rounded-2xl px-3.5 py-2 text-xs leading-relaxed ${
+                                className={`max-w-[85%] rounded-2xl px-4 py-2.5 text-xs leading-6 shadow-sm ${
                                   m.sender === 'user'
-                                    ? 'rounded-tr-sm border border-[#4CB75A]/35 bg-[#1D4029] text-white'
-                                    : 'rounded-tl-sm border border-[#EAD8B0]/20 bg-[#1A1C19] text-[#F5F0E6]'
+                                    ? 'chat-bubble-user rounded-tr-sm border border-[#4CB75A]/45 bg-[#1E3F29] text-[#F5F0E6]'
+                                    : 'chat-bubble-bot rounded-tl-sm border border-[#EAD8B0]/25 bg-[#161816] text-[#F5F0E6]'
                                 }`}
                               >
-                                <div className="mb-0.5 flex items-center justify-between gap-3 text-[10px] opacity-75">
-                                  <span className="font-bold">
+                                <div className="mb-1 flex items-center justify-between gap-4 border-b border-white/10 pb-1 text-[11px]">
+                                  <span
+                                    className={`font-bold ${
+                                      m.sender === 'user' ? 'text-[#86EFAC]' : 'text-[#EAD8B0]'
+                                    }`}
+                                  >
                                     {m.sender === 'user' ? 'سوال کاربر:' : 'پاسخ لبخند یار:'}
                                   </span>
-                                  {m.timeFa && <span>{m.timeFa}</span>}
+                                  {m.timeFa && (
+                                    <span className="text-[10px] text-[#D8CCBF]">{m.timeFa}</span>
+                                  )}
                                 </div>
-                                <div>{m.text}</div>
+                                <div className="font-medium">{m.text}</div>
                               </div>
                             </div>
                           ))}
