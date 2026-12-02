@@ -71,6 +71,24 @@ const blackFridayRoute = createRoute({
   component: BlackFridayPage,
 });
 
+const campaignSlugRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/campaign/$slug',
+  component: BlackFridayPage,
+});
+
+const campaignShortRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/c/$slug',
+  component: BlackFridayPage,
+});
+
+const offerRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/offer',
+  component: BlackFridayPage,
+});
+
 const servicesRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/services',
@@ -142,12 +160,22 @@ const AdRedirectComponent: React.FC = () => {
       ads: state.ads.map((a) => (a.code === code ? { ...a, clicks: a.clicks + 1 } : a)),
     });
     fetch(`/api/campaign/ad-click/${encodeURIComponent(code)}`, { method: 'POST' }).catch(() => {});
-    window.location.replace(`/black-friday?utm_source=${encodeURIComponent(code)}&utm_medium=banner`);
+    const activeCmp =
+      (state.campaigns || []).find((c) => c.status === 'فعال') || state.campaigns?.[0];
+    const targetPath =
+      activeCmp && activeCmp.slug && activeCmp.slug !== 'black-friday-1405'
+        ? `/campaign/${encodeURIComponent(activeCmp.slug)}`
+        : '/offer';
+    window.location.replace(
+      `${targetPath}?utm_source=${encodeURIComponent(code)}&utm_medium=banner${
+        activeCmp?.slug ? `&utm_campaign=${encodeURIComponent(activeCmp.slug)}` : ''
+      }`
+    );
   }, [code, navigate]);
 
   return (
     <div className="mx-auto max-w-md px-4 py-16 text-center text-sm text-[#EAD8B0]">
-      در حال انتقال به صفحه جشنواره بلک فرایدی...
+      در حال انتقال به صفحه طرح ویژه کلینیک آویدا...
     </div>
   );
 };
@@ -161,6 +189,9 @@ const adRedirectRoute = createRoute({
 const routeTree = rootRoute.addChildren([
   indexRoute,
   blackFridayRoute,
+  campaignSlugRoute,
+  campaignShortRoute,
+  offerRoute,
   servicesRoute,
   serviceDetailRoute,
   testimonialsRoute,

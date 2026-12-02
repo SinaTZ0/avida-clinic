@@ -1,22 +1,70 @@
 import React, { useEffect } from 'react';
-import { ArrowDown, CheckCircle2, PhoneCall, Gift, Sparkles } from 'lucide-react';
+import { useLocation } from '@tanstack/react-router';
+import { ArrowDown, CheckCircle2, PhoneCall, Gift } from 'lucide-react';
 import {
   BLACK_FRIDAY_STEPS,
   CAMPAIGN_CONFIG,
   CLINIC_INFO,
 } from '../data/clinic';
-import { useCampaignStore } from '../data/campaignStore';
+import { captureUrlTrackingSource, useCampaignStore } from '../data/campaignStore';
 import { CountdownCard } from '../components/CountdownCard';
 import { LeadForm } from '../components/LeadForm';
 import { DiscountVisualizerCard, formatFa } from '../components/AnimatedCounter';
 
+function formatIsoDateFa(isoStr?: string, fallback = ''): string {
+  if (!isoStr) return fallback;
+  try {
+    const d = new Date(isoStr);
+    if (Number.isNaN(d.getTime())) return fallback;
+    return new Intl.DateTimeFormat('fa-IR', {
+      year: 'numeric',
+      month: 'long',
+      day: 'numeric',
+    }).format(d);
+  } catch {
+    return fallback;
+  }
+}
+
 export const BlackFridayPage: React.FC = () => {
+  const location = useLocation();
   const { state, remainingCapacity, isCapacityFull, maxDiscount, updateState } =
     useCampaignStore();
 
+  // Resolve requested campaign from /campaign/:slug, /c/:slug, or ?utm_campaign=...
+  const matchedCampaign = React.useMemo(() => {
+    const pathMatch = location.pathname.match(/^\/(?:campaign|c)\/([^/?#]+)/i);
+    const slugFromPath = pathMatch?.[1] ? decodeURIComponent(pathMatch[1]).trim() : '';
+    const searchParams = new URLSearchParams(location.search || '');
+    const utmCmp = (searchParams.get('utm_campaign') || searchParams.get('campaign') || '').trim();
+    const targetKey = slugFromPath || utmCmp;
+
+    if (targetKey) {
+      const exact = (state.campaigns || []).find(
+        (c) =>
+          c.slug.toLowerCase() === targetKey.toLowerCase() ||
+          c.id.toLowerCase() === targetKey.toLowerCase()
+      );
+      if (exact) return exact;
+    }
+    if (location.pathname === '/black-friday') {
+      return (
+        (state.campaigns || []).find((c) => c.id === 'bf-1405') ||
+        (state.campaigns || [])[0] ||
+        null
+      );
+    }
+    return (
+      (state.campaigns || []).find((c) => c.status === 'فعال') ||
+      (state.campaigns || [])[0] ||
+      null
+    );
+  }, [location.pathname, location.search, state.campaigns]);
+
   useEffect(() => {
+    captureUrlTrackingSource();
     try {
-      const k = 'avida:bf-pageview-counted';
+      const k = `avida:pageview:${matchedCampaign?.slug || 'main'}`;
       if (!sessionStorage.getItem(k)) {
         sessionStorage.setItem(k, '1');
         updateState((prev) => ({ ...prev, pageViews: prev.pageViews + 1 }));
@@ -25,15 +73,24 @@ export const BlackFridayPage: React.FC = () => {
     } catch {
       // ignore
     }
-  }, []);
+  }, [matchedCampaign?.slug]);
+
+  const isBfCampaign =
+    !matchedCampaign || matchedCampaign.slug.toLowerCase().includes('black-friday');
+
+  const displayMaxDiscount = matchedCampaign?.maxDiscount || maxDiscount;
+  const displayTotalCap = matchedCampaign?.totalCapacity || state.totalCapacity;
+  const displayRemaining = Math.min(remainingCapacity, displayTotalCap);
+  const startFa = formatIsoDateFa(matchedCampaign?.startDate, '۱ آذر ۱۴۰۵');
+  const endFa = formatIsoDateFa(matchedCampaign?.endDate, CAMPAIGN_CONFIG.endDateLabelFa);
 
   const capacityBadge = isCapacityFull
-    ? 'ظرفیت ویژه جشنواره تکمیل شده است'
-    : `ظرفیت باقی‌مانده: ${formatFa(remainingCapacity)} از ${formatFa(state.totalCapacity)} نفر`;
+    ? 'ظرفیت ویژه کمپین تکمیل شده است'
+    : `ظرفیت باقی‌مانده: ${formatFa(displayRemaining)} از ${formatFa(displayTotalCap)} نفر`;
 
   return (
     <main className="mx-auto max-w-6xl px-4 pb-12 pt-5">
-      {/* Studio-lit Black Friday Hero */}
+      {/* Studio-lit Campaign Hero */}
       <section className="bf-studio-bg relative overflow-hidden rounded-[2.2rem] p-6 sm:p-10 lg:p-12">
         <img
           src="/images/bf/red-ribbon.png"
@@ -47,31 +104,33 @@ export const BlackFridayPage: React.FC = () => {
             <div className="flex flex-wrap items-center gap-2.5">
               <span className="inline-flex items-center gap-1.5 rounded-full bg-[#C81E32] px-3.5 py-1 text-xs font-bold text-white shadow">
                 <Gift className="h-3.5 w-3.5" />
-                <span>تا {formatFa(maxDiscount)}٪ تخفیف ویژه</span>
+                <span>تا {formatFa(displayMaxDiscount)}٪ تخفیف ویژه</span>
               </span>
               <span className="rounded-full border border-[#EAD8B0]/45 bg-black/50 px-3.5 py-1 text-xs font-bold text-[#EAD8B0]">
                 {capacityBadge}
               </span>
-              <button
-                type="button"
-                onClick={() => window.dispatchEvent(new CustomEvent('replay-balloons'))}
-                className="inline-flex items-center gap-1 rounded-full border border-[#EAD8B0]/35 bg-black/40 px-3 py-1 text-xs font-medium text-[#EAD8B0] transition hover:bg-black/60"
-              >
-                <Sparkles className="h-3 w-3" />
-                <span>جشن بادکنک‌ها</span>
-              </button>
             </div>
 
-            <h1 className="mt-5 text-3xl font-bold leading-[1.3] text-[#F5F0E6] sm:text-5xl">
-              جشنواره بلک فرایدی
-              <br />
-              <span className="text-[#EAD8B0]">و روز مادر کلینیک آویدا</span>
-            </h1>
+            {isBfCampaign ? (
+              <h1 className="mt-5 text-3xl font-bold leading-[1.3] text-[#F5F0E6] sm:text-5xl">
+                جشنواره بلک فرایدی
+                <br />
+                <span className="text-[#EAD8B0]">و روز مادر کلینیک آویدا</span>
+              </h1>
+            ) : (
+              <h1 className="mt-5 text-3xl font-bold leading-[1.35] text-[#F5F0E6] sm:text-4xl">
+                {matchedCampaign?.name}
+                <br />
+                <span className="mt-1 inline-block text-2xl text-[#EAD8B0] sm:text-3xl">
+                  کلینیک دندانپزشکی آویدا گرگان
+                </span>
+              </h1>
+            )}
 
             <p className="mt-4 max-w-lg text-sm leading-relaxed text-[#D8CCBF] sm:text-base">
-              شرایط ویژه پرداخت نقدی و اقساطی برای خدمات منتخب ایمپلنت و لمینیت در کلینیک دندانپزشکی
-              آویدا ({CLINIC_INFO.city}). ثبت درخواست در سایت به معنای رزرو قطعی نیست و انتخاب درمان
-              و رزرو نهایی پس از تماس مشاور، معاینه حضوری و تأیید کلینیک انجام می‌شود.
+              {matchedCampaign?.description && !isBfCampaign
+                ? `${matchedCampaign.description} — ثبت درخواست در سایت به معنای رزرو قطعی نیست و انتخاب درمان و رزرو نهایی پس از تماس مشاور و معاینه حضوری انجام می‌شود.`
+                : `شرایط ویژه پرداخت نقدی و اقساطی برای خدمات منتخب ایمپلنت و لمینیت در کلینیک دندانپزشکی آویدا (${CLINIC_INFO.city}). ثبت درخواست در سایت به معنای رزرو قطعی نیست و انتخاب درمان و رزرو نهایی پس از تماس مشاور، معاینه حضوری و تأیید کلینیک انجام می‌شود.`}
             </p>
 
             <div className="mt-6 flex flex-wrap gap-3">
@@ -95,11 +154,11 @@ export const BlackFridayPage: React.FC = () => {
             <div className="mt-6 flex flex-wrap gap-4 text-xs text-[#D8CCBF]">
               <span className="inline-flex items-center gap-1.5">
                 <CheckCircle2 className="h-4 w-4 text-[#EAD8B0]" />
-                بازه جشنواره: {CAMPAIGN_CONFIG.dateLabelFa}
+                شروع طرح: {isBfCampaign ? CAMPAIGN_CONFIG.dateLabelFa : startFa}
               </span>
               <span className="inline-flex items-center gap-1.5">
                 <CheckCircle2 className="h-4 w-4 text-[#EAD8B0]" />
-                پایان: {CAMPAIGN_CONFIG.endDateLabelFa}
+                پایان مهلت: {endFa}
               </span>
             </div>
           </div>
@@ -107,7 +166,7 @@ export const BlackFridayPage: React.FC = () => {
           <div className="bf-impact-band lg:col-span-6">
             <CountdownCard
               ctaHref="#campaign-lead-form"
-              ctaLabel="ثبت درخواست مشاوره در مهلت جشنواره"
+              ctaLabel="ثبت درخواست مشاوره در مهلت طرح"
             />
           </div>
         </div>
@@ -116,9 +175,11 @@ export const BlackFridayPage: React.FC = () => {
       {/* Interactive Discount Cards */}
       <section className="mt-14">
         <div className="mb-6">
-          <span className="text-xs font-semibold text-[#EAD8B0]">پیشنهادهای جشنواره آویدا</span>
+          <span className="text-xs font-semibold text-[#EAD8B0]">پیشنهادهای ویژه کلینیک آویدا</span>
           <h2 className="mt-1 text-2xl font-bold text-[#F5F0E6] sm:text-3xl">
-            درصد تخفیف‌های نقدی و اقساطی بلک فرایدی و روز مادر
+            {isBfCampaign
+              ? 'درصد تخفیف‌های نقدی و اقساطی بلک فرایدی و روز مادر'
+              : `تخفیف‌های نقدی و اقساطی — ${matchedCampaign?.name || 'طرح ویژه آویدا'}`}
           </h2>
           <p className="mt-1.5 text-sm text-[#D8CCBF]/85">
             روی حالت نقدی یا اقساطی هر کارت بزنید تا درصد کسر تخفیف از تعرفه درمان را مشاهده کنید.

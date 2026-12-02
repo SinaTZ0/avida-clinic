@@ -199,9 +199,22 @@ function buildCampaignSnapshot() {
   };
 }
 
-function getActiveCampaignId() {
-  const active = db.prepare("SELECT id FROM campaigns WHERE status = 'فعال' ORDER BY rowid DESC LIMIT 1").get();
+function resolveCampaignIdOrSlug(rawInput = '') {
+  const clean = String(rawInput || '').trim();
+  if (clean) {
+    const byIdOrSlug = db
+      .prepare('SELECT id FROM campaigns WHERE id = ? OR lower(slug) = lower(?) LIMIT 1')
+      .get(clean, clean);
+    if (byIdOrSlug?.id) return byIdOrSlug.id;
+  }
+  const active = db
+    .prepare("SELECT id FROM campaigns WHERE status = 'فعال' ORDER BY rowid DESC LIMIT 1")
+    .get();
   return active?.id || 'bf-1405';
+}
+
+function getActiveCampaignId() {
+  return resolveCampaignIdOrSlug('');
 }
 
 function resolveActor(req) {
@@ -283,7 +296,7 @@ app.post('/api/campaign/leads', (req, res) => {
 
   const nowFa = formatNowFa();
   const crmStatus = settings.crmWebhookUrl ? 'در حال ارسال به CRM...' : 'در صف ارسال CRM';
-  const activeCampaignId = req.body?.campaignId || getActiveCampaignId();
+  const activeCampaignId = resolveCampaignIdOrSlug(req.body?.campaignId || req.body?.campaignSlug || '');
 
   const insInfo = db
     .prepare(

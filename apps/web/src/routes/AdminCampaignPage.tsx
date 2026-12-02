@@ -61,6 +61,7 @@ import {
   defaultPermissionsForRole,
   DepartmentItem,
   formatLeadSourceFa,
+  getActiveCampaignPublicPath,
   getAdminDisplayName,
   getLeadSourceBadgeClass,
   LEAD_SOURCE_CHANNELS,
@@ -687,7 +688,8 @@ export const AdminCampaignPage: React.FC = () => {
               </div>
 
               <div className="mt-2.5 text-sm font-bold text-[#F5F0E6]">
-                جشنواره بلک فرایدی و روز مادر
+                {((state.campaigns || []).find((c) => c.status === 'فعال') || state.campaigns?.[0])
+                  ?.name || 'جشنواره بلک فرایدی و روز مادر'}
               </div>
 
               {/* Visual Remaining Progress Bar */}
@@ -819,13 +821,15 @@ export const AdminCampaignPage: React.FC = () => {
               )}
 
               <div className="mt-3 flex items-center gap-2">
-                <Link
-                  to="/black-friday"
+                <a
+                  href={getActiveCampaignPublicPath(state)}
+                  target="_blank"
+                  rel="noreferrer"
                   className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-full border border-[#EAD8B0]/35 bg-black/45 px-3 py-2 text-[11px] font-bold text-[#EAD8B0] transition hover:bg-[#EAD8B0] hover:text-[#141712]"
                 >
-                  <span>صفحه جشنواره</span>
+                  <span>صفحه کمپین فعال</span>
                   <ExternalLink className="h-3 w-3" />
-                </Link>
+                </a>
                 <a
                   href="/manual/index.html"
                   target="_blank"
@@ -1113,7 +1117,8 @@ export const AdminCampaignPage: React.FC = () => {
                   typeof window !== 'undefined'
                     ? window.location.origin.replace('//admin.', '//')
                     : 'https://clinicavida.ir';
-                const fullUrl = `${publicOrigin}/black-friday?src=${ch.queryValue}`;
+                const activePublicPath = getActiveCampaignPublicPath(state);
+                const fullUrl = `${publicOrigin}${activePublicPath}?src=${ch.queryValue}`;
                 const isCopied = copiedSourceLink === ch.code;
                 const channelCount = state.leads.filter(
                   (l) => formatLeadSourceFa(l.source) === ch.label
@@ -1137,7 +1142,7 @@ export const AdminCampaignPage: React.FC = () => {
                         dir="ltr"
                         className="mt-2 truncate rounded-lg bg-black/50 px-2 py-1 text-[10px] text-[#D8CCBF]/75"
                       >
-                        clinicavida.ir/black-friday?src={ch.queryValue}
+                        clinicavida.ir{activePublicPath}?src={ch.queryValue}
                       </div>
                     </div>
 

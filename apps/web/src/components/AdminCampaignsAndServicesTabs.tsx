@@ -60,6 +60,7 @@ export const AdminCampaignsTab: React.FC<CampaignsTabProps> = ({
   const [description, setDescription] = useState('');
   const [msg, setMsg] = useState('');
   const [copiedId, setCopiedId] = useState<string | null>(null);
+  const [copiedPpcId, setCopiedPpcId] = useState<string | null>(null);
 
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editDraft, setEditDraft] = useState<CampaignRecord | null>(null);
@@ -146,13 +147,15 @@ export const AdminCampaignsTab: React.FC<CampaignsTabProps> = ({
               />
             </div>
             <div>
-              <label className="mb-1 block text-xs text-[#D8CCBF]">شناسه انگلیسی (Slug)</label>
+              <label className="mb-1 block text-xs text-[#D8CCBF]">
+                شناسه انگلیسی آدرس (Slug — مثلاً tpsell)
+              </label>
               <input
                 type="text"
                 dir="ltr"
                 value={slug}
                 onChange={(e) => setSlug(e.target.value)}
-                placeholder="yalda-1405"
+                placeholder="tpsell"
                 className="w-full rounded-xl border border-white/15 bg-black/40 px-3.5 py-2.5 text-left text-xs text-[#F5F0E6]"
               />
             </div>
@@ -386,6 +389,14 @@ export const AdminCampaignsTab: React.FC<CampaignsTabProps> = ({
                             {cmp.startDate} → {cmp.endDate}
                           </span>
                         </span>
+                        <code
+                          dir="ltr"
+                          className="rounded-lg border border-[#EAD8B0]/25 bg-black/40 px-2.5 py-0.5 text-[11px] font-bold text-[#EAD8B0]"
+                        >
+                          {cmp.slug === 'black-friday-1405'
+                            ? '/black-friday'
+                            : `/campaign/${cmp.slug}`}
+                        </code>
                       </div>
                       {cmp.description && (
                         <p className="mt-1.5 text-xs text-[#D8CCBF]/80">{cmp.description}</p>
@@ -395,21 +406,50 @@ export const AdminCampaignsTab: React.FC<CampaignsTabProps> = ({
                     <div className="flex flex-wrap items-center gap-2">
                       <button
                         type="button"
+                        title="کپی لینک صفحه لندینگ اختصاصی این کمپین"
+                        onClick={() => {
+                          const origin =
+                            typeof window !== 'undefined'
+                              ? window.location.origin.replace('//admin.', '//')
+                              : 'https://clinicavida.ir';
+                          const landingPath =
+                            cmp.slug === 'black-friday-1405'
+                              ? `${origin}/black-friday`
+                              : `${origin}/campaign/${cmp.slug}`;
+                          navigator.clipboard?.writeText(landingPath);
+                          setCopiedId(cmp.id);
+                          setTimeout(() => setCopiedId(null), 2200);
+                        }}
+                        className="inline-flex items-center gap-1 rounded-xl border border-[#EAD8B0]/30 bg-[#EAD8B0]/10 px-3 py-1.5 text-xs font-bold text-[#EAD8B0] hover:bg-[#EAD8B0] hover:text-[#141712]"
+                      >
+                        <Copy className="h-3.5 w-3.5" />
+                        <span>
+                          {copiedId === cmp.id ? 'لینک لندینگ کپی شد!' : 'کپی لینک لندینگ کمپین'}
+                        </span>
+                      </button>
+
+                      <button
+                        type="button"
+                        title="کپی لینک صفحه اصلی سایت با کد UTM (مخصوص تپسل، یکتانت و تبلیغات کلیکی)"
                         onClick={() => {
                           const origin =
                             typeof window !== 'undefined'
                               ? window.location.origin.replace('//admin.', '//')
                               : 'https://clinicavida.ir';
                           navigator.clipboard?.writeText(
-                            `${origin}/black-friday?utm_campaign=${cmp.slug}`
+                            `${origin}/?utm_campaign=${cmp.slug}&utm_source=${cmp.slug}`
                           );
-                          setCopiedId(cmp.id);
-                          setTimeout(() => setCopiedId(null), 2000);
+                          setCopiedPpcId(cmp.id);
+                          setTimeout(() => setCopiedPpcId(null), 2200);
                         }}
-                        className="inline-flex items-center gap-1 rounded-xl border border-[#EAD8B0]/30 bg-[#EAD8B0]/10 px-3 py-1.5 text-xs font-bold text-[#EAD8B0] hover:bg-[#EAD8B0] hover:text-[#141712]"
+                        className="inline-flex items-center gap-1 rounded-xl border border-[#4CB75A]/35 bg-[#4CB75A]/15 px-3 py-1.5 text-xs font-bold text-[#86EFAC] hover:bg-[#4CB75A] hover:text-[#061009]"
                       >
                         <Copy className="h-3.5 w-3.5" />
-                        <span>{copiedId === cmp.id ? 'کپی شد!' : 'کپی لینک کمپین'}</span>
+                        <span>
+                          {copiedPpcId === cmp.id
+                            ? 'لینک تبلیغ کلیکی کپی شد!'
+                            : 'کپی لینک سایت (تبلیغات کلیکی)'}
+                        </span>
                       </button>
                       {canEditPricing && (
                         <>

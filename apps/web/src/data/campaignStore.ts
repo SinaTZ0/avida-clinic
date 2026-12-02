@@ -420,11 +420,19 @@ export const LEAD_SOURCE_CHANNELS: LeadSourceChannel[] = [
 ];
 
 const SOURCE_SESSION_KEY = 'avida:tracked-source-v1';
+const CAMPAIGN_SESSION_KEY = 'avida:tracked-campaign-v1';
 
 export function formatLeadSourceFa(rawSource?: string): string {
   const s = (rawSource || '').trim();
   if (!s) return 'ورود مستقیم وب‌سایت';
   const lower = s.toLowerCase();
+  if (lower.includes('tpsell') || lower.includes('tapsell') || lower.includes('تپسل'))
+    return 'تپسل (تبلیغات کلیکی)';
+  if (lower.includes('yektanet') || lower.includes('یکتانت'))
+    return 'یکتانت (تبلیغات کلیکی)';
+  if (lower.includes('google') || lower.includes('gads') || lower.includes('گوگل'))
+    return 'گوگل ادز (تبلیغات کلیکی)';
+  if (lower.includes('divar') || lower.includes('دیوار')) return 'دیوار';
   if (lower.includes('instagram') || lower.includes('اینستا')) return 'اینستاگرام (دایرکت / بیو)';
   if (lower.includes('telegram') || lower.includes('تلگرام')) return 'تلگرام';
   if (lower.includes('whatsapp') || lower.includes('واتساپ')) return 'واتساپ';
@@ -449,11 +457,22 @@ export function captureUrlTrackingSource(): string | null {
   if (typeof window === 'undefined') return null;
   try {
     const params = new URLSearchParams(window.location.search);
+    const utmCampaign = params.get('utm_campaign') || params.get('campaign');
+    const pathMatch = window.location.pathname.match(/^\/(?:campaign|c)\/([^/?#]+)/i);
+    const slugFromPath = pathMatch?.[1] ? decodeURIComponent(pathMatch[1]).trim() : '';
+    const activeSlug = (utmCampaign || slugFromPath || '').trim();
+
+    if (activeSlug) {
+      sessionStorage.setItem(CAMPAIGN_SESSION_KEY, activeSlug);
+      localStorage.setItem(CAMPAIGN_SESSION_KEY, activeSlug);
+    }
+
     const src =
       params.get('src') ||
       params.get('utm_source') ||
       params.get('source') ||
-      params.get('channel');
+      params.get('channel') ||
+      activeSlug;
     const med = params.get('utm_medium');
     if (src && src.trim()) {
       const raw = med ? `${src.trim()} / ${med.trim()}` : src.trim();
@@ -470,6 +489,28 @@ export function captureUrlTrackingSource(): string | null {
   } catch {
     return null;
   }
+}
+
+export function getActiveTrackedCampaignSlug(): string {
+  if (typeof window === 'undefined') return '';
+  try {
+    captureUrlTrackingSource();
+    return (
+      sessionStorage.getItem(CAMPAIGN_SESSION_KEY) ||
+      localStorage.getItem(CAMPAIGN_SESSION_KEY) ||
+      ''
+    );
+  } catch {
+    return '';
+  }
+}
+
+export function getActiveCampaignPublicPath(state: CampaignState): string {
+  const active = (state.campaigns || []).find((c) => c.status === 'فعال') || state.campaigns?.[0];
+  if (!active || !active.slug || active.slug === 'black-friday-1405') {
+    return '/black-friday';
+  }
+  return `/campaign/${active.slug}`;
 }
 
 export function getActiveTrackedSource(fallback = 'ورود مستقیم وب‌سایت'): string {
@@ -925,9 +966,17 @@ export function submitPublicLead(input: {
   phone: string;
   treatment: TreatmentKey;
   source?: string;
+  campaignSlug?: string;
 }): { ok: boolean; duplicate?: boolean; expired?: boolean; full?: boolean; message: string } {
   const state = loadCampaignState();
   const normalized = normalizeIranPhone(input.phone);
+  const trackedSlug = (input.campaignSlug || getActiveTrackedCampaignSlug()).trim();
+  const matchedCampaign = trackedSlug
+    ? (state.campaigns || []).find(
+        (c) => c.id === trackedSlug || c.slug.toLowerCase() === trackedSlug.toLowerCase()
+      )
+    : (state.campaigns || []).find((c) => c.status === 'فعال');
+  const resolvedCampaignId = matchedCampaign?.id || 'bf-1405';
 
   if (!state.isActive || Date.now() >= new Date(state.endIso).getTime()) {
     return {
@@ -960,6 +1009,7 @@ export function submitPublicLead(input: {
     fullName: input.fullName.trim(),
     phone: normalized,
     treatment: input.treatment,
+    campaignId: resolvedCampaignId,
     createdAtFa: 'ثبت‌شده در جشنواره',
     dayFa: 'آذر ۱۴۰۵',
     source: input.source || 'ورود مستقیم',
@@ -981,6 +1031,7 @@ export function submitPublicLead(input: {
       phone: normalized,
       treatment: input.treatment,
       source: input.source || 'ورود مستقیم',
+      campaignId: resolvedCampaignId,
     }),
   })
     .then((r) => r.json())
