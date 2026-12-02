@@ -13,7 +13,6 @@ import { Footer } from './components/Footer';
 import { BlackFridayModal } from './components/BlackFridayModal';
 import { LabkhandyarChat } from './components/LabkhandyarChat';
 import { LuxuryBackdrop } from './components/LuxuryBackdrop';
-import { FallingBalloons } from './components/FallingBalloons';
 import { HomePage } from './routes/HomePage';
 import { BlackFridayPage } from './routes/BlackFridayPage';
 import { ServicesPage } from './routes/ServicesPage';
@@ -45,7 +44,6 @@ const RootLayout: React.FC = () => {
   return (
     <div className="relative min-h-screen text-[#F5F0E6]">
       {!isAdminChromeHidden && <LuxuryBackdrop />}
-      {!isAdminChromeHidden && <FallingBalloons />}
       <div className="relative z-10">
         {!isAdminChromeHidden && <Navbar />}
         <Outlet />

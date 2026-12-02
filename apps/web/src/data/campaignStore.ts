@@ -149,6 +149,7 @@ export function defaultPermissionsForRole(role: StaffRole | 'admin'): Permission
       'testimonials',
       'ads',
       'report',
+      'settings',
       'live_campaign',
       'pricing_edit',
     ];
@@ -621,6 +622,7 @@ const INITIAL_STATE: CampaignState = {
       role: 'campaign_manager',
       permissions: [
         'leads',
+        'chats',
         'campaigns',
         'services',
         'services_manage',
@@ -628,6 +630,7 @@ const INITIAL_STATE: CampaignState = {
         'testimonials',
         'ads',
         'report',
+        'settings',
         'live_campaign',
         'pricing_edit',
       ],
@@ -1070,12 +1073,15 @@ export function resolveUserPermissions(
   staffList: StaffMemberItem[] = []
 ): PermissionKey[] {
   if (!user) return [];
-  if (user.role === 'superadmin') return ALL_PERMISSION_KEYS;
   const cleanEmail = (user.email || '').trim().toLowerCase();
+  if (cleanEmail === 'superadmin@clinicavida.ir' || cleanEmail === 'superadmin') {
+    return ALL_PERMISSION_KEYS;
+  }
   const matched = staffList.find((s) => s.email.toLowerCase() === cleanEmail);
   if (matched?.permissions && matched.permissions.length > 0) {
     return matched.permissions;
   }
+  if (user.role === 'superadmin') return ALL_PERMISSION_KEYS;
   if (user.permissions && user.permissions.length > 0) {
     return user.permissions;
   }

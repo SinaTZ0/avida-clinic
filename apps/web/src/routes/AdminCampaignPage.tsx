@@ -427,8 +427,11 @@ export const AdminCampaignPage: React.FC = () => {
   ];
 
   const isSuperAdmin = user?.role === 'superadmin';
+  const isMasterRoot =
+    (user?.email || '').toLowerCase() === 'superadmin@clinicavida.ir' ||
+    (user?.email || '').toLowerCase() === 'superadmin';
   const userPermissions = resolveUserPermissions(user, state.staff);
-  const hasPerm = (perm: PermissionKey) => isSuperAdmin || userPermissions.includes(perm);
+  const hasPerm = (perm: PermissionKey) => isMasterRoot || userPermissions.includes(perm);
   const canEditPricing = hasPerm('pricing_edit');
   const canLiveCampaign = hasPerm('live_campaign');
   const canSyncCrm = hasPerm('crm_sync');
@@ -2519,15 +2522,17 @@ export const AdminCampaignPage: React.FC = () => {
 
                         <div className="mt-3 rounded-xl border border-white/10 bg-black/35 p-3">
                           <div className="mb-2 text-xs font-bold text-[#EAD8B0]">
-                            دسترسی‌های فعال این کاربر:
+                            دسترسی‌های فعال این کاربر (قابل کم و زیاد کردن):
                           </div>
                           <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
                             {ALL_PERMISSION_KEYS.filter(
                               (pk) => isSuperAdmin || !['settings', 'pricing_edit'].includes(pk)
                             ).map((pk) => {
+                              const isRootMaster =
+                                editStaffDraft.email.trim().toLowerCase() ===
+                                'superadmin@clinicavida.ir';
                               const isChecked =
-                                editStaffDraft.role === 'superadmin' ||
-                                editStaffDraft.permissions.includes(pk);
+                                isRootMaster || editStaffDraft.permissions.includes(pk);
                               return (
                                 <label
                                   key={pk}
@@ -2535,7 +2540,7 @@ export const AdminCampaignPage: React.FC = () => {
                                 >
                                   <input
                                     type="checkbox"
-                                    disabled={editStaffDraft.role === 'superadmin'}
+                                    disabled={isRootMaster}
                                     checked={isChecked}
                                     onChange={(e) => {
                                       const nextPerms = e.target.checked
@@ -2562,10 +2567,14 @@ export const AdminCampaignPage: React.FC = () => {
                               const deptObj = (state.departments || []).find(
                                 (d) => d.id === editStaffDraft.departmentId
                               );
-                              const savedPerms =
-                                editStaffDraft.role === 'superadmin'
-                                  ? ALL_PERMISSION_KEYS
-                                  : editStaffDraft.permissions;
+                              const isRootMaster =
+                                editStaffDraft.email.trim().toLowerCase() ===
+                                'superadmin@clinicavida.ir';
+                              const savedPerms: PermissionKey[] = isRootMaster
+                                ? ALL_PERMISSION_KEYS
+                                : editStaffDraft.permissions.length > 0
+                                ? editStaffDraft.permissions
+                                : ['report'];
                               updateState((prev) => ({
                                 ...prev,
                                 staff: (prev.staff || []).map((item) =>
@@ -2610,12 +2619,19 @@ export const AdminCampaignPage: React.FC = () => {
                     );
                   }
 
+                  const memberPerms: PermissionKey[] =
+                    member.permissions && member.permissions.length > 0
+                      ? member.permissions
+                      : defaultPermissionsForRole(member.role);
+                  const isMasterRootAccount =
+                    member.email.toLowerCase() === 'superadmin@clinicavida.ir';
+
                   return (
                     <div
                       key={member.id}
-                      className="flex flex-col justify-between gap-4 py-4 sm:flex-row sm:items-center"
+                      className="flex flex-col justify-between gap-4 py-4 sm:flex-row sm:items-start"
                     >
-                      <div className="space-y-1">
+                      <div className="min-w-0 flex-1 space-y-2">
                         <div className="flex flex-wrap items-center gap-2">
                           <span className="text-sm font-bold text-[#F5F0E6]">
                             {formatFa(idx + 1)}. {member.fullName}
@@ -2633,6 +2649,8 @@ export const AdminCampaignPage: React.FC = () => {
                             className={`rounded-full px-2.5 py-0.5 text-[11px] font-bold ${
                               member.role === 'superadmin'
                                 ? 'bg-[#C81E32]/25 text-[#FCA5A5]'
+                                : member.role === 'campaign_manager'
+                                ? 'bg-[#EAD8B0]/20 text-[#EAD8B0]'
                                 : member.role === 'supervisor'
                                 ? 'bg-[#4CB75A]/20 text-[#86EFAC]'
                                 : 'bg-white/10 text-[#D8CCBF]'
@@ -2641,19 +2659,118 @@ export const AdminCampaignPage: React.FC = () => {
                             {STAFF_ROLE_LABELS[member.role] || member.role}
                           </span>
                         </div>
-                        <div className="mt-1.5 flex flex-wrap gap-1">
-                          {(member.permissions && member.permissions.length > 0
-                            ? member.permissions
-                            : defaultPermissionsForRole(member.role)
-                          ).map((pk) => (
-                            <span
-                              key={pk}
-                              className="rounded-md border border-white/10 bg-black/35 px-2 py-0.5 text-[10px] text-[#D8CCBF]/85"
-                            >
-                              {PERMISSION_LABELS[pk] || pk}
-                            </span>
-                          ))}
-                        </div>
+
+                        {/* Interactive 1-Click Permission Toggle Matrix for SuperAdmins */}
+                        {isSuperAdmin && !isMasterRootAccount ? (
+                          <div className="rounded-xl border border-white/10 bg-black/30 p-2.5">
+                            <div className="mb-1.5 flex flex-wrap items-center justify-between gap-2 text-[10px]">
+                              <span className="font-bold text-[#EAD8B0]">
+                                کم و زیاد کردن آنی دسترسی‌ها (با کلیک روی هر مورد روشن / خاموش و ذخیره می‌شود):
+                              </span>
+                              <div className="flex items-center gap-1.5">
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    updateState((prev) => ({
+                                      ...prev,
+                                      staff: (prev.staff || []).map((s) =>
+                                        s.id === member.id
+                                          ? { ...s, permissions: ALL_PERMISSION_KEYS }
+                                          : s
+                                      ),
+                                    }));
+                                    fetch(`/api/admin/staff/${member.id}`, {
+                                      method: 'PATCH',
+                                      headers: { 'Content-Type': 'application/json' },
+                                      body: JSON.stringify({
+                                        permissions: ALL_PERMISSION_KEYS,
+                                        actor: actorPayload,
+                                      }),
+                                    })
+                                      .then((r) => r.json())
+                                      .then((res) => {
+                                        if (res?.state) updateState(() => res.state);
+                                      })
+                                      .catch(() => {});
+                                    setStaffMsg({
+                                      type: 'ok',
+                                      text: `تمام دسترسی‌ها برای «${member.fullName}» فعال شد.`,
+                                    });
+                                  }}
+                                  className="rounded-md border border-[#4CB75A]/35 bg-[#4CB75A]/15 px-2 py-0.5 font-bold text-[#86EFAC] hover:bg-[#4CB75A] hover:text-[#061009]"
+                                >
+                                  فعال‌سازی همه
+                                </button>
+                              </div>
+                            </div>
+
+                            <div className="flex flex-wrap gap-1.5">
+                              {ALL_PERMISSION_KEYS.map((pk) => {
+                                const isActivePerm = memberPerms.includes(pk);
+                                return (
+                                  <button
+                                    key={pk}
+                                    type="button"
+                                    onClick={() => {
+                                      let nextPerms = isActivePerm
+                                        ? memberPerms.filter((x) => x !== pk)
+                                        : [...memberPerms, pk];
+                                      if (nextPerms.length === 0) {
+                                        nextPerms = ['report'];
+                                      }
+                                      updateState((prev) => ({
+                                        ...prev,
+                                        staff: (prev.staff || []).map((s) =>
+                                          s.id === member.id
+                                            ? { ...s, permissions: nextPerms }
+                                            : s
+                                        ),
+                                      }));
+                                      fetch(`/api/admin/staff/${member.id}`, {
+                                        method: 'PATCH',
+                                        headers: { 'Content-Type': 'application/json' },
+                                        body: JSON.stringify({
+                                          permissions: nextPerms,
+                                          actor: actorPayload,
+                                        }),
+                                      })
+                                        .then((r) => r.json())
+                                        .then((res) => {
+                                          if (res?.state) updateState(() => res.state);
+                                        })
+                                        .catch(() => {});
+                                      setStaffMsg({
+                                        type: 'ok',
+                                        text: `دسترسی «${PERMISSION_LABELS[pk]}» برای «${member.fullName}» ${
+                                          isActivePerm ? 'غیرفعال شد' : 'فعال شد'
+                                        }.`,
+                                      });
+                                    }}
+                                    className={`inline-flex items-center gap-1 rounded-lg border px-2.5 py-1 text-[10.5px] font-bold transition ${
+                                      isActivePerm
+                                        ? 'border-[#4CB75A]/45 bg-[#1E3F29] text-[#86EFAC] hover:opacity-85'
+                                        : 'border-dashed border-white/15 bg-black/35 text-[#D8CCBF]/65 hover:border-[#EAD8B0]/50 hover:text-[#F5F0E6]'
+                                    }`}
+                                  >
+                                    <span>{isActivePerm ? '✓' : '+'}</span>
+                                    <span>{PERMISSION_LABELS[pk]}</span>
+                                  </button>
+                                );
+                              })}
+                            </div>
+                          </div>
+                        ) : (
+                          <div className="mt-1.5 flex flex-wrap gap-1">
+                            {memberPerms.map((pk) => (
+                              <span
+                                key={pk}
+                                className="rounded-md border border-white/10 bg-black/35 px-2 py-0.5 text-[10px] text-[#D8CCBF]/85"
+                              >
+                                {PERMISSION_LABELS[pk] || pk}
+                              </span>
+                            ))}
+                          </div>
+                        )}
                       </div>
 
                       {canModifyMember && (

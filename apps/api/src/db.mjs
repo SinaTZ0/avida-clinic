@@ -327,6 +327,7 @@ const REQUIRED_STAFF_ACCOUNTS = [
       'testimonials',
       'ads',
       'report',
+      'settings',
       'live_campaign',
       'pricing_edit',
     ],
@@ -405,31 +406,57 @@ for (const acc of REQUIRED_STAFF_ACCOUNTS) {
   );
 }
 
-// Ensure key managers, CRM, and content specialists get 'chats' appended if not yet in their permissions
-const ensureChatPermEmails = [
-  'superadmin@clinicavida.ir',
-  'kordi@clinicavida.ir',
-  'mortazavi@clinicavida.ir',
-  'hosseini@clinicavida.ir',
-  'abbasian@clinicavida.ir',
-  'zoraghi@clinicavida.ir',
-];
-for (const em of ensureChatPermEmails) {
-  const row = db.prepare('SELECT id, permissions FROM staff_users WHERE lower(email) = ?').get(em);
-  if (row) {
+// One-time idempotent migrations (tracked in counters table so SuperAdmin manual edits from the panel are NEVER overwritten on restart!)
+if (!db.prepare("SELECT 1 FROM counters WHERE key = 'perm_migration_chats_v1'").get()) {
+  const ensureChatPermEmails = [
+    'superadmin@clinicavida.ir',
+    'kordi@clinicavida.ir',
+    'mortazavi@clinicavida.ir',
+    'hosseini@clinicavida.ir',
+    'abbasian@clinicavida.ir',
+    'zoraghi@clinicavida.ir',
+  ];
+  for (const em of ensureChatPermEmails) {
+    const row = db.prepare('SELECT id, permissions FROM staff_users WHERE lower(email) = ?').get(em);
+    if (row) {
+      try {
+        const arr = JSON.parse(row.permissions || '[]');
+        if (Array.isArray(arr) && !arr.includes('chats')) {
+          arr.push('chats');
+          db.prepare('UPDATE staff_users SET permissions = ? WHERE id = ?').run(
+            JSON.stringify(arr),
+            row.id
+          );
+        }
+      } catch {
+        // ignore
+      }
+    }
+  }
+  db.prepare("INSERT INTO counters (key, val) VALUES ('perm_migration_chats_v1', 1)").run();
+}
+
+if (!db.prepare("SELECT 1 FROM counters WHERE key = 'perm_migration_mortazavi_settings_v1'").get()) {
+  const mRow = db
+    .prepare("SELECT id, permissions FROM staff_users WHERE lower(email) = 'mortazavi@clinicavida.ir'")
+    .get();
+  if (mRow) {
     try {
-      const arr = JSON.parse(row.permissions || '[]');
-      if (Array.isArray(arr) && !arr.includes('chats')) {
-        arr.push('chats');
+      const arr = JSON.parse(mRow.permissions || '[]');
+      if (Array.isArray(arr) && !arr.includes('settings')) {
+        arr.push('settings');
         db.prepare('UPDATE staff_users SET permissions = ? WHERE id = ?').run(
           JSON.stringify(arr),
-          row.id
+          mRow.id
         );
       }
     } catch {
       // ignore
     }
   }
+  db.prepare(
+    "INSERT INTO counters (key, val) VALUES ('perm_migration_mortazavi_settings_v1', 1)"
+  ).run();
 }
 
 if (!db.prepare('SELECT 1 FROM service_categories LIMIT 1').get()) {
