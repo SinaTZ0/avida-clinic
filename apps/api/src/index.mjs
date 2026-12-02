@@ -7,6 +7,8 @@ import {
   db,
   ALL_PERMISSIONS,
   parseStaffPermissions,
+  analyzeChatMessages,
+  getChatSessions,
   getSettings,
   setSettings,
   getDiscounts,
@@ -149,6 +151,7 @@ function buildCampaignSnapshot() {
   const auditLogs = getAuditLogs(200);
   const serviceCategories = getServiceCategories();
   const campaigns = getCampaigns();
+  const chatSessions = getChatSessions(300);
   const leads = db
     .prepare('SELECT * FROM leads ORDER BY id DESC')
     .all()
@@ -192,6 +195,7 @@ function buildCampaignSnapshot() {
     auditLogs,
     serviceCategories,
     campaigns,
+    chatSessions,
   };
 }
 
@@ -342,8 +346,90 @@ function buildFallbackDentalReply(userMessage = '') {
   return 'سلام دوست عزیز! من لبخند یار هستم و فقط در زمینه دندانپزشکی و خدمات کلینیک آویدا گرگان می‌توانم راهنمایی‌تان کنم. در حال حاضر جشنواره بلک فرایدی با تا ۲۵٪ تخفیف لمینیت و ۲۰٪ تخفیف ایمپلنت فعال است. لطفاً نام، شماره موبایل و نوع خدمت دندانپزشکی مدنظرتان را در کادر پایین وارد کنید تا کارشناسان ما برای مشاوره رایگان با شما تماس بگیرند.';
 }
 
+function persistChatTurn({
+  sessionId = '',
+  userText = '',
+  botReply = '',
+  source = 'ورود مستقیم',
+  visitorName = '',
+  visitorPhone = '',
+}) {
+  const cleanSession = String(sessionId).trim() || `chat-${Date.now()}`;
+  const nowFa = formatNowFa();
+  const existing = db
+    .prepare('SELECT * FROM chat_sessions WHERE session_id = ?')
+    .get(cleanSession);
+
+  let prevMessages = [];
+  if (existing?.messages_json) {
+    try {
+      prevMessages = JSON.parse(existing.messages_json);
+    } catch {
+      prevMessages = [];
+    }
+  }
+
+  const nextMessages = [
+    ...prevMessages,
+    { sender: 'user', text: userText, timeFa: nowFa },
+    { sender: 'bot', text: botReply, timeFa: nowFa },
+  ];
+  const userTurnCount = nextMessages.filter((m) => m.sender === 'user').length;
+  const resolvedName =
+    String(visitorName).trim() || existing?.visitor_name || 'کاربر وب‌سایت';
+  const resolvedPhone =
+    normalizePhone(visitorPhone) || existing?.visitor_phone || '';
+  const resolvedSource =
+    String(source).trim() || existing?.source || 'ورود مستقیم';
+  const resolvedTreatment = existing?.interested_treatment || '';
+
+  const { topics, suggestedOffer } = analyzeChatMessages(nextMessages, resolvedTreatment);
+
+  if (existing) {
+    db.prepare(
+      `UPDATE chat_sessions
+       SET visitor_name = ?, visitor_phone = ?, source = ?, messages_json = ?, topics_json = ?, suggested_offer = ?, message_count = ?, updated_at = ?
+       WHERE session_id = ?`
+    ).run(
+      resolvedName,
+      resolvedPhone,
+      resolvedSource,
+      JSON.stringify(nextMessages),
+      JSON.stringify(topics),
+      suggestedOffer,
+      userTurnCount,
+      nowFa,
+      cleanSession
+    );
+  } else {
+    db.prepare(
+      `INSERT INTO chat_sessions (session_id, visitor_name, visitor_phone, interested_treatment, source, messages_json, topics_json, suggested_offer, custom_offer, message_count, created_at, updated_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, '', ?, ?, ?)`
+    ).run(
+      cleanSession,
+      resolvedName,
+      resolvedPhone,
+      resolvedTreatment,
+      resolvedSource,
+      JSON.stringify(nextMessages),
+      JSON.stringify(topics),
+      suggestedOffer,
+      userTurnCount,
+      nowFa,
+      nowFa
+    );
+  }
+}
+
 app.post('/api/chat', async (req, res) => {
-  const { message = '', history = [] } = req.body || {};
+  const {
+    sessionId = '',
+    message = '',
+    history = [],
+    source = 'ورود مستقیم',
+    visitorName = '',
+    visitorPhone = '',
+  } = req.body || {};
   const cleanMsg = String(message).trim();
   if (!cleanMsg) {
     return res.status(400).json({ ok: false, reply: 'لطفاً سوال خود را بنویسید.' });
@@ -354,9 +440,18 @@ app.post('/api/chat', async (req, res) => {
   const model = process.env.GAPGPT_MODEL || settings.gapgptModel || 'gpt-4o-mini';
 
   if (!apiKey) {
+    const fallbackReply = buildFallbackDentalReply(cleanMsg);
+    persistChatTurn({
+      sessionId,
+      userText: cleanMsg,
+      botReply: fallbackReply,
+      source,
+      visitorName,
+      visitorPhone,
+    });
     return res.json({
       ok: true,
-      reply: buildFallbackDentalReply(cleanMsg),
+      reply: fallbackReply,
       askPhone: true,
     });
   }
@@ -388,9 +483,18 @@ app.post('/api/chat', async (req, res) => {
     });
 
     if (!upstream.ok) {
+      const fallbackReply = buildFallbackDentalReply(cleanMsg);
+      persistChatTurn({
+        sessionId,
+        userText: cleanMsg,
+        botReply: fallbackReply,
+        source,
+        visitorName,
+        visitorPhone,
+      });
       return res.json({
         ok: true,
-        reply: buildFallbackDentalReply(cleanMsg),
+        reply: fallbackReply,
         askPhone: true,
       });
     }
@@ -399,18 +503,133 @@ app.post('/api/chat', async (req, res) => {
     const aiText =
       data?.choices?.[0]?.message?.content?.trim() || buildFallbackDentalReply(cleanMsg);
 
+    persistChatTurn({
+      sessionId,
+      userText: cleanMsg,
+      botReply: aiText,
+      source,
+      visitorName,
+      visitorPhone,
+    });
+
     return res.json({
       ok: true,
       reply: aiText,
       askPhone: true,
     });
   } catch {
+    const fallbackReply = buildFallbackDentalReply(cleanMsg);
+    persistChatTurn({
+      sessionId,
+      userText: cleanMsg,
+      botReply: fallbackReply,
+      source,
+      visitorName,
+      visitorPhone,
+    });
     return res.json({
       ok: true,
-      reply: buildFallbackDentalReply(cleanMsg),
+      reply: fallbackReply,
       askPhone: true,
     });
   }
+});
+
+// POST link visitor contact info submitted inside chatbot to their chat session
+app.post('/api/chat/link-lead', (req, res) => {
+  const {
+    sessionId = '',
+    fullName = '',
+    phone = '',
+    treatment = '',
+    source = 'چت‌بات لبخند یار',
+  } = req.body || {};
+  const cleanSession = String(sessionId).trim();
+  if (!cleanSession) {
+    return res.json({ ok: true });
+  }
+  const nowFa = formatNowFa();
+  const normalizedPhone = normalizePhone(phone);
+  const cleanName = String(fullName).trim() || 'کاربر چت‌بات';
+  const existing = db
+    .prepare('SELECT * FROM chat_sessions WHERE session_id = ?')
+    .get(cleanSession);
+
+  if (existing) {
+    let msgs = [];
+    try {
+      msgs = JSON.parse(existing.messages_json || '[]');
+    } catch {
+      msgs = [];
+    }
+    const { topics, suggestedOffer } = analyzeChatMessages(msgs, treatment);
+    db.prepare(
+      `UPDATE chat_sessions
+       SET visitor_name = ?, visitor_phone = ?, interested_treatment = ?, source = ?, topics_json = ?, suggested_offer = ?, updated_at = ?
+       WHERE session_id = ?`
+    ).run(
+      cleanName,
+      normalizedPhone,
+      String(treatment),
+      String(source),
+      JSON.stringify(topics),
+      suggestedOffer,
+      nowFa,
+      cleanSession
+    );
+  } else {
+    const { topics, suggestedOffer } = analyzeChatMessages([], treatment);
+    db.prepare(
+      `INSERT INTO chat_sessions (session_id, visitor_name, visitor_phone, interested_treatment, source, messages_json, topics_json, suggested_offer, custom_offer, message_count, created_at, updated_at)
+       VALUES (?, ?, ?, ?, ?, '[]', ?, ?, '', 0, ?, ?)`
+    ).run(
+      cleanSession,
+      cleanName,
+      normalizedPhone,
+      String(treatment),
+      String(source),
+      JSON.stringify(topics),
+      suggestedOffer,
+      nowFa,
+      nowFa
+    );
+  }
+
+  return res.json({ ok: true, state: buildCampaignSnapshot() });
+});
+
+// PATCH update custom offer for a chat session (Admin / CRM / Campaign Manager)
+app.patch('/api/admin/chat-sessions/:sessionId', (req, res) => {
+  const sid = String(req.params.sessionId || '').trim();
+  const { customOffer = '' } = req.body || {};
+  const existing = db.prepare('SELECT * FROM chat_sessions WHERE session_id = ?').get(sid);
+  if (!existing) {
+    return res.status(404).json({ ok: false, message: 'سابقه چت یافت نشد.' });
+  }
+  const nowFa = formatNowFa();
+  db.prepare('UPDATE chat_sessions SET custom_offer = ?, updated_at = ? WHERE session_id = ?').run(
+    String(customOffer).trim(),
+    nowFa,
+    sid
+  );
+
+  const actor = resolveActor(req);
+  recordAuditLog({
+    ...actor,
+    actionType: 'chat_offer_update',
+    actionTitle: 'ثبت آفر اختصاصی بر اساس چت‌بات',
+    details: `مشتری: ${existing.visitor_name} (${existing.visitor_phone || 'بدون شماره'}) | آفر: «${String(customOffer).trim()}»`,
+    createdAtFa: nowFa,
+  });
+
+  return res.json({ ok: true, state: buildCampaignSnapshot() });
+});
+
+// DELETE a chat session
+app.delete('/api/admin/chat-sessions/:sessionId', (req, res) => {
+  const sid = String(req.params.sessionId || '').trim();
+  db.prepare('DELETE FROM chat_sessions WHERE session_id = ?').run(sid);
+  return res.json({ ok: true, state: buildCampaignSnapshot() });
 });
 
 // POST add patient testimonial (video or photo)

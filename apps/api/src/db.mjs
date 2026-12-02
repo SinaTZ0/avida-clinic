@@ -132,6 +132,20 @@ CREATE TABLE IF NOT EXISTS campaigns (
   description TEXT NOT NULL DEFAULT '',
   created_at TEXT NOT NULL
 );
+CREATE TABLE IF NOT EXISTS chat_sessions (
+  session_id TEXT PRIMARY KEY,
+  visitor_name TEXT NOT NULL DEFAULT 'کاربر وب‌سایت',
+  visitor_phone TEXT NOT NULL DEFAULT '',
+  interested_treatment TEXT NOT NULL DEFAULT '',
+  source TEXT NOT NULL DEFAULT 'ورود مستقیم',
+  messages_json TEXT NOT NULL DEFAULT '[]',
+  topics_json TEXT NOT NULL DEFAULT '[]',
+  suggested_offer TEXT NOT NULL DEFAULT '',
+  custom_offer TEXT NOT NULL DEFAULT '',
+  message_count INTEGER NOT NULL DEFAULT 0,
+  created_at TEXT NOT NULL,
+  updated_at TEXT NOT NULL
+);
 `);
 
 // Safe migration: add campaign_id column to existing leads table if missing
@@ -215,6 +229,7 @@ if (!db.prepare('SELECT 1 FROM testimonials LIMIT 1').get()) {
 
 export const ALL_PERMISSIONS = [
   'leads',
+  'chats',
   'campaigns',
   'services',
   'services_manage',
@@ -304,6 +319,7 @@ const REQUIRED_STAFF_ACCOUNTS = [
     role: 'campaign_manager',
     permissions: [
       'leads',
+      'chats',
       'campaigns',
       'services',
       'services_manage',
@@ -322,7 +338,7 @@ const REQUIRED_STAFF_ACCOUNTS = [
     departmentId: 'content',
     departmentName: 'بخش تولید محتوا',
     role: 'member',
-    permissions: ['services', 'testimonials', 'ads', 'report'],
+    permissions: ['chats', 'services', 'testimonials', 'ads', 'report'],
   },
   {
     fullName: 'خانم ذورقی',
@@ -331,7 +347,7 @@ const REQUIRED_STAFF_ACCOUNTS = [
     departmentId: 'content',
     departmentName: 'بخش تولید محتوا',
     role: 'member',
-    permissions: ['ads', 'report'],
+    permissions: ['chats', 'ads', 'report'],
   },
   {
     fullName: 'خانم حسینی',
@@ -340,7 +356,7 @@ const REQUIRED_STAFF_ACCOUNTS = [
     departmentId: 'crm',
     departmentName: 'امور مشتریان، تماس و CRM',
     role: 'supervisor',
-    permissions: ['leads', 'report', 'crm_sync'],
+    permissions: ['leads', 'chats', 'report', 'crm_sync'],
   },
   {
     fullName: 'خانم سید النگی',
@@ -387,6 +403,33 @@ for (const acc of REQUIRED_STAFF_ACCOUNTS) {
     acc.departmentName,
     acc.email.toLowerCase()
   );
+}
+
+// Ensure key managers, CRM, and content specialists get 'chats' appended if not yet in their permissions
+const ensureChatPermEmails = [
+  'superadmin@clinicavida.ir',
+  'kordi@clinicavida.ir',
+  'mortazavi@clinicavida.ir',
+  'hosseini@clinicavida.ir',
+  'abbasian@clinicavida.ir',
+  'zoraghi@clinicavida.ir',
+];
+for (const em of ensureChatPermEmails) {
+  const row = db.prepare('SELECT id, permissions FROM staff_users WHERE lower(email) = ?').get(em);
+  if (row) {
+    try {
+      const arr = JSON.parse(row.permissions || '[]');
+      if (Array.isArray(arr) && !arr.includes('chats')) {
+        arr.push('chats');
+        db.prepare('UPDATE staff_users SET permissions = ? WHERE id = ?').run(
+          JSON.stringify(arr),
+          row.id
+        );
+      }
+    } catch {
+      // ignore
+    }
+  }
 }
 
 if (!db.prepare('SELECT 1 FROM service_categories LIMIT 1').get()) {
@@ -713,4 +756,95 @@ export function getCampaigns() {
       description: r.description,
       createdAtFa: r.created_at,
     }));
+}
+
+export function analyzeChatMessages(messages = [], interestedTreatment = '') {
+  const userTexts = messages
+    .filter((m) => m.sender === 'user')
+    .map((m) => String(m.text || ''))
+    .join(' ');
+
+  const topics = [];
+  const hasImplant =
+    /ایمپلنت|کاشت|پایه|روکش|بی‌دندانی|فک|استخوان/.test(userTexts) ||
+    interestedTreatment.includes('implant');
+  const hasVeneer =
+    /لمینت|لمینیت|زیبایی|لبخند|کامپوزیت|سفید|بلیچینگ|ونیر/.test(userTexts) ||
+    interestedTreatment === 'laminate';
+  const hasPriceInstallment =
+    /قیمت|هزینه|چقدر|تعرفه|قسط|اقساط|چک|تخفیف|شرایط پرداخت|نقد/.test(userTexts);
+  const hasRootOrPain =
+    /عصب|ریشه|درد|ترمیم|پرکردن|پر کردن|عقل|جراحی|کشیدن|عفونت/.test(userTexts) ||
+    ['root-canal', 'filling', 'surgery'].includes(interestedTreatment);
+  const hasWarrantyQuality =
+    /گارانتی|ضمانت|برند|سوئیس|کره|کیفیت|ماندگاری|عمر|بی‌حسی|ترس/.test(userTexts);
+  const hasLocationTime =
+    /آدرس|کجا|ساعت|نوبت|وقت|شالیکوبی|گرگان|تلفن|مشاوره|حضوری/.test(userTexts);
+
+  if (hasImplant) topics.push('ایمپلنت و کاشت دندان');
+  if (hasVeneer) topics.push('لمینیت و اصلاح طرح لبخند');
+  if (hasPriceInstallment) topics.push('قیمت، تخفیف و شرایط اقساط');
+  if (hasRootOrPain) topics.push('درمان ریشه، ترمیم و دندان عقل');
+  if (hasWarrantyQuality) topics.push('گارانتی، برند و کیفیت درمان');
+  if (hasLocationTime) topics.push('نوبت‌دهی، آدرس و ساعت کاری');
+  if (topics.length === 0 && userTexts.trim()) topics.push('مشاوره عمومی دندانپزشکی');
+
+  let suggestedOffer =
+    'دعوت به معاینه تخصصی رایگان + رزرو سقف تخفیف جشنواره کلینیک آویدا';
+
+  if (hasImplant && hasPriceInstallment) {
+    suggestedOffer =
+      'آفر ایمپلنت اقساطی: ۱۰٪ تخفیف اقساطی (یا ۲۰٪ نقدی) + معاینه و طرح درمان رایگان + ۱ سال گارانتی کتبی';
+  } else if (hasImplant) {
+    suggestedOffer =
+      'پکیج ویژه ایمپلنت آویدا: ۲۰٪ تخفیف نقدی پایه و روکش + ۱ سال گارانتی درمان و پیگیری پس از جراحی';
+  } else if (hasVeneer && hasPriceInstallment) {
+    suggestedOffer =
+      'آفر اصلاح طرح لبخند اقساطی: ۱۵٪ تخفیف اقساطی لمینیت سرامیکی (یا ۲۵٪ نقدی) + مشاوره اختصاصی لبخند';
+  } else if (hasVeneer) {
+    suggestedOffer =
+      'آفر VIP زیبایی و لمینیت: ۲۵٪ تخفیف نقدی جشنواره + ارزیابی رایگان فرم لبخند و سلامت مینای دندان';
+  } else if (hasRootOrPain) {
+    suggestedOffer =
+      'اولویت نوبت فوری معاینه و بررسی OPG بدون معطلی برای تسکین درد و حفظ دندان طبیعی';
+  } else if (hasPriceInstallment) {
+    suggestedOffer =
+      'معرفی طرح پرداخت منعطف (نقدی تا ۲۵٪ تخفیف / اقساطی تا ۱۵٪ تخفیف) پس از معاینه رایگان اولیه';
+  }
+
+  return { topics, suggestedOffer };
+}
+
+export function getChatSessions(limit = 300) {
+  return db
+    .prepare('SELECT * FROM chat_sessions ORDER BY rowid DESC LIMIT ?')
+    .all(limit)
+    .map((r) => {
+      let messages = [];
+      let topics = [];
+      try {
+        messages = JSON.parse(r.messages_json || '[]');
+      } catch {
+        messages = [];
+      }
+      try {
+        topics = JSON.parse(r.topics_json || '[]');
+      } catch {
+        topics = [];
+      }
+      return {
+        sessionId: r.session_id,
+        visitorName: r.visitor_name,
+        visitorPhone: r.visitor_phone,
+        interestedTreatment: r.interested_treatment,
+        source: r.source,
+        messages,
+        topics,
+        suggestedOffer: r.suggested_offer,
+        customOffer: r.custom_offer || '',
+        messageCount: Number(r.message_count) || 0,
+        createdAtFa: r.created_at,
+        updatedAtFa: r.updated_at,
+      };
+    });
 }

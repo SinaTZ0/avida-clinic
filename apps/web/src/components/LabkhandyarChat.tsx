@@ -22,8 +22,23 @@ const QUICK_PROMPTS = [
   'ثبت شماره برای مشاوره رایگان',
 ];
 
+const CHAT_SESSION_STORAGE_KEY = 'avida.chat.session.v1';
+
+function getOrCreateChatSessionId(): string {
+  try {
+    const existing = localStorage.getItem(CHAT_SESSION_STORAGE_KEY);
+    if (existing && existing.startsWith('chat-')) return existing;
+    const next = `chat-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
+    localStorage.setItem(CHAT_SESSION_STORAGE_KEY, next);
+    return next;
+  } catch {
+    return `chat-${Date.now()}`;
+  }
+}
+
 export const LabkhandyarChat: React.FC = () => {
   const [open, setOpen] = useState(false);
+  const [sessionId] = useState<string>(() => getOrCreateChatSessionId());
   const [messages, setMessages] = useState<ChatMessage[]>([
     {
       id: 'welcome',
@@ -71,12 +86,17 @@ export const LabkhandyarChat: React.FC = () => {
     setLoading(true);
 
     try {
+      const trackedSource = getActiveTrackedSource('') || 'ورود مستقیم';
       const res = await fetch('/api/chat', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
+          sessionId,
           message: trimmed,
           history: nextHistory.slice(-6),
+          source: trackedSource,
+          visitorName: nameInput.trim(),
+          visitorPhone: phoneInput.trim(),
         }),
       });
       const data = await res.json();
@@ -124,6 +144,18 @@ export const LabkhandyarChat: React.FC = () => {
       treatment: serviceInput,
       source: chatSource,
     });
+
+    fetch('/api/chat/link-lead', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        sessionId,
+        fullName: cleanName,
+        phone: normalized,
+        treatment: serviceInput,
+        source: chatSource,
+      }),
+    }).catch(() => {});
 
     setPhoneSubmitted(true);
     setMessages((prev) => [

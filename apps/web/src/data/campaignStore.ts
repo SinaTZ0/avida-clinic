@@ -91,6 +91,7 @@ export const STAFF_ROLE_LABELS: Record<StaffRole, string> = {
 
 export type PermissionKey =
   | 'leads'
+  | 'chats'
   | 'campaigns'
   | 'services'
   | 'services_manage'
@@ -105,6 +106,7 @@ export type PermissionKey =
 
 export const ALL_PERMISSION_KEYS: PermissionKey[] = [
   'leads',
+  'chats',
   'campaigns',
   'services',
   'services_manage',
@@ -120,6 +122,7 @@ export const ALL_PERMISSION_KEYS: PermissionKey[] = [
 
 export const PERMISSION_LABELS: Record<PermissionKey, string> = {
   leads: 'داشبورد لیدها و بورد درگ‌اند‌دراپ',
+  chats: 'سابقه چت‌بات، سوالات پرتکرار و پیشنهاد آفر',
   campaigns: 'مدیریت و سابقه کمپین‌ها',
   services: 'دسته‌بندی خدمات (مشاهده و افزودن)',
   services_manage: 'ویرایش و حذف فهرست خدمات',
@@ -138,6 +141,7 @@ export function defaultPermissionsForRole(role: StaffRole | 'admin'): Permission
   if (role === 'campaign_manager') {
     return [
       'leads',
+      'chats',
       'campaigns',
       'services',
       'services_manage',
@@ -150,7 +154,7 @@ export function defaultPermissionsForRole(role: StaffRole | 'admin'): Permission
     ];
   }
   if (role === 'supervisor' || role === 'admin') {
-    return ['leads', 'report', 'crm_sync'];
+    return ['leads', 'chats', 'report', 'crm_sync'];
   }
   return ['leads', 'report'];
 }
@@ -234,6 +238,27 @@ export function toAparatEmbedUrl(rawUrl?: string): string {
 
 export type CapacityMode = 'hybrid';
 
+export interface ChatTurnItem {
+  sender: 'user' | 'bot';
+  text: string;
+  timeFa?: string;
+}
+
+export interface ChatSessionRecord {
+  sessionId: string;
+  visitorName: string;
+  visitorPhone: string;
+  interestedTreatment: string;
+  source: string;
+  messages: ChatTurnItem[];
+  topics: string[];
+  suggestedOffer: string;
+  customOffer: string;
+  messageCount: number;
+  createdAtFa: string;
+  updatedAtFa: string;
+}
+
 export interface CampaignState {
   isActive: boolean;
   isBlackFridayTheme: boolean;
@@ -256,6 +281,7 @@ export interface CampaignState {
   auditLogs: AuditLogItem[];
   serviceCategories: ServiceCategoryItem[];
   campaigns: CampaignRecord[];
+  chatSessions: ChatSessionRecord[];
 }
 
 const STORAGE_KEY = 'avida.campaign.store.v4';
@@ -746,6 +772,7 @@ const INITIAL_STATE: CampaignState = {
       createdAtFa: 'آذر ۱۴۰۵',
     },
   ],
+  chatSessions: [],
 };
 
 function sanitizeDiscounts(rows?: DiscountRow[]): DiscountRow[] {
@@ -802,6 +829,7 @@ function sanitizeState(raw: Partial<CampaignState> | null | undefined): Campaign
       Array.isArray(raw.campaigns) && raw.campaigns.length > 0
         ? raw.campaigns
         : INITIAL_STATE.campaigns,
+    chatSessions: Array.isArray(raw.chatSessions) ? raw.chatSessions : [],
   };
 }
 

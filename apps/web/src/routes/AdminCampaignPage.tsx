@@ -46,6 +46,7 @@ import {
 import { AvidaLogo } from '../components/AvidaLogo';
 import { LuxurySelect } from '../components/LuxurySelect';
 import { AdminLeadsKanban } from '../components/AdminLeadsKanban';
+import { AdminChatHistoryTab } from '../components/AdminChatHistoryTab';
 import {
   AdminCampaignsTab,
   AdminServicesTab,
@@ -117,7 +118,15 @@ export const AdminCampaignPage: React.FC = () => {
   }, [user, navigate]);
 
   const [activeTab, setActiveTab] = useState<
-    'leads' | 'campaigns' | 'services' | 'team' | 'testimonials' | 'ads' | 'report' | 'settings'
+    | 'leads'
+    | 'chats'
+    | 'campaigns'
+    | 'services'
+    | 'team'
+    | 'testimonials'
+    | 'ads'
+    | 'report'
+    | 'settings'
   >('leads');
 
   // Leads tab state
@@ -358,6 +367,13 @@ export const AdminCampaignPage: React.FC = () => {
       sub: `${formatFa(totalLeads)} درخواست · Drag & Drop`,
       icon: Users,
       badge: totalLeads,
+    },
+    {
+      id: 'chats' as const,
+      label: 'سابقه چت‌بات و پیشنهاد آفر',
+      sub: `${formatFa((state.chatSessions || []).length)} گفتگو · سوالات پرتکرار`,
+      icon: Bot,
+      badge: (state.chatSessions || []).length,
     },
     {
       id: 'campaigns' as const,
@@ -1832,6 +1848,16 @@ export const AdminCampaignPage: React.FC = () => {
             )}
           </section>
         </div>
+      )}
+
+      {/* TAB: CHATBOT HISTORY, FAQ ANALYTICS & SMART OFFER ENGINE */}
+      {activeTab === 'chats' && hasPerm('chats') && (
+        <AdminChatHistoryTab
+          state={state}
+          actorPayload={actorPayload}
+          canDelete={isSuperAdmin}
+          updateState={updateState}
+        />
       )}
 
       {/* TAB: CAMPAIGNS CRUD & CHANNEL ATTRIBUTION HISTORY */}
