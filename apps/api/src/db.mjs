@@ -406,8 +406,8 @@ for (const acc of REQUIRED_STAFF_ACCOUNTS) {
   );
 }
 
-// One-time idempotent migrations (tracked in counters table so SuperAdmin manual edits from the panel are NEVER overwritten on restart!)
-if (!db.prepare("SELECT 1 FROM counters WHERE key = 'perm_migration_chats_v1'").get()) {
+// One-time idempotent migrations (tracked in settings table so SuperAdmin manual edits from the panel are NEVER overwritten on restart!)
+if (!db.prepare("SELECT 1 FROM settings WHERE key = 'perm_migration_chats_v1'").get()) {
   const ensureChatPermEmails = [
     'superadmin@clinicavida.ir',
     'kordi@clinicavida.ir',
@@ -433,10 +433,10 @@ if (!db.prepare("SELECT 1 FROM counters WHERE key = 'perm_migration_chats_v1'").
       }
     }
   }
-  db.prepare("INSERT INTO counters (key, val) VALUES ('perm_migration_chats_v1', 1)").run();
+  db.prepare("INSERT OR IGNORE INTO settings (key, value) VALUES ('perm_migration_chats_v1', 'true')").run();
 }
 
-if (!db.prepare("SELECT 1 FROM counters WHERE key = 'perm_migration_mortazavi_settings_v1'").get()) {
+if (!db.prepare("SELECT 1 FROM settings WHERE key = 'perm_migration_mortazavi_settings_v1'").get()) {
   const mRow = db
     .prepare("SELECT id, permissions FROM staff_users WHERE lower(email) = 'mortazavi@clinicavida.ir'")
     .get();
@@ -455,7 +455,7 @@ if (!db.prepare("SELECT 1 FROM counters WHERE key = 'perm_migration_mortazavi_se
     }
   }
   db.prepare(
-    "INSERT INTO counters (key, val) VALUES ('perm_migration_mortazavi_settings_v1', 1)"
+    "INSERT OR IGNORE INTO settings (key, value) VALUES ('perm_migration_mortazavi_settings_v1', 'true')"
   ).run();
 }
 
