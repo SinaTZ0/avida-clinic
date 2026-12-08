@@ -63,21 +63,21 @@
 }
 
 :root {
-  --bg-obsidian: #060807;
-  --bg-seaweed-deep: #0b1611;
-  --bg-seaweed: #0e1e17;
-  --bg-seaweed-elevated: #142a20;
+  --bg-obsidian: #050907;
+  --bg-seaweed-deep: #091B12;
+  --bg-seaweed: #0E291B;
+  --bg-seaweed-elevated: #143B27;
   --ink-bone: #f2efe9;
-  --ink-sage: #8d9b93;
-  --ink-muted: #606e66;
-  --line-hairline: rgba(168, 200, 180, 0.12);
-  --line-hairline-strong: rgba(168, 200, 180, 0.24);
-  --brand-forest-night: #060807;
-  --brand-emerald-deep: #0e1e17;
+  --ink-sage: #93a89c;
+  --ink-muted: #657a6e;
+  --line-hairline: rgba(110, 210, 145, 0.16);
+  --line-hairline-strong: rgba(110, 210, 145, 0.32);
+  --brand-forest-night: #050907;
+  --brand-emerald-deep: #0e291b;
   --brand-avida-green: #4cb75a;
   --brand-mint-glow: #86efac;
   --brand-ivory: #f2efe9;
-  --brand-marble-warm: #8d9b93;
+  --brand-marble-warm: #93a89c;
   --brand-crimson: #c81e32;
 }
 
@@ -119,20 +119,105 @@
  * RESFLOW-INSPIRED OBSIDIAN & DEEP SEAWEED EDITORIAL SYSTEM
  * ============================================================================ */
 
-/* Subtle architectural grid overlay */
+/* Subtle emerald-lit architectural grid overlay */
 .resflow-grid {
   background-image:
-    linear-gradient(to right, rgba(168, 200, 180, 0.045) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(168, 200, 180, 0.045) 1px, transparent 1px);
-  background-size: 72px 72px;
+    linear-gradient(to right, rgba(76, 183, 90, 0.085) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(76, 183, 90, 0.085) 1px, transparent 1px);
+  background-size: 68px 68px;
 }
 
-/* Deep seaweed concentric radial atmosphere */
+/* Lively emerald & forest-green concentric radial atmosphere */
 .resflow-atmosphere {
   background:
-    radial-gradient(52% 42% at 50% 0%, rgba(20, 48, 35, 0.55) 0%, rgba(11, 22, 17, 0.28) 48%, transparent 78%),
-    radial-gradient(36% 36% at 88% 32%, rgba(18, 42, 31, 0.34) 0%, transparent 72%),
-    radial-gradient(40% 38% at 12% 76%, rgba(14, 34, 25, 0.38) 0%, transparent 75%);
+    radial-gradient(64% 46% at 50% 0%, rgba(24, 118, 66, 0.56) 0%, rgba(13, 62, 36, 0.34) 44%, transparent 76%),
+    radial-gradient(42% 40% at 88% 28%, rgba(28, 128, 72, 0.34) 0%, rgba(12, 50, 30, 0.14) 52%, transparent 74%),
+    radial-gradient(44% 42% at 12% 72%, rgba(20, 102, 56, 0.34) 0%, transparent 74%);
+}
+
+/* Luminous top-edge emerald specular glint */
+.emerald-beam-top {
+  position: relative;
+}
+
+.emerald-beam-top::before {
+  content: '';
+  position: absolute;
+  inset-inline: 10%;
+  top: 0;
+  height: 1px;
+  pointer-events: none;
+  z-index: 20;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(76, 183, 90, 0.55) 28%,
+    rgba(167, 243, 208, 0.92) 50%,
+    rgba(76, 183, 90, 0.55) 72%,
+    transparent 100%
+  );
+  box-shadow: 0 0 18px rgba(76, 183, 90, 0.55);
+}
+
+/* Emerald glow status/badge pill */
+.emerald-glow-pill {
+  background: linear-gradient(180deg, rgba(16, 52, 33, 0.82) 0%, rgba(8, 26, 17, 0.92) 100%);
+  border: 1px solid rgba(76, 183, 90, 0.34);
+  box-shadow:
+    inset 0 1px 0 rgba(167, 243, 208, 0.22),
+    0 0 26px rgba(76, 183, 90, 0.18);
+}
+
+@keyframes auraPulse {
+  0%, 100% {
+    opacity: 0.72;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  50% {
+    opacity: 1;
+    transform: translate3d(0, -10px, 0) scale(1.04);
+  }
+}
+
+.animate-aura-pulse {
+  animation: auraPulse 9s ease-in-out infinite;
+}
+
+@keyframes eventBoxPulse {
+  0%, 100% {
+    opacity: 0.42;
+    transform: scale(0.985);
+  }
+  50% {
+    opacity: 0.95;
+    transform: scale(1.035);
+  }
+}
+
+.animate-event-box-pulse {
+  animation: eventBoxPulse 3.4s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+
+@keyframes eventBoxRipple {
+  0% {
+    opacity: 0.72;
+    transform: scale(1, 1);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.1, 1.52);
+  }
+}
+
+.animate-event-box-ripple {
+  animation: eventBoxRipple 2.8s cubic-bezier(0.16, 1, 0.3, 1) infinite;
+  will-change: transform, opacity;
+}
+
+.animate-event-box-ripple-delayed {
+  animation: eventBoxRipple 2.8s cubic-bezier(0.16, 1, 0.3, 1) 1.4s infinite;
+  will-change: transform, opacity;
 }
 
 /* Editorial hairline band divider */
@@ -164,12 +249,14 @@
   backdrop-filter: blur(12px);
 }
 
-/* Crisp Bone-White Primary Pill CTA (resflow.in style) */
+/* Crisp Bone-White Primary Pill CTA with subtle emerald glow on hover */
 .btn-bone,
 .btn-champagne {
   background: #f2efe9;
-  color: #060807;
-  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.35);
+  color: #050907;
+  box-shadow:
+    0 10px 28px rgba(0, 0, 0, 0.38),
+    0 0 22px rgba(76, 183, 90, 0.18);
   transition: transform 0.2s ease, background-color 0.2s ease, box-shadow 0.2s ease;
 }
 
@@ -177,20 +264,26 @@
 .btn-champagne:hover {
   transform: translateY(-1px);
   background: #ffffff;
-  box-shadow: 0 14px 34px rgba(0, 0, 0, 0.48);
+  box-shadow:
+    0 14px 34px rgba(0, 0, 0, 0.48),
+    0 0 30px rgba(76, 183, 90, 0.36);
 }
 
-/* Hairline Ghost Pill CTA */
+/* Hairline Ghost Pill CTA with emerald luminescence */
 .btn-ghost {
-  background: rgba(14, 30, 23, 0.45);
+  background: rgba(12, 36, 23, 0.58);
   color: #f2efe9;
-  border: 1px solid rgba(168, 200, 180, 0.2);
-  transition: border-color 0.2s ease, background-color 0.2s ease, color 0.2s ease;
+  border: 1px solid rgba(76, 183, 90, 0.28);
+  box-shadow: inset 0 1px 0 rgba(167, 243, 208, 0.12);
+  transition: border-color 0.2s ease, background-color 0.2s ease, color 0.2s ease, box-shadow 0.2s ease;
 }
 
 .btn-ghost:hover {
-  border-color: rgba(242, 239, 233, 0.45);
-  background: rgba(20, 42, 32, 0.75);
+  border-color: rgba(134, 239, 172, 0.55);
+  background: rgba(18, 56, 35, 0.8);
+  box-shadow:
+    inset 0 1px 0 rgba(167, 243, 208, 0.24),
+    0 0 22px rgba(76, 183, 90, 0.22);
 }
 
 /* Black Friday Studio Showcase (used on /black-friday festive landing page) */
@@ -375,6 +468,10 @@
   .animate-fade-up-delay-1,
   .animate-modal-in,
   .animate-float-gentle,
+  .animate-aura-pulse,
+  .animate-event-box-pulse,
+  .animate-event-box-ripple,
+  .animate-event-box-ripple-delayed,
   .hero-reel-track {
     animation: none !important;
   }

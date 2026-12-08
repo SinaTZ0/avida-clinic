@@ -13,6 +13,7 @@ import {
   TRUST_PILLARS,
 } from '../data/clinic';
 import { useCampaignStore } from '../data/campaignStore';
+import { resolveActiveEventTheme } from '../data/eventTheme';
 import { BeforeAfterSlider } from '../components/BeforeAfterSlider';
 import { formatFa } from '../components/AnimatedCounter';
 import { PatientTestimonialsShowcase } from '../components/PatientTestimonialsShowcase';
@@ -72,6 +73,7 @@ const APPROACH_PRINCIPLES = [
 export const HomePage: React.FC = () => {
   const { state, remainingCapacity, isCapacityFull, maxDiscount } =
     useCampaignStore();
+  const eventTheme = resolveActiveEventTheme(state);
   const [activeChip, setActiveChip] = useState(LABKHANDYAR_CHIPS[0]);
   const [payMode, setPayMode] = useState<'cash' | 'installment'>('cash');
 
@@ -88,43 +90,65 @@ export const HomePage: React.FC = () => {
 
   return (
     <main className="w-full">
-      {/* 1. SPLIT OBSIDIAN & DEEP SEAWEED HERO */}
-      <section className="relative -mt-16 flex min-h-[92vh] flex-col justify-between overflow-hidden border-b border-[#A8C8B4]/12 pt-16 sm:-mt-20 sm:pt-20">
+      {/* 1. SPLIT OBSIDIAN & LUSH EMERALD HERO */}
+      <section className="relative -mt-16 flex min-h-[92vh] flex-col justify-between overflow-hidden border-b border-[#4CB75A]/20 pt-16 sm:-mt-20 sm:pt-20">
+        {/* Subtle luminous emerald top-center bloom across hero */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-x-0 top-0 h-[420px] bg-[radial-gradient(65%_80%_at_50%_0%,rgba(28,136,74,0.28),transparent_72%)]"
+        />
+
         <div className="relative grid flex-1 lg:grid-cols-2">
-          {/* RIGHT HALF (RTL first column): Faded treatment-room backdrop + headline & CTAs */}
+          {/* RIGHT HALF (RTL first column): Faded treatment-room backdrop + emerald aura + headline & CTAs */}
           <div className="relative flex flex-col justify-center overflow-hidden px-5 py-16 sm:px-8 lg:py-24 lg:pr-14 lg:pl-10 xl:pr-24 xl:pl-14">
-            {/* Seamless treatment room photography faded into obsidian & deep seaweed */}
+            {/* Seamless treatment room photography faded into obsidian & emerald */}
             <div aria-hidden="true" className="pointer-events-none absolute inset-0">
               <img
                 src="/images/hero-treatment-room-1672.webp"
                 alt=""
-                className="h-full w-full object-cover object-center opacity-45 saturate-[0.65] contrast-[1.08]"
+                className="h-full w-full object-cover object-center opacity-45 saturate-[0.72] contrast-[1.08]"
               />
-              {/* Soft fade toward the left split seam so there is no hard edge */}
-              <div className="absolute inset-0 bg-gradient-to-l from-[#060807]/58 via-[#060807]/76 to-[#060807]" />
-              <div className="absolute inset-0 bg-gradient-to-t from-[#060807] via-transparent to-[#060807]/80" />
+              {/* Emerald-tinted atmospheric veil + soft fade toward split seam */}
+              <div className="absolute inset-0 bg-gradient-to-l from-[#071D11]/55 via-[#06120B]/74 to-[#050907]" />
+              <div className="absolute inset-0 bg-[radial-gradient(60%_52%_at_65%_38%,rgba(34,154,84,0.26),transparent_72%)]" />
+              <div className="absolute inset-0 bg-gradient-to-t from-[#050907] via-transparent to-[#050907]/72" />
             </div>
 
-            <div className="relative z-10 mx-auto w-full max-w-xl animate-fade-up lg:mx-0">
-              {/* Minimal Status Pill */}
-              <div className="inline-flex items-center gap-2.5 rounded-full border border-[#A8C8B4]/18 bg-[#0B1611]/80 px-4 py-1.5 text-xs text-[#8D9B93] backdrop-blur-sm">
-                <span className="h-2 w-2 rounded-full bg-[#4CB75A] shadow-[0_0_8px_#4CB75A]" />
-                <span>پذیرش مشاوره حضوری و آنلاین · {CLINIC_INFO.city}</span>
-              </div>
+            {/* Subtle luminous architectural light-beam glint (inspired by emerald reference) */}
+            <svg
+              aria-hidden="true"
+              viewBox="0 0 320 420"
+              fill="none"
+              className="pointer-events-none absolute left-0 top-12 hidden h-[380px] w-auto opacity-65 lg:block"
+            >
+              <path
+                d="M318 0 L318 54 C318 76 306 94 286 108 L184 180 C166 192 156 210 156 232 L156 420"
+                stroke="url(#avidaHeroBeam)"
+                strokeWidth="1.25"
+              />
+              <defs>
+                <linearGradient id="avidaHeroBeam" x1="318" y1="0" x2="156" y2="420" gradientUnits="userSpaceOnUse">
+                  <stop offset="0%" stopColor="#4CB75A" stopOpacity="0" />
+                  <stop offset="28%" stopColor="#86EFAC" stopOpacity="0.85" />
+                  <stop offset="52%" stopColor="#4CB75A" stopOpacity="0.35" />
+                  <stop offset="100%" stopColor="#4CB75A" stopOpacity="0" />
+                </linearGradient>
+              </defs>
+            </svg>
 
+            <div className="relative z-10 mx-auto w-full max-w-xl animate-fade-up lg:mx-0">
               {/* Editorial Display Heading */}
-              <h1 className="mt-7 text-4xl font-bold leading-[1.2] tracking-tight text-[#F2EFE9] sm:text-5xl xl:text-[4rem]">
-                کلینیک دندانپزشکی{' '}
-                <span className="text-[#4CB75A]">آویـدا</span>
+              <h1 className="text-4xl font-bold leading-[1.24] tracking-tight text-[#F2EFE9] sm:text-5xl xl:text-[4rem]">
+                کلینیک دندانپزشکی آویـدا
               </h1>
 
-              <p className="mt-5 max-w-lg text-base leading-relaxed text-[#8D9B93] sm:text-lg">
+              <p className="mt-5 max-w-lg text-base leading-relaxed text-[#9EB5A7] sm:text-lg">
                 ارائه خدمات تخصصی ایمپلنت، لمینیت، زیبایی و درمان‌های عمومی در گرگان — با تمرکز بر
                 مشاوره شفاف، تصمیم‌گیری آگاهانه و همراهی پس از درمان.
               </p>
 
               {/* Primary & Secondary Minimal Pill CTAs */}
-              <div className="mt-9 flex flex-wrap items-center gap-3.5">
+              <div className="relative z-10 mt-9 flex flex-wrap items-center gap-3.5">
                 <Link
                   to="/black-friday"
                   hash="campaign-lead-form"
@@ -144,8 +168,78 @@ export const HomePage: React.FC = () => {
                 </button>
               </div>
 
+              {/* Dynamic Event-Themed Inline Hero Strip with Under-Element Pulsing Aura */}
+              {state.isActive && (
+                <div className="relative mt-7">
+                  {/* Soft pulsing aura + dual expanding ripple rings layered strictly under the event box and neighboring hero elements */}
+                  <span
+                    aria-hidden="true"
+                    className={`animate-event-box-pulse pointer-events-none absolute -inset-x-6 -inset-y-4 z-0 rounded-2xl blur-2xl ${eventTheme.heroPulseGlowClass}`}
+                  />
+                  <span
+                    aria-hidden="true"
+                    className={`animate-event-box-ripple pointer-events-none absolute inset-0 z-0 rounded-xl ${eventTheme.heroRippleRingClass}`}
+                  />
+                  <span
+                    aria-hidden="true"
+                    className={`animate-event-box-ripple-delayed pointer-events-none absolute inset-0 z-0 rounded-xl ${eventTheme.heroRippleRingClass}`}
+                  />
+                  <Link
+                    to={eventTheme.targetTo}
+                    className={`group relative z-10 flex flex-wrap items-center justify-between gap-3 overflow-hidden rounded-xl py-3 pr-4 pl-4 transition-all duration-300 ${eventTheme.heroStripClass}`}
+                  >
+                    {/* Vertical Event Mood Glow Edge (RTL right) */}
+                    <span
+                      aria-hidden="true"
+                      className={`absolute inset-y-2 right-0 w-[3px] rounded-l-full ${eventTheme.heroGlowEdgeClass}`}
+                    />
+
+                    <div className="flex min-w-0 items-center gap-3 pr-1.5">
+                      <span className="relative flex h-2 w-2 shrink-0">
+                        <span
+                          className={`absolute inline-flex h-full w-full animate-ping rounded-full opacity-75 ${eventTheme.ribbonDotClass}`}
+                        />
+                        <span
+                          className={`relative inline-flex h-2 w-2 rounded-full ${eventTheme.ribbonDotClass}`}
+                        />
+                      </span>
+
+                      <div className="min-w-0">
+                        <div className="flex flex-wrap items-center gap-2">
+                          {eventTheme.badgeEn && (
+                            <span
+                              dir="ltr"
+                              className={`rounded px-1.5 py-0.5 text-[9px] font-bold tracking-[0.14em] ${eventTheme.heroBadgeClass}`}
+                            >
+                              {eventTheme.badgeEn}
+                            </span>
+                          )}
+                          <span className="text-xs font-bold text-[#F7F5F2]">
+                            {eventTheme.titleFa}
+                          </span>
+                        </div>
+                        <div className="mt-0.5 flex flex-wrap items-center gap-x-2 text-[11px] text-[#B8A9AE]">
+                          <span className={`font-bold ${eventTheme.heroHighlightClass}`}>
+                            تا {formatFa(maxDiscount)}٪ تخفیف نقدی و اقساطی
+                          </span>
+                          <span aria-hidden="true" className="opacity-45">·</span>
+                          <span>{capacityText}</span>
+                        </div>
+                      </div>
+                    </div>
+
+                    <span
+                      className={`inline-flex shrink-0 items-center gap-1 text-xs font-bold transition-colors ${eventTheme.heroLinkClass}`}
+                    >
+                      <span>مشاهده شرایط</span>
+                      <ArrowUpLeft className="h-3.5 w-3.5 transition-transform duration-300 group-hover:-translate-x-0.5 group-hover:-translate-y-0.5" />
+                    </span>
+                  </Link>
+                </div>
+              )}
+
               {/* Quiet Meta Strip */}
-              <div className="mt-8 flex flex-wrap items-center gap-x-5 gap-y-2 text-xs text-[#606E66]">
+              <div className="relative z-10 mt-6 flex flex-wrap items-center gap-x-5 gap-y-2 text-xs text-[#606E66]">
                 <span>ایمپلنت دیجیتال</span>
                 <span aria-hidden="true">·</span>
                 <span>لمینیت و طرح لبخند</span>
@@ -188,11 +282,11 @@ export const HomePage: React.FC = () => {
           </div>
 
           {/* LEFT HALF (RTL second column): Upward-moving staggered editorial reels + centered SLOGAN */}
-          <div className="hero-reel-shell relative hidden min-h-[580px] items-center justify-center overflow-hidden bg-[#060807] lg:flex">
-            {/* Subtle deep seaweed radial depth behind the moving reels */}
+          <div className="hero-reel-shell relative hidden min-h-[580px] items-center justify-center overflow-hidden bg-[#050A07] lg:flex">
+            {/* Lush emerald radial depth behind the moving reels */}
             <div
               aria-hidden="true"
-              className="pointer-events-none absolute inset-0 bg-[radial-gradient(62%_50%_at_50%_50%,rgba(16,42,30,0.42),transparent_72%)]"
+              className="pointer-events-none absolute inset-0 bg-[radial-gradient(66%_56%_at_50%_48%,rgba(34,148,82,0.34),rgba(12,52,30,0.16)_48%,transparent_76%)]"
             />
 
             {/* Two staggered upward-scrolling photo columns with soft top/bottom mask */}
@@ -255,15 +349,15 @@ export const HomePage: React.FC = () => {
               </div>
             </div>
 
-            {/* Centered Editorial SLOGAN */}
-            <div className="pointer-events-none relative z-10 flex flex-col items-center px-10 py-10 text-center bg-[radial-gradient(closest-side,rgba(6,8,7,0.92)_0%,rgba(6,8,7,0.68)_58%,transparent_100%)]">
-              <span className="editorial-eyebrow">( آویدا · گرگان )</span>
-              <p className="mt-2.5 text-2xl font-bold leading-snug tracking-tight text-[#F2EFE9] xl:text-3xl">
+            {/* Centered Editorial SLOGAN with Soft Emerald Glow */}
+            <div className="pointer-events-none relative z-10 flex flex-col items-center px-12 py-12 text-center bg-[radial-gradient(closest-side,rgba(6,18,11,0.92)_0%,rgba(6,15,10,0.72)_58%,transparent_100%)]">
+              <span className="editorial-eyebrow text-[#86EFAC]/85">( آویدا · گرگان )</span>
+              <p className="mt-2.5 text-2xl font-bold leading-snug tracking-tight text-[#F2EFE9] drop-shadow-[0_0_24px_rgba(76,183,90,0.32)] xl:text-3xl">
                 لبخند طبیعی، درمان شفاف
               </p>
               <span
                 aria-hidden="true"
-                className="mt-4 h-px w-12 bg-gradient-to-r from-transparent via-[#4CB75A]/75 to-transparent"
+                className="mt-4 h-[2px] w-16 bg-gradient-to-r from-transparent via-[#4CB75A] to-transparent shadow-[0_0_14px_rgba(76,183,90,0.85)]"
               />
             </div>
           </div>
@@ -280,13 +374,19 @@ export const HomePage: React.FC = () => {
           </div>
         </div>
 
-        {/* Bottom Hairline Trust Ledger (no glass box) */}
-        <div className="relative z-10 border-t border-[#A8C8B4]/12 bg-[#060807]/85 backdrop-blur-sm">
-          <div className="mx-auto grid max-w-6xl grid-cols-2 divide-y divide-[#A8C8B4]/10 sm:grid-cols-4 sm:divide-y-0 sm:divide-x sm:divide-x-reverse">
+        {/* Bottom Hairline Trust Ledger with Emerald Top Specular Beam */}
+        <div className="emerald-beam-top relative z-10 border-t border-[#4CB75A]/22 bg-[#06110B]/88 backdrop-blur-md">
+          <div className="mx-auto grid max-w-6xl grid-cols-2 divide-y divide-[#4CB75A]/14 sm:grid-cols-4 sm:divide-y-0 sm:divide-x sm:divide-x-reverse">
             {TRUST_PILLARS.map((pillar) => (
-              <div key={pillar.title} className="px-5 py-5 sm:px-6">
-                <div className="text-xs font-bold text-[#F2EFE9]">{pillar.title}</div>
-                <div className="mt-1 text-xs text-[#8D9B93]">{pillar.sub}</div>
+              <div key={pillar.title} className="group px-5 py-5 transition-colors hover:bg-[#0B2216]/60 sm:px-6">
+                <div className="flex items-center gap-2 text-xs font-bold text-[#F2EFE9]">
+                  <span
+                    aria-hidden="true"
+                    className="h-1.5 w-1.5 shrink-0 rounded-full bg-[#4CB75A] shadow-[0_0_8px_#4CB75A]"
+                  />
+                  <span>{pillar.title}</span>
+                </div>
+                <div className="mt-1.5 pr-3.5 text-xs text-[#93A89C]">{pillar.sub}</div>
               </div>
             ))}
           </div>
@@ -294,7 +394,7 @@ export const HomePage: React.FC = () => {
       </section>
 
       {/* 2. EDITORIAL APPROACH SPLIT + FULL-BLEED ARCHITECTURAL TICKER */}
-      <section className="relative overflow-hidden border-b border-[#A8C8B4]/12 bg-[radial-gradient(ellipse_at_top_left,rgba(20,42,32,0.34),transparent_60%)]">
+      <section className="relative overflow-hidden border-b border-[#4CB75A]/18 bg-[radial-gradient(ellipse_at_top_right,rgba(26,118,65,0.24),transparent_58%),radial-gradient(ellipse_at_bottom_left,rgba(18,86,48,0.22),transparent_60%)]">
         <div className="mx-auto grid max-w-6xl lg:grid-cols-12">
           {/* Right 7 Columns (RTL): Editorial Manifesto */}
           <div className="flex flex-col justify-between px-5 py-16 sm:px-6 lg:col-span-7 lg:border-l lg:border-[#A8C8B4]/12 lg:py-24 lg:pl-12">
@@ -382,7 +482,7 @@ export const HomePage: React.FC = () => {
       </section>
 
       {/* 3. FEATURED EVENT OFFER + 3-COLUMN SPECIALIZED SERVICES SHOWCASE */}
-      <section className="border-b border-[#A8C8B4]/12 py-20 sm:py-24">
+      <section className="relative overflow-hidden border-b border-[#4CB75A]/18 bg-[radial-gradient(58%_55%_at_50%_0%,rgba(24,116,64,0.2),transparent_72%)] bg-[#07110C]/80 py-20 sm:py-24">
         <div className="mx-auto max-w-6xl px-5 sm:px-6">
           {/* Editorial Section Header */}
           <div className="mb-10 grid items-end gap-6 lg:grid-cols-12">
@@ -407,12 +507,12 @@ export const HomePage: React.FC = () => {
             </div>
           </div>
 
-          {/* Unified Hairline-Divided Showcase Container */}
-          <div className="overflow-hidden rounded-2xl border border-[#A8C8B4]/14 bg-[#070C09]">
+          {/* Unified Hairline-Divided Showcase Container with Emerald Top Beam */}
+          <div className="emerald-beam-top overflow-hidden rounded-2xl border border-[#4CB75A]/24 bg-[#07110C] shadow-[0_24px_70px_rgba(0,0,0,0.5),0_0_60px_rgba(32,140,76,0.1)]">
             {/* 01 — FEATURED EVENT OFFER SPOTLIGHT */}
             <Link
               to="/black-friday"
-              className="group relative grid border-b border-[#A8C8B4]/12 transition-colors duration-300 hover:bg-[#0A130E] lg:grid-cols-12"
+              className="group relative grid border-b border-[#4CB75A]/18 transition-colors duration-300 hover:bg-[#0B1C13] lg:grid-cols-12"
             >
               {/* Atmospheric Editorial Photo Side (RTL Right) */}
               <div className="relative min-h-[250px] overflow-hidden sm:min-h-[300px] lg:col-span-6 lg:min-h-[370px]">
@@ -460,12 +560,12 @@ export const HomePage: React.FC = () => {
                     {state.discounts.map((offer) => (
                       <span
                         key={offer.id}
-                        className="rounded-full border border-[#A8C8B4]/16 bg-[#0B1611]/90 px-3 py-1 text-[11px] font-medium text-[#A8B8AE]"
+                        className="rounded-full border border-[#4CB75A]/28 bg-[#0B2316]/90 px-3 py-1 text-[11px] font-medium text-[#C5E4D0]"
                       >
-                        {offer.title} · {formatFa(offer.cashPercent)}٪
+                        {offer.title} · <span className="font-bold text-[#86EFAC]">{formatFa(offer.cashPercent)}٪</span>
                       </span>
                     ))}
-                    <span className="rounded-full border border-[#A8C8B4]/16 bg-[#0B1611]/90 px-3 py-1 text-[11px] font-medium text-[#A8B8AE]">
+                    <span className="rounded-full border border-[#4CB75A]/22 bg-[#0A1E13]/90 px-3 py-1 text-[11px] font-medium text-[#A8C8B4]">
                       پرداخت نقدی و اقساطی
                     </span>
                   </div>
@@ -551,7 +651,7 @@ export const HomePage: React.FC = () => {
       </section>
 
       {/* 4. ASYMMETRIC SPLIT: BEFORE/AFTER SMILE + LABKHANDYAR GUIDE */}
-      <section className="border-b border-[#A8C8B4]/12">
+      <section className="relative overflow-hidden border-b border-[#4CB75A]/18 bg-[radial-gradient(58%_60%_at_50%_0%,rgba(24,116,64,0.18),transparent_72%)] bg-[#07110C]/78">
         <div className="mx-auto grid max-w-6xl lg:grid-cols-12">
           {/* Right 7 Columns: Smile Transformation */}
           <div className="px-5 py-16 sm:px-6 lg:col-span-7 lg:border-l lg:border-[#A8C8B4]/12 lg:py-20 lg:pl-10">
@@ -655,7 +755,7 @@ export const HomePage: React.FC = () => {
       </section>
 
       {/* 5. CALM EDITORIAL FESTIVAL LEDGER (Links to /black-friday) */}
-      <section className="border-b border-[#A8C8B4]/12 bg-[#09120E]/55 py-20 sm:py-24">
+      <section className="relative overflow-hidden border-b border-[#4CB75A]/18 bg-[radial-gradient(58%_60%_at_50%_0%,rgba(24,116,64,0.22),transparent_72%)] bg-[#07110C]/75 py-20 sm:py-24">
         <div className="mx-auto max-w-6xl px-5 sm:px-6">
           <div className="flex flex-wrap items-end justify-between gap-6">
             <div>
@@ -721,7 +821,7 @@ export const HomePage: React.FC = () => {
                   </div>
 
                   <div className="flex items-center justify-between gap-4 sm:col-span-3 sm:justify-end">
-                    <span className="tabular-nums text-2xl font-bold text-[#F2EFE9] sm:text-3xl">
+                    <span className="tabular-nums text-2xl font-bold text-[#86EFAC] drop-shadow-[0_0_14px_rgba(76,183,90,0.35)] sm:text-3xl">
                       {formatFa(pct)}٪
                     </span>
                     <Link

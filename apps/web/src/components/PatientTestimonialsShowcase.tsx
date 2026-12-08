@@ -179,9 +179,9 @@ export const PatientTestimonialsShowcase: React.FC = () => {
         </div>
 
         {/* Unified Showcase Frame (Main Stage + Tag Strip + Integrated 4-Tab Selector) */}
-        <div className="overflow-hidden rounded-2xl border border-[#A8C8B4]/14 bg-[#070C09]">
+        <div className="emerald-beam-top overflow-hidden rounded-2xl border border-[#4CB75A]/24 bg-[#07110C] shadow-[0_24px_70px_rgba(0,0,0,0.5),0_0_60px_rgba(32,140,76,0.1)]">
           {/* Top Bar: Active Index + Category & Interactive Pagination Dots */}
-          <div className="flex items-center justify-between gap-4 border-b border-[#A8C8B4]/12 bg-[#08100C]/80 px-5 py-3.5 sm:px-7">
+          <div className="flex items-center justify-between gap-4 border-b border-[#4CB75A]/16 bg-[#091911]/90 px-5 py-3.5 sm:px-7">
             <div className="flex items-center gap-2.5 text-[11px] font-semibold tracking-wider text-[#8D9B93]">
               <span className="h-1.5 w-1.5 rounded-full bg-[#4CB75A] shadow-[0_0_8px_#4CB75A]" />
               <span className="tabular-nums text-[#F2EFE9]">
@@ -222,7 +222,7 @@ export const PatientTestimonialsShowcase: React.FC = () => {
               <div>
                 {/* Rating & Verified Meta */}
                 <div className="flex flex-wrap items-center justify-between gap-3">
-                  <div className="inline-flex items-center gap-1.5 rounded-full border border-[#A8C8B4]/16 bg-[#0B1611] px-3 py-1">
+                  <div className="inline-flex items-center gap-1.5 rounded-full border border-[#4CB75A]/30 bg-[#0B2316] px-3 py-1 shadow-[0_0_16px_rgba(76,183,90,0.16)]">
                     <div className="flex items-center gap-0.5 text-[#4CB75A]" aria-hidden="true">
                       {Array.from({ length: 5 }).map((_, starIdx) => (
                         <Star key={starIdx} className="h-3 w-3 fill-current" />
@@ -369,15 +369,17 @@ export const PatientTestimonialsShowcase: React.FC = () => {
                   aria-pressed={isSelected}
                   className={`group relative flex flex-col justify-between px-5 py-5 text-right transition-colors duration-300 ${
                     isSelected
-                      ? 'bg-[#0E1E17]/80'
-                      : 'bg-[#070C09] hover:bg-[#0B1510]'
+                      ? 'bg-[#0E291B]/85'
+                      : 'bg-[#07100B] hover:bg-[#0B1E14]'
                   }`}
                 >
                   {/* Top Active Accent Line */}
                   <span
                     aria-hidden="true"
                     className={`absolute inset-x-0 top-0 h-[2px] transition-opacity duration-300 ${
-                      isSelected ? 'bg-[#4CB75A] opacity-100' : 'bg-[#A8C8B4]/25 opacity-0 group-hover:opacity-100'
+                      isSelected
+                        ? 'bg-[#4CB75A] opacity-100 shadow-[0_0_14px_rgba(76,183,90,0.9)]'
+                        : 'bg-[#4CB75A]/35 opacity-0 group-hover:opacity-100'
                     }`}
                   />
 

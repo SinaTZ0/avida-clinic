@@ -60,7 +60,7 @@ export const TestimonialsMarquee: React.FC = () => {
     <section className="overflow-hidden py-20 sm:py-24">
       <div className="mx-auto mb-10 flex max-w-6xl flex-wrap items-end justify-between gap-4 px-5 sm:px-6">
         <div>
-          <span className="editorial-eyebrow">( ۰۵ · مسیر همراهی با مراجعان )</span>
+          <span className="editorial-eyebrow">( ۰۶ · مسیر همراهی با مراجعان )</span>
           <h2 className="mt-2.5 text-2xl font-bold tracking-tight text-[#F2EFE9] sm:text-3xl">
             از اولین مشاوره تا پیگیری پس از درمان
           </h2>
@@ -78,7 +78,7 @@ export const TestimonialsMarquee: React.FC = () => {
 
       <div
         dir="ltr"
-        className="relative overflow-hidden border-y border-[#A8C8B4]/12 bg-[#080F0C]/55"
+        className="emerald-beam-top relative overflow-hidden border-y border-[#4CB75A]/20 bg-[#07130D]/75"
         onMouseEnter={() => setPaused(true)}
         onMouseLeave={() => setPaused(false)}
       >

@@ -9,34 +9,36 @@ export const Footer: React.FC = () => {
   const { isCapacityFull } = useCampaignStore();
 
   return (
-    <footer className="mt-20 border-t border-[#A8C8B4]/12 bg-[#060807]">
-      {/* 1. Editorial "Let's Talk" Band (resflow.in inspired) */}
-      <div className="mx-auto max-w-6xl px-5 py-20 text-center sm:px-6 sm:py-24">
-        <span className="editorial-eyebrow">( در ارتباط باشیم )</span>
-        <h2 className="mt-4 text-3xl font-bold tracking-tight text-[#F2EFE9] sm:text-5xl">
-          بیایید درباره لبخند شما گفتگو کنیم
-        </h2>
-        <p className="mx-auto mt-4 max-w-xl text-sm leading-relaxed text-[#8D9B93]">
-          مشاوره شفاف، طرح درمان دقیق و همراهی پس از درمان در {CLINIC_INFO.fullName} ({CLINIC_INFO.city}).
-        </p>
+    <footer className="emerald-beam-top relative mt-20 overflow-hidden border-t border-[#4CB75A]/22 bg-[#050A07]">
+      {/* 1. Editorial "Let's Talk" Band with Lush Emerald Glow */}
+      <div className="relative bg-[radial-gradient(62%_75%_at_50%_0%,rgba(28,128,70,0.28),transparent_72%)]">
+        <div className="mx-auto max-w-6xl px-5 py-20 text-center sm:px-6 sm:py-24">
+          <span className="editorial-eyebrow text-[#86EFAC]/80">( در ارتباط باشیم )</span>
+          <h2 className="mt-4 text-3xl font-bold tracking-tight text-[#F2EFE9] sm:text-5xl">
+            بیایید درباره لبخند شما گفتگو کنیم
+          </h2>
+          <p className="mx-auto mt-4 max-w-xl text-sm leading-relaxed text-[#93A89C]">
+            مشاوره شفاف، طرح درمان دقیق و همراهی پس از درمان در {CLINIC_INFO.fullName} ({CLINIC_INFO.city}).
+          </p>
 
-        <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
-          <Link
-            to="/black-friday"
-            hash="campaign-lead-form"
-            className="btn-bone inline-flex items-center gap-2 rounded-full px-7 py-3.5 text-sm font-bold"
-          >
-            <span>{isCapacityFull ? 'مشاهده جزئیات جشنواره' : 'ثبت درخواست مشاوره رایگان'}</span>
-            <ArrowUpLeft className="h-4 w-4" />
-          </Link>
-          <a
-            href={CLINIC_INFO.landlineHref}
-            dir="ltr"
-            className="btn-ghost inline-flex items-center gap-2 rounded-full px-6 py-3.5 text-sm font-medium tabular-nums"
-          >
-            <PhoneCall className="h-4 w-4 text-[#4CB75A]" />
-            <span>{CLINIC_INFO.landlineDisplay}</span>
-          </a>
+          <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
+            <Link
+              to="/black-friday"
+              hash="campaign-lead-form"
+              className="btn-bone inline-flex items-center gap-2 rounded-full px-7 py-3.5 text-sm font-bold"
+            >
+              <span>{isCapacityFull ? 'مشاهده جزئیات جشنواره' : 'ثبت درخواست مشاوره رایگان'}</span>
+              <ArrowUpLeft className="h-4 w-4" />
+            </Link>
+            <a
+              href={CLINIC_INFO.landlineHref}
+              dir="ltr"
+              className="btn-ghost inline-flex items-center gap-2 rounded-full px-6 py-3.5 text-sm font-medium tabular-nums"
+            >
+              <PhoneCall className="h-4 w-4 text-[#4CB75A]" />
+              <span>{CLINIC_INFO.landlineDisplay}</span>
+            </a>
+          </div>
         </div>
       </div>
 
