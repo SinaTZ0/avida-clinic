@@ -26,7 +26,7 @@ export const BeforeAfterSlider: React.FC = () => {
           updateFromClientX(e.clientX);
         }
       }}
-      className="relative cursor-ew-resize select-none overflow-hidden rounded-2xl border border-white/10 bg-[#0A0F0C] touch-pan-y"
+      className="relative cursor-ew-resize select-none overflow-hidden rounded-xl border border-[#A8C8B4]/14 bg-[#060807] touch-pan-y"
     >
       <div className="relative aspect-[16/10] w-full">
         {/* After image (bottom layer - right side) */}

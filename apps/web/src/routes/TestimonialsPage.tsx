@@ -26,14 +26,14 @@ export const TestimonialsPage: React.FC = () => {
       <header className="animate-fade-up luxury-glass relative overflow-hidden rounded-[2rem] p-6 sm:p-10">
         <div className="flex flex-col justify-between gap-6 lg:flex-row lg:items-end">
           <div className="max-w-2xl">
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-[#EAD8B0]/35 bg-black/40 px-3.5 py-1 text-xs font-semibold text-[#EAD8B0]">
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-[#F2EFE9]/35 bg-black/40 px-3.5 py-1 text-xs font-semibold text-[#F2EFE9]">
               <Sparkles className="h-3.5 w-3.5 text-[#4CB75A]" />
               تجربه مراجعان {CLINIC_INFO.fullName}
             </span>
-            <h1 className="mt-3 text-3xl font-bold text-[#F5F0E6] sm:text-4xl">
+            <h1 className="mt-3 text-3xl font-bold text-[#F2EFE9] sm:text-4xl">
               نظرات، تصاویر و ویدیوهای مراجعین
             </h1>
-            <p className="mt-3 text-sm leading-relaxed text-[#D8CCBF] sm:text-base">
+            <p className="mt-3 text-sm leading-relaxed text-[#8D9B93] sm:text-base">
               در این بخش می‌توانید ویدیوها، تصاویر و توضیحات مربوط به درمان‌های انجام‌شده برای
               مراجعان کلینیک دندانپزشکی آویدا در گرگان را به تفکیک نوع خدمت مشاهده کنید.
             </p>
@@ -58,8 +58,8 @@ export const TestimonialsPage: React.FC = () => {
               onClick={() => setSelectedCategory('all')}
               className={`inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-xs font-bold transition ${
                 selectedCategory === 'all'
-                  ? 'bg-[#EAD8B0] text-[#141712] shadow'
-                  : 'border border-white/15 bg-black/35 text-[#D8CCBF] hover:bg-white/10'
+                  ? 'bg-[#F2EFE9] text-[#060807] shadow'
+                  : 'border border-white/15 bg-black/35 text-[#8D9B93] hover:bg-white/10'
               }`}
             >
               <Layers className="h-3.5 w-3.5" />
@@ -73,8 +73,8 @@ export const TestimonialsPage: React.FC = () => {
                 onClick={() => setSelectedCategory(cat)}
                 className={`rounded-full px-4 py-2 text-xs font-bold transition ${
                   selectedCategory === cat
-                    ? 'bg-[#EAD8B0] text-[#141712] shadow'
-                    : 'border border-white/15 bg-black/35 text-[#D8CCBF] hover:bg-white/10'
+                    ? 'bg-[#F2EFE9] text-[#060807] shadow'
+                    : 'border border-white/15 bg-black/35 text-[#8D9B93] hover:bg-white/10'
                 }`}
               >
                 {TESTIMONIAL_CATEGORY_LABELS[cat]}
@@ -98,7 +98,7 @@ export const TestimonialsPage: React.FC = () => {
                   className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-bold transition ${
                     selectedMedia === m.id
                       ? 'bg-[#4CB75A] text-[#061009]'
-                      : 'text-[#D8CCBF] hover:text-white'
+                      : 'text-[#8D9B93] hover:text-white'
                   }`}
                 >
                   {Icon && <Icon className="h-3.5 w-3.5" />}
@@ -113,7 +113,7 @@ export const TestimonialsPage: React.FC = () => {
       {/* Grid of Video & Photo Cards */}
       {items.length === 0 ? (
         <div className="luxury-glass mt-8 rounded-3xl p-12 text-center">
-          <p className="text-sm text-[#D8CCBF]">
+          <p className="text-sm text-[#8D9B93]">
             در حال حاضر موردی در این دسته‌بندی ثبت نشده است.
           </p>
         </div>
@@ -122,7 +122,7 @@ export const TestimonialsPage: React.FC = () => {
           {items.map((item) => (
             <article
               key={item.id}
-              className="luxury-glass group flex flex-col justify-between overflow-hidden rounded-3xl transition-all duration-300 hover:-translate-y-1 hover:border-[#EAD8B0]/55"
+              className="luxury-glass group flex flex-col justify-between overflow-hidden rounded-3xl transition-all duration-300 hover:-translate-y-1 hover:border-[#F2EFE9]/55"
             >
               <div>
                 {/* Media Showcase */}
@@ -155,7 +155,7 @@ export const TestimonialsPage: React.FC = () => {
 
                   {/* Top Badges */}
                   <div className="pointer-events-none absolute top-3 right-3 left-3 flex items-center justify-between gap-2">
-                    <span className="rounded-full border border-[#EAD8B0]/35 bg-black/70 px-3 py-1 text-xs font-bold text-[#EAD8B0] backdrop-blur-md">
+                    <span className="rounded-full border border-[#F2EFE9]/35 bg-black/70 px-3 py-1 text-xs font-bold text-[#F2EFE9] backdrop-blur-md">
                       {TESTIMONIAL_CATEGORY_LABELS[item.category] || 'خدمات کلینیک'}
                     </span>
 
@@ -163,7 +163,7 @@ export const TestimonialsPage: React.FC = () => {
                       className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-bold shadow ${
                         item.mediaType === 'video'
                           ? 'bg-[#C81E32] text-white'
-                          : 'bg-black/70 text-[#F5F0E6] backdrop-blur-md'
+                          : 'bg-black/70 text-[#F2EFE9] backdrop-blur-md'
                       }`}
                     >
                       {item.mediaType === 'video' ? (
@@ -183,8 +183,8 @@ export const TestimonialsPage: React.FC = () => {
 
                 {/* Title & Description */}
                 <div className="p-6 pb-4">
-                  <h2 className="text-lg font-bold text-[#F5F0E6]">{item.title}</h2>
-                  <p className="mt-2 text-xs leading-relaxed text-[#D8CCBF]/90">
+                  <h2 className="text-lg font-bold text-[#F2EFE9]">{item.title}</h2>
+                  <p className="mt-2 text-xs leading-relaxed text-[#8D9B93]/90">
                     {item.description}
                   </p>
                 </div>
@@ -192,11 +192,11 @@ export const TestimonialsPage: React.FC = () => {
 
               {/* Card Footer */}
               <div className="flex items-center justify-between border-t border-white/10 px-6 py-4 text-xs">
-                <span className="inline-flex items-center gap-1.5 font-semibold text-[#EAD8B0]">
+                <span className="inline-flex items-center gap-1.5 font-semibold text-[#F2EFE9]">
                   <CheckCircle2 className="h-3.5 w-3.5 text-[#4CB75A]" />
                   <span>{item.patientName}</span>
                 </span>
-                <span className="text-[#D8CCBF]/70">{item.createdAtFa}</span>
+                <span className="text-[#8D9B93]/70">{item.createdAtFa}</span>
               </div>
             </article>
           ))}

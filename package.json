@@ -2,16 +2,12 @@
   "name": "avida-monorepo",
   "private": true,
   "version": "1.0.0",
-  "packageManager": "npm@11.17.0",
-  "workspaces": [
-    "apps/*",
-    "packages/*"
-  ],
+  "packageManager": "pnpm@12.16.1",
   "scripts": {
     "dev": "turbo run dev --parallel",
     "build": "turbo run build",
     "typecheck": "turbo run typecheck",
-    "start": "PORT=8080 npm --workspace=@avida/api run start"
+    "start": "PORT=8080 pnpm --filter @avida/api start"
   },
   "devDependencies": {
     "turbo": "^2.4.0",

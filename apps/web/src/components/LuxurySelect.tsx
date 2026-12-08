@@ -63,15 +63,15 @@ export const LuxurySelect: React.FC<LuxurySelectProps> = ({
         onClick={() => setOpen((v) => !v)}
         className={`flex w-full items-center justify-between gap-2 border text-right font-medium transition-all focus:outline-none ${pyClass} ${
           open
-            ? 'border-[#EAD8B0] bg-[#161916] text-[#F5F0E6] shadow-[0_0_20px_rgba(234,216,176,0.18)]'
-            : 'border-white/15 bg-[#111411]/90 text-[#F5F0E6] hover:border-[#EAD8B0]/45'
+            ? 'border-[#F2EFE9]/50 bg-[#0E1E17] text-[#F2EFE9]'
+            : 'border-[#A8C8B4]/18 bg-[#09120E] text-[#F2EFE9] hover:border-[#A8C8B4]/35'
         }`}
       >
-        <span className={`truncate ${selectedOption ? 'text-[#F5F0E6]' : 'text-white/40'}`}>
+        <span className={`truncate ${selectedOption ? 'text-[#F2EFE9]' : 'text-[#606E66]'}`}>
           {selectedOption ? selectedOption.label : placeholder}
         </span>
         <ChevronDown
-          className={`h-4 w-4 shrink-0 text-[#EAD8B0] transition-transform duration-200 ${
+          className={`h-4 w-4 shrink-0 text-[#8D9B93] transition-transform duration-200 ${
             open ? 'rotate-180' : ''
           }`}
         />
@@ -80,7 +80,7 @@ export const LuxurySelect: React.FC<LuxurySelectProps> = ({
       {open && (
         <ul
           role="listbox"
-          className="animate-modal-in luxury-select-menu absolute right-0 left-0 z-50 mt-1.5 max-h-64 overflow-y-auto rounded-2xl border border-[#EAD8B0]/35 bg-[#151815]/98 p-1.5 shadow-[0_24px_60px_rgba(0,0,0,0.85)] backdrop-blur-2xl"
+          className="animate-modal-in luxury-select-menu absolute right-0 left-0 z-50 mt-1.5 max-h-64 overflow-y-auto rounded-xl border border-[#A8C8B4]/22 bg-[#09120E]/98 p-1.5 shadow-[0_24px_60px_rgba(0,0,0,0.85)] backdrop-blur-2xl"
         >
           {options.map((opt) => {
             const isSelected = opt.value === value;
@@ -92,10 +92,10 @@ export const LuxurySelect: React.FC<LuxurySelectProps> = ({
                     onChange(opt.value);
                     setOpen(false);
                   }}
-                  className={`flex w-full items-center justify-between gap-2 rounded-xl px-3 py-2 text-right text-xs transition ${
+                  className={`flex w-full items-center justify-between gap-2 rounded-lg px-3 py-2 text-right text-xs transition ${
                     isSelected
-                      ? 'border border-[#EAD8B0]/40 bg-gradient-to-l from-[#EAD8B0]/25 to-[#D8BE8A]/10 font-bold text-[#EAD8B0]'
-                      : 'text-[#E5DEC9] hover:bg-white/[0.06] hover:text-white'
+                      ? 'border border-[#A8C8B4]/30 bg-[#142A20] font-bold text-[#F2EFE9]'
+                      : 'text-[#8D9B93] hover:bg-[#0E1E17] hover:text-[#F2EFE9]'
                   }`}
                 >
                   <span className="truncate">{opt.label}</span>

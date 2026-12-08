@@ -10,7 +10,7 @@
     "start": "node src/index.mjs"
   },
   "dependencies": {
-    "@avida/shared": "*",
+    "@avida/shared": "workspace:*",
     "express": "^4.21.2"
   }
 }

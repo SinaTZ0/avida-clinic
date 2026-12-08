@@ -63,14 +63,21 @@
 }
 
 :root {
-  --brand-forest-night: #0d1712;
-  --brand-emerald-deep: #173227;
+  --bg-obsidian: #060807;
+  --bg-seaweed-deep: #0b1611;
+  --bg-seaweed: #0e1e17;
+  --bg-seaweed-elevated: #142a20;
+  --ink-bone: #f2efe9;
+  --ink-sage: #8d9b93;
+  --ink-muted: #606e66;
+  --line-hairline: rgba(168, 200, 180, 0.12);
+  --line-hairline-strong: rgba(168, 200, 180, 0.24);
+  --brand-forest-night: #060807;
+  --brand-emerald-deep: #0e1e17;
   --brand-avida-green: #4cb75a;
-  --brand-mint-glow: #a9e0b2;
-  --brand-champagne-gold: #d8be8a;
-  --brand-gold-light: #ead8b0;
-  --brand-ivory: #f5f0e6;
-  --brand-marble-warm: #d8ccbf;
+  --brand-mint-glow: #86efac;
+  --brand-ivory: #f2efe9;
+  --brand-marble-warm: #8d9b93;
   --brand-crimson: #c81e32;
 }
 
@@ -85,10 +92,15 @@
   }
 
   body {
-    background-color: var(--brand-forest-night);
-    color: var(--brand-ivory);
+    background-color: var(--bg-obsidian);
+    color: var(--ink-bone);
     overflow-x: hidden;
     line-height: 1.85;
+  }
+
+  ::selection {
+    background-color: rgba(76, 183, 90, 0.25);
+    color: #f2efe9;
   }
 
   /* Prevent browser faux-bold smearing on IRANSansXFaNum (max true weight is 700) */
@@ -103,114 +115,103 @@
   }
 }
 
-/* Original Avida Luxury Translucent Smoky-Warm Glass Panels */
-.luxury-glass {
+/* ============================================================================
+ * RESFLOW-INSPIRED OBSIDIAN & DEEP SEAWEED EDITORIAL SYSTEM
+ * ============================================================================ */
+
+/* Subtle architectural grid overlay */
+.resflow-grid {
+  background-image:
+    linear-gradient(to right, rgba(168, 200, 180, 0.045) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(168, 200, 180, 0.045) 1px, transparent 1px);
+  background-size: 72px 72px;
+}
+
+/* Deep seaweed concentric radial atmosphere */
+.resflow-atmosphere {
   background:
-    linear-gradient(180deg, rgba(234, 216, 176, 0.09) 0%, rgba(255, 255, 255, 0.025) 24%, transparent 60%),
-    linear-gradient(160deg, rgba(255, 255, 255, 0.12), rgba(255, 255, 255, 0.04)),
-    rgba(24, 28, 23, 0.62);
-  border: 1px solid rgba(234, 216, 176, 0.24);
-  -webkit-backdrop-filter: blur(24px) saturate(130%);
-  backdrop-filter: blur(24px) saturate(130%);
-  box-shadow:
-    0 24px 60px rgba(0, 0, 0, 0.48),
-    inset 0 1px 0 rgba(234, 216, 176, 0.28),
-    inset 0 0 24px rgba(255, 255, 255, 0.03);
+    radial-gradient(52% 42% at 50% 0%, rgba(20, 48, 35, 0.55) 0%, rgba(11, 22, 17, 0.28) 48%, transparent 78%),
+    radial-gradient(36% 36% at 88% 32%, rgba(18, 42, 31, 0.34) 0%, transparent 72%),
+    radial-gradient(40% 38% at 12% 76%, rgba(14, 34, 25, 0.38) 0%, transparent 75%);
+}
+
+/* Editorial hairline band divider */
+.editorial-rule {
+  border-color: var(--line-hairline);
+}
+
+/* Small spaced eyebrow label e.g. ( خدمات منتخب ) */
+.editorial-eyebrow {
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  color: var(--ink-sage);
+}
+
+/* Matte Obsidian & Seaweed Surfaces (replaces heavy smoky glassmorphism) */
+.luxury-glass {
+  background: linear-gradient(180deg, rgba(18, 36, 28, 0.72) 0%, rgba(9, 14, 12, 0.92) 100%);
+  border: 1px solid rgba(168, 200, 180, 0.14);
+  -webkit-backdrop-filter: blur(16px);
+  backdrop-filter: blur(16px);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.5);
 }
 
 .luxury-glass-subtle {
-  background:
-    linear-gradient(180deg, rgba(234, 216, 176, 0.06) 0%, transparent 45%),
-    rgba(20, 23, 19, 0.58);
-  border: 1px solid rgba(255, 255, 255, 0.14);
-  -webkit-backdrop-filter: blur(18px) saturate(125%);
-  backdrop-filter: blur(18px) saturate(125%);
-  box-shadow:
-    0 16px 40px rgba(0, 0, 0, 0.38),
-    inset 0 1px 0 rgba(234, 216, 176, 0.18);
+  background: rgba(11, 20, 16, 0.76);
+  border: 1px solid rgba(168, 200, 180, 0.11);
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
 }
 
-/* Warm Champagne Gold Pill CTA (matches the 2 luxury screenshots) */
+/* Crisp Bone-White Primary Pill CTA (resflow.in style) */
+.btn-bone,
 .btn-champagne {
-  background: linear-gradient(135deg, #d8be8a 0%, #ead8b0 100%);
-  color: #141712;
-  box-shadow:
-    0 10px 28px rgba(216, 190, 138, 0.25),
-    inset 0 1px 0 rgba(255, 255, 255, 0.65);
-  transition: transform 0.22s ease, box-shadow 0.22s ease, filter 0.22s ease;
+  background: #f2efe9;
+  color: #060807;
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.35);
+  transition: transform 0.2s ease, background-color 0.2s ease, box-shadow 0.2s ease;
 }
 
+.btn-bone:hover,
 .btn-champagne:hover {
-  transform: translateY(-2px);
-  filter: brightness(1.05);
-  box-shadow:
-    0 14px 34px rgba(216, 190, 138, 0.36),
-    inset 0 1px 0 rgba(255, 255, 255, 0.8);
+  transform: translateY(-1px);
+  background: #ffffff;
+  box-shadow: 0 14px 34px rgba(0, 0, 0, 0.48);
 }
 
-/* Black Friday Studio Showcase with Warm Gold & Crimson Accents */
+/* Hairline Ghost Pill CTA */
+.btn-ghost {
+  background: rgba(14, 30, 23, 0.45);
+  color: #f2efe9;
+  border: 1px solid rgba(168, 200, 180, 0.2);
+  transition: border-color 0.2s ease, background-color 0.2s ease, color 0.2s ease;
+}
+
+.btn-ghost:hover {
+  border-color: rgba(242, 239, 233, 0.45);
+  background: rgba(20, 42, 32, 0.75);
+}
+
+/* Black Friday Studio Showcase (used on /black-friday festive landing page) */
 .bf-studio-bg {
   background:
-    radial-gradient(55% 50% at 18% 0%, rgba(200, 30, 50, 0.18) 0%, transparent 65%),
-    radial-gradient(60% 50% at 82% 10%, rgba(216, 190, 138, 0.16) 0%, transparent 65%),
-    linear-gradient(165deg, rgba(22, 24, 20, 0.88) 0%, rgba(12, 15, 13, 0.94) 100%);
-  border: 1px solid rgba(234, 216, 176, 0.26);
-  -webkit-backdrop-filter: blur(24px);
-  backdrop-filter: blur(24px);
-  box-shadow:
-    0 28px 75px rgba(0, 0, 0, 0.6),
-    inset 0 1px 0 rgba(234, 216, 176, 0.3);
+    radial-gradient(55% 50% at 18% 0%, rgba(200, 30, 50, 0.22) 0%, transparent 65%),
+    radial-gradient(60% 50% at 82% 10%, rgba(20, 48, 35, 0.42) 0%, transparent 65%),
+    linear-gradient(165deg, rgba(13, 22, 18, 0.94) 0%, rgba(6, 8, 7, 0.98) 100%);
+  border: 1px solid rgba(200, 30, 50, 0.24);
+  box-shadow: 0 28px 75px rgba(0, 0, 0, 0.6);
 }
 
 .bf-shelf-line {
   background: linear-gradient(
     90deg,
     transparent 0%,
-    rgba(216, 190, 138, 0.25) 18%,
-    rgba(234, 216, 176, 0.65) 50%,
-    rgba(216, 190, 138, 0.25) 82%,
+    rgba(168, 200, 180, 0.16) 18%,
+    rgba(242, 239, 233, 0.4) 50%,
+    rgba(168, 200, 180, 0.16) 82%,
     transparent 100%
   );
-  box-shadow: 0 4px 18px rgba(0, 0, 0, 0.65);
-}
-
-/* Luxury Marble & Warm Luminosity Backdrop Layers */
-.avida-bg-marble {
-  background-image: url('/images/bg-marble-forest-1024.webp');
-  background-position: 50% 30%;
-  background-repeat: no-repeat;
-  background-size: cover;
-  transform: scale(1.04);
-}
-
-.avida-bg-warm {
-  background-color: #d8ccbf;
-  background-blend-mode: luminosity;
-  filter: brightness(2.85) contrast(1.1) saturate(0.8);
-  opacity: 0.88;
-  background-image: url('/images/bg-marble-forest-1024.webp');
-  background-position: 50% 30%;
-  background-size: cover;
-  transform: scale(1.04);
-  -webkit-mask-image:
-    radial-gradient(32% 54% at 0% 62%, #000 0%, rgba(0, 0, 0, 0.75) 42%, transparent 100%),
-    radial-gradient(28% 50% at 100% 56%, #000 0%, rgba(0, 0, 0, 0.68) 42%, transparent 100%);
-  mask-image:
-    radial-gradient(32% 54% at 0% 62%, #000 0%, rgba(0, 0, 0, 0.75) 42%, transparent 100%),
-    radial-gradient(28% 50% at 100% 56%, #000 0%, rgba(0, 0, 0, 0.68) 42%, transparent 100%);
-}
-
-.avida-bg-glow {
-  background:
-    radial-gradient(28% 36% at 0% 66%, rgba(216, 204, 191, 0.32) 0%, transparent 100%),
-    radial-gradient(24% 34% at 100% 58%, rgba(234, 216, 176, 0.24) 0%, transparent 100%);
-  mix-blend-mode: soft-light;
-}
-
-.avida-bg-depth {
-  background:
-    radial-gradient(60% 45% at 50% 40%, rgba(23, 50, 39, 0.36) 0%, transparent 70%),
-    linear-gradient(180deg, rgba(13, 23, 18, 0.45) 0%, rgba(13, 23, 18, 0.25) 45%, rgba(13, 23, 18, 0.62) 100%);
 }
 
 .tabular-nums {
@@ -271,6 +272,37 @@
   100% {
     transform: translate3d(-50%, 0, 0);
   }
+}
+
+@keyframes verticalReelUp {
+  0% {
+    transform: translate3d(0, 0, 0);
+  }
+  100% {
+    transform: translate3d(0, -50%, 0);
+  }
+}
+
+.hero-reel-track {
+  animation: verticalReelUp var(--reel-dur, 32s) linear infinite;
+  will-change: transform;
+}
+
+.hero-reel-mask {
+  -webkit-mask-image: linear-gradient(
+    to bottom,
+    transparent 0%,
+    black 14%,
+    black 86%,
+    transparent 100%
+  );
+  mask-image: linear-gradient(
+    to bottom,
+    transparent 0%,
+    black 14%,
+    black 86%,
+    transparent 100%
+  );
 }
 
 .animate-helium-rise {
@@ -342,7 +374,8 @@
   .animate-fade-up,
   .animate-fade-up-delay-1,
   .animate-modal-in,
-  .animate-float-gentle {
+  .animate-float-gentle,
+  .hero-reel-track {
     animation: none !important;
   }
 }

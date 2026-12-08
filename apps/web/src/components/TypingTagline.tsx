@@ -50,23 +50,23 @@ export const TypingTagline: React.FC<TypingTaglineProps> = ({
       className={`inline-flex flex-wrap items-center gap-1 ${className}`}
       aria-label="آویدا؛ درمان آگاهانه، نتیجه روشن"
     >
-      {showBrandPrefix && <span className="text-[#F5F0E6]">آویدا؛</span>}
+      {showBrandPrefix && <span className="text-[#F2EFE9]">آویدا؛</span>}
       <span>
-        <span className="text-[#F5F0E6]">{part1}</span>
+        <span className="text-[#F2EFE9]">{part1}</span>
         {highlight1 && (
           <span className="rounded-md bg-[#4CB75A]/20 px-1.5 py-0.5 font-extrabold text-[#4CB75A] shadow-[0_0_16px_rgba(76,183,90,0.28)]">
             {highlight1}
           </span>
         )}
-        <span className="text-[#F5F0E6]">{part2}</span>
+        <span className="text-[#F2EFE9]">{part2}</span>
         {highlight2 && (
-          <span className="rounded-md bg-[#EAD8B0]/20 px-1.5 py-0.5 font-extrabold text-[#EAD8B0] shadow-[0_0_16px_rgba(234,216,176,0.3)]">
+          <span className="rounded-md bg-[#F2EFE9]/20 px-1.5 py-0.5 font-extrabold text-[#F2EFE9] shadow-[0_0_16px_rgba(168,200,180,0.3)]">
             {highlight2}
           </span>
         )}
         <span
           aria-hidden="true"
-          className="mr-0.5 inline-block h-[1.05em] w-[2px] translate-y-0.5 animate-pulse bg-[#EAD8B0] align-middle"
+          className="mr-0.5 inline-block h-[1.05em] w-[2px] translate-y-0.5 animate-pulse bg-[#F2EFE9] align-middle"
         />
       </span>
     </span>

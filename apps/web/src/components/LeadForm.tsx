@@ -87,29 +87,30 @@ export const LeadForm: React.FC = () => {
       id="campaign-lead-form"
       onSubmit={handleSubmit}
       noValidate
-      className="luxury-glass rounded-3xl p-6 sm:p-8"
+      className="border border-[#A8C8B4]/16 bg-[#09120E]/80 p-6 sm:p-8"
     >
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <h3 className="text-xl font-bold text-[#F5F0E6]">فرم ثبت درخواست مشاوره رایگان</h3>
-        <span className="rounded-full bg-[#C81E32] px-3 py-1 text-xs font-bold text-white shadow">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#A8C8B4]/12 pb-4">
+        <h3 className="text-xl font-bold text-[#F2EFE9]">فرم ثبت درخواست مشاوره رایگان</h3>
+        <span className="inline-flex items-center gap-1.5 rounded-full border border-[#A8C8B4]/20 bg-[#0E1E17] px-3 py-1 text-xs font-semibold text-[#F2EFE9]">
+          <span className="h-1.5 w-1.5 rounded-full bg-[#4CB75A]" />
           {capacityBadge}
         </span>
       </div>
-      <p className="mt-2 text-xs leading-relaxed text-[#D8CCBF]/85">
+      <p className="mt-3 text-xs leading-relaxed text-[#8D9B93]">
         لطفاً نام، شماره تماس و نوع خدمت دندانپزشکی مدنظر خود را وارد کنید. کارشناسان کلینیک آویدا
         گرگان پس از بررسی با شما تماس می‌گیرند تا شرایط درمان و زمان معاینه را هماهنگ کنند.
       </p>
 
       {isCapacityFull || isExpired ? (
-        <div className="mt-6 rounded-2xl border border-amber-400/35 bg-amber-500/10 p-5 text-center text-sm font-bold text-amber-200">
+        <div className="mt-6 border border-[#A8C8B4]/20 bg-[#0E1E17] p-5 text-center text-sm font-bold text-[#F2EFE9]">
           {isCapacityFull
             ? 'ظرفیت ویژهٔ ۵۱ نفری این جشنواره تکمیل شده است.'
             : 'مهلت ثبت درخواست در جشنواره به پایان رسیده است.'}
         </div>
       ) : (
-        <div className="mt-5 space-y-4">
+        <div className="mt-6 space-y-4">
           <div>
-            <label htmlFor="bf-fullName" className="mb-1.5 block text-xs font-medium text-[#F5F0E6]/90">
+            <label htmlFor="bf-fullName" className="mb-1.5 block text-xs font-medium text-[#8D9B93]">
               نام و نام خانوادگی
             </label>
             <input
@@ -120,12 +121,12 @@ export const LeadForm: React.FC = () => {
               value={fullName}
               onChange={(e) => setFullName(e.target.value)}
               placeholder="نام و نام خانوادگی خود را وارد کنید"
-              className="w-full rounded-2xl border border-[#EAD8B0]/25 bg-black/40 px-4 py-3 text-sm text-[#F5F0E6] placeholder:text-white/30 focus:border-[#EAD8B0] focus:outline-none"
+              className="w-full rounded-xl border border-[#A8C8B4]/18 bg-[#060807] px-4 py-3 text-sm text-[#F2EFE9] placeholder:text-[#606E66] focus:border-[#F2EFE9]/50 focus:outline-none"
             />
           </div>
 
           <div>
-            <label htmlFor="bf-phone" className="mb-1.5 block text-xs font-medium text-[#F5F0E6]/90">
+            <label htmlFor="bf-phone" className="mb-1.5 block text-xs font-medium text-[#8D9B93]">
               شماره موبایل
             </label>
             <input
@@ -137,12 +138,12 @@ export const LeadForm: React.FC = () => {
               value={phone}
               onChange={(e) => setPhone(e.target.value)}
               placeholder="09114845030"
-              className="w-full rounded-2xl border border-[#EAD8B0]/25 bg-black/40 px-4 py-3 text-left text-sm text-[#F5F0E6] placeholder:text-white/30 focus:border-[#EAD8B0] focus:outline-none"
+              className="w-full rounded-xl border border-[#A8C8B4]/18 bg-[#060807] px-4 py-3 text-left text-sm text-[#F2EFE9] placeholder:text-[#606E66] focus:border-[#F2EFE9]/50 focus:outline-none"
             />
           </div>
 
           <div>
-            <label htmlFor="bf-treatment" className="mb-1.5 block text-xs font-medium text-[#F5F0E6]/90">
+            <label htmlFor="bf-treatment" className="mb-1.5 block text-xs font-medium text-[#F2EFE9]/90">
               نوع خدمت دندانپزشکی مدنظر شما
             </label>
             <LuxurySelect
@@ -158,16 +159,16 @@ export const LeadForm: React.FC = () => {
             />
           </div>
 
-          <label className="flex cursor-pointer items-start gap-2.5 pt-1 text-xs leading-relaxed text-[#D8CCBF]">
+          <label className="flex cursor-pointer items-start gap-2.5 pt-1 text-xs leading-relaxed text-[#8D9B93]">
             <input
               type="checkbox"
               checked={consent}
               onChange={(e) => setConsent(e.target.checked)}
-              className="mt-1 h-4 w-4 rounded border-[#EAD8B0]/35 bg-black/40 accent-[#D8BE8A]"
+              className="mt-1 h-4 w-4 rounded border-[#F2EFE9]/35 bg-black/40 accent-[#A8C8B4]"
             />
             <span>
               با ثبت اطلاعات، با تماس کارشناسان کلینیک آویدا برای پیگیری این درخواست موافقم و{' '}
-              <Link to="/privacy" className="text-[#EAD8B0] underline underline-offset-4">
+              <Link to="/privacy" className="text-[#F2EFE9] underline underline-offset-4">
                 سیاست حریم خصوصی
               </Link>{' '}
               را مطالعه کرده‌ام.
@@ -190,7 +191,7 @@ export const LeadForm: React.FC = () => {
                 status.type === 'success'
                   ? 'border-[#4CB75A]/45 bg-[#4CB75A]/15 text-[#A9E0B2]'
                   : status.type === 'info'
-                  ? 'border-[#EAD8B0]/35 bg-black/40 text-[#F5F0E6]'
+                  ? 'border-[#F2EFE9]/35 bg-black/40 text-[#F2EFE9]'
                   : 'border-red-400/35 bg-red-500/15 text-red-200'
               }`}
             >

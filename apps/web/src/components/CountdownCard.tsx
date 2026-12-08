@@ -79,24 +79,24 @@ export const CountdownCard: React.FC<CountdownCardProps> = ({
           </span>
         </div>
 
-        <div className="inline-flex items-center gap-1.5 rounded-full border border-[#EAD8B0]/25 bg-black/35 px-3 py-1 text-xs text-[#EAD8B0]">
-          <Flame className="h-3.5 w-3.5 text-[#EAD8B0]" />
+        <div className="inline-flex items-center gap-1.5 rounded-full border border-[#F2EFE9]/25 bg-black/35 px-3 py-1 text-xs text-[#F2EFE9]">
+          <Flame className="h-3.5 w-3.5 text-[#F2EFE9]" />
           <span>{capacityBadge}</span>
         </div>
       </div>
 
       <div className="relative mt-5 flex flex-col gap-1">
-        <h3 className={`font-bold text-[#F5F0E6] ${compact ? 'text-lg' : 'text-xl sm:text-2xl'}`}>
+        <h3 className={`font-bold text-[#F2EFE9] ${compact ? 'text-lg' : 'text-xl sm:text-2xl'}`}>
           زمان باقی‌مانده تا پایان جشنواره
         </h3>
-        <p className="mt-1 flex items-center gap-1.5 text-xs text-[#D8CCBF]/85">
-          <Clock className="h-3.5 w-3.5 text-[#EAD8B0]" />
+        <p className="mt-1 flex items-center gap-1.5 text-xs text-[#8D9B93]/85">
+          <Clock className="h-3.5 w-3.5 text-[#F2EFE9]" />
           <span>مهلت ثبت درخواست مشاوره: {CAMPAIGN_CONFIG.endDateLabelFa}</span>
         </p>
       </div>
 
       {isExpired ? (
-        <div className="relative mt-6 rounded-2xl border border-white/10 bg-black/30 p-5 text-center text-sm font-medium text-[#D8CCBF]">
+        <div className="relative mt-6 rounded-2xl border border-white/10 bg-black/30 p-5 text-center text-sm font-medium text-[#8D9B93]">
           مهلت ثبت درخواست در جشنواره به پایان رسیده است.
         </div>
       ) : (
@@ -107,7 +107,7 @@ export const CountdownCard: React.FC<CountdownCardProps> = ({
               className={`relative flex flex-col items-center justify-center overflow-hidden rounded-2xl border px-2 py-3.5 sm:py-4 ${
                 u.accent
                   ? 'border-[#C81E32]/50 bg-gradient-to-b from-[#2A1215]/90 to-[#140A0C]/90 shadow-[inset_0_1px_0_rgba(252,165,165,0.25)]'
-                  : 'border-[#EAD8B0]/22 bg-gradient-to-b from-[#1C1E1A]/90 to-[#10120F]/90 shadow-[inset_0_1px_0_rgba(234,216,176,0.2)]'
+                  : 'border-[#F2EFE9]/22 bg-gradient-to-b from-[#1C1E1A]/90 to-[#10120F]/90 shadow-[inset_0_1px_0_rgba(168,200,180,0.2)]'
               }`}
             >
               <div
@@ -117,11 +117,11 @@ export const CountdownCard: React.FC<CountdownCardProps> = ({
               <span
                 className={`relative tabular-nums font-bold ${
                   compact ? 'text-2xl sm:text-3xl' : 'text-3xl sm:text-4xl'
-                } ${u.accent ? 'text-[#FCA5A5]' : 'text-[#EAD8B0]'}`}
+                } ${u.accent ? 'text-[#FCA5A5]' : 'text-[#F2EFE9]'}`}
               >
                 {toPersianDigits(u.value)}
               </span>
-              <span className="relative mt-1.5 text-xs font-medium text-[#D8CCBF]/80">
+              <span className="relative mt-1.5 text-xs font-medium text-[#8D9B93]/80">
                 {u.label}
               </span>
             </div>
@@ -130,15 +130,15 @@ export const CountdownCard: React.FC<CountdownCardProps> = ({
       )}
 
       <div className="relative mt-5">
-        <div className="flex items-center justify-between text-xs text-[#D8CCBF]/85">
+        <div className="flex items-center justify-between text-xs text-[#8D9B93]/85">
           <span>بازه جشنواره: {CAMPAIGN_CONFIG.dateLabelFa}</span>
-          <span className="tabular-nums text-[#EAD8B0]">
+          <span className="tabular-nums text-[#F2EFE9]">
             {toPersianDigits(progressPct, 1)}٪ از زمان جشنواره سپری شده
           </span>
         </div>
         <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-black/45">
           <div
-            className="h-full rounded-full bg-gradient-to-l from-[#C81E32] via-[#D8BE8A] to-[#EAD8B0] transition-all duration-700"
+            className="h-full rounded-full bg-gradient-to-l from-[#C81E32] via-[#A8C8B4] to-[#F2EFE9] transition-all duration-700"
             style={{ width: `${Math.max(10, progressPct)}%` }}
           />
         </div>
@@ -169,7 +169,7 @@ export const CountdownCard: React.FC<CountdownCardProps> = ({
             onClick={() => window.dispatchEvent(new CustomEvent('replay-balloons'))}
             title="نمایش بادکنک‌های بلک فرایدی"
             aria-label="نمایش بادکنک‌های بلک فرایدی"
-            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-[#EAD8B0]/25 bg-black/35 text-[#EAD8B0] transition hover:border-[#EAD8B0]/60 hover:bg-black/55"
+            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-[#F2EFE9]/25 bg-black/35 text-[#F2EFE9] transition hover:border-[#F2EFE9]/60 hover:bg-black/55"
           >
             <Sparkles className="h-4 w-4" />
           </button>

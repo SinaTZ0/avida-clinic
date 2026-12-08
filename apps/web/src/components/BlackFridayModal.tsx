@@ -87,7 +87,7 @@ export const BlackFridayModal: React.FC = () => {
         role="dialog"
         aria-modal="true"
         aria-labelledby="bf-modal-title"
-        className="animate-modal-in luxury-glass relative w-full max-w-xl overflow-hidden rounded-[2rem] text-[#F5F0E6]"
+        className="animate-modal-in luxury-glass relative w-full max-w-xl overflow-hidden rounded-[2rem] text-[#F2EFE9]"
       >
         <div className="relative h-44 w-full overflow-hidden sm:h-48">
           <img
@@ -119,14 +119,14 @@ export const BlackFridayModal: React.FC = () => {
                 <Gift className="h-3.5 w-3.5" />
                 BLACK FRIDAY · آویدا
               </span>
-              <span className="inline-flex items-center gap-1 rounded-full border border-[#EAD8B0]/35 bg-black/50 px-3 py-1 text-xs font-medium text-[#EAD8B0] backdrop-blur-md">
-                <Flame className="h-3.5 w-3.5 text-[#EAD8B0]" />
+              <span className="inline-flex items-center gap-1 rounded-full border border-[#F2EFE9]/35 bg-black/50 px-3 py-1 text-xs font-medium text-[#F2EFE9] backdrop-blur-md">
+                <Flame className="h-3.5 w-3.5 text-[#F2EFE9]" />
                 {capacityText}
               </span>
             </div>
             <h2
               id="bf-modal-title"
-              className="mt-2.5 text-xl font-bold text-[#F5F0E6] sm:text-2xl"
+              className="mt-2.5 text-xl font-bold text-[#F2EFE9] sm:text-2xl"
             >
               تخفیف‌های ویژه بلک فرایدی و روز مادر
             </h2>
@@ -134,8 +134,8 @@ export const BlackFridayModal: React.FC = () => {
         </div>
 
         <div className="p-6 pt-3 sm:p-7 sm:pt-4">
-          <p className="text-xs leading-relaxed text-[#D8CCBF]">
-            از <strong className="text-[#EAD8B0]">{CAMPAIGN_CONFIG.dateLabelFa}</strong> — شرایط ویژه
+          <p className="text-xs leading-relaxed text-[#8D9B93]">
+            از <strong className="text-[#F2EFE9]">{CAMPAIGN_CONFIG.dateLabelFa}</strong> — شرایط ویژه
             پرداخت نقدی و اقساطی خدمات منتخب ایمپلنت و لمینیت در کلینیک دندانپزشکی آویدا گرگان:
           </p>
 
@@ -143,14 +143,14 @@ export const BlackFridayModal: React.FC = () => {
             {state.discounts.map((offer) => (
               <div
                 key={offer.id}
-                className="flex items-center justify-between gap-3 rounded-2xl border border-[#EAD8B0]/18 bg-black/35 px-4 py-2.5"
+                className="flex items-center justify-between gap-3 rounded-2xl border border-[#F2EFE9]/18 bg-black/35 px-4 py-2.5"
               >
-                <span className="text-xs font-bold text-[#F5F0E6]">{offer.title}</span>
+                <span className="text-xs font-bold text-[#F2EFE9]">{offer.title}</span>
                 <div className="flex items-center gap-2 text-xs">
                   <span className="rounded-full border border-[#C81E32]/45 bg-[#C81E32]/20 px-2.5 py-0.5 font-bold text-[#FCA5A5]">
                     نقدی {toPersianDigits(offer.cashPercent, 1)}٪
                   </span>
-                  <span className="rounded-full border border-[#EAD8B0]/25 bg-[#EAD8B0]/10 px-2.5 py-0.5 font-medium text-[#EAD8B0]">
+                  <span className="rounded-full border border-[#F2EFE9]/25 bg-[#F2EFE9]/10 px-2.5 py-0.5 font-medium text-[#F2EFE9]">
                     اقساطی {toPersianDigits(offer.installmentPercent, 1)}٪
                   </span>
                 </div>
@@ -167,17 +167,17 @@ export const BlackFridayModal: React.FC = () => {
             ].map((u) => (
               <div
                 key={u.l}
-                className="rounded-xl border border-[#EAD8B0]/20 bg-black/40 py-2 text-center"
+                className="rounded-xl border border-[#F2EFE9]/20 bg-black/40 py-2 text-center"
               >
-                <div className="tabular-nums text-lg font-bold text-[#EAD8B0]">
+                <div className="tabular-nums text-lg font-bold text-[#F2EFE9]">
                   {toPersianDigits(u.v)}
                 </div>
-                <div className="text-xs text-[#D8CCBF]/75">{u.l}</div>
+                <div className="text-xs text-[#8D9B93]/75">{u.l}</div>
               </div>
             ))}
           </div>
 
-          <p className="mt-3 text-xs text-[#D8CCBF]/80">
+          <p className="mt-3 text-xs text-[#8D9B93]/80">
             ثبت فرم در سایت به معنای رزرو قطعی نوبت یا ظرفیت نیست؛ رزرو نهایی پس از تماس مشاور و
             تأیید کلینیک انجام می‌شود.
           </p>
@@ -195,7 +195,7 @@ export const BlackFridayModal: React.FC = () => {
             <button
               type="button"
               onClick={handleClose}
-              className="rounded-full border border-white/15 bg-white/[0.05] px-5 py-3 text-xs font-medium text-[#D8CCBF] transition hover:bg-white/10 hover:text-white"
+              className="rounded-full border border-white/15 bg-white/[0.05] px-5 py-3 text-xs font-medium text-[#8D9B93] transition hover:bg-white/10 hover:text-white"
             >
               ادامه بازدید از سایت
             </button>

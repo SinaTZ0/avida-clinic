@@ -41,15 +41,21 @@ const RootLayout: React.FC = () => {
     location.pathname.startsWith('/auth') ||
     (typeof window !== 'undefined' && window.location.hostname.startsWith('admin.'));
 
+  const isCampaignRoute =
+    location.pathname.startsWith('/black-friday') ||
+    location.pathname.startsWith('/campaign/') ||
+    location.pathname.startsWith('/c/') ||
+    location.pathname.startsWith('/offer');
+
   return (
-    <div className="relative min-h-screen text-[#F5F0E6]">
+    <div className="relative min-h-screen text-[#F2EFE9]">
       {!isAdminChromeHidden && <LuxuryBackdrop />}
       <div className="relative z-10">
         {!isAdminChromeHidden && <Navbar />}
         <Outlet />
         {!isAdminChromeHidden && <Footer />}
       </div>
-      {!isAdminChromeHidden && <BlackFridayModal />}
+      {!isAdminChromeHidden && isCampaignRoute && <BlackFridayModal />}
       {!isAdminChromeHidden && <LabkhandyarChat />}
     </div>
   );

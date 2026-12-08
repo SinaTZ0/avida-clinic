@@ -12,8 +12,8 @@ export const ServiceDetailPage: React.FC = () => {
     return (
       <main className="mx-auto max-w-3xl px-4 py-16 text-center">
         <div className="luxury-glass rounded-3xl p-8">
-          <h1 className="text-2xl font-bold text-[#F5F0E6]">خدمت موردنظر یافت نشد</h1>
-          <p className="mt-2 text-sm text-[#D8CCBF]">
+          <h1 className="text-2xl font-bold text-[#F2EFE9]">خدمت موردنظر یافت نشد</h1>
+          <p className="mt-2 text-sm text-[#8D9B93]">
             برای مشاهده فهرست کامل خدمات تخصصی کلینیک آویدا به صفحه خدمات برگردید.
           </p>
           <Link
@@ -31,12 +31,12 @@ export const ServiceDetailPage: React.FC = () => {
   return (
     <main className="mx-auto max-w-6xl px-4 pb-16 pt-6">
       {/* Breadcrumb */}
-      <nav aria-label="مسیر صفحه" className="mb-4 flex items-center gap-2 text-xs text-[#D8CCBF]/80">
-        <Link to="/" className="hover:text-[#EAD8B0]">صفحه اصلی</Link>
+      <nav aria-label="مسیر صفحه" className="mb-4 flex items-center gap-2 text-xs text-[#8D9B93]/80">
+        <Link to="/" className="hover:text-[#F2EFE9]">صفحه اصلی</Link>
         <span>/</span>
-        <Link to="/services" className="hover:text-[#EAD8B0]">خدمات تخصصی</Link>
+        <Link to="/services" className="hover:text-[#F2EFE9]">خدمات تخصصی</Link>
         <span>/</span>
-        <span className="font-bold text-[#EAD8B0]">{service.title}</span>
+        <span className="font-bold text-[#F2EFE9]">{service.title}</span>
       </nav>
 
       {/* Hero Section */}
@@ -44,10 +44,10 @@ export const ServiceDetailPage: React.FC = () => {
         <div className="grid items-center gap-8 lg:grid-cols-12">
           <div className="lg:col-span-7">
             <div className="flex flex-wrap items-center gap-2.5">
-              <div className="flex h-11 w-11 items-center justify-center rounded-2xl border border-[#EAD8B0]/35 bg-black/45 p-2">
+              <div className="flex h-11 w-11 items-center justify-center rounded-2xl border border-[#F2EFE9]/35 bg-black/45 p-2">
                 <img src={service.icon} alt="" className="h-6 w-6" />
               </div>
-              <span className="rounded-full border border-[#EAD8B0]/30 bg-black/40 px-3.5 py-1 text-xs font-semibold text-[#EAD8B0]">
+              <span className="rounded-full border border-[#F2EFE9]/30 bg-black/40 px-3.5 py-1 text-xs font-semibold text-[#F2EFE9]">
                 درمان تخصصی کلینیک آویدا
               </span>
               {service.cashDiscount && (
@@ -58,15 +58,15 @@ export const ServiceDetailPage: React.FC = () => {
               )}
             </div>
 
-            <h1 className="mt-4 text-3xl font-bold text-[#F5F0E6] sm:text-4xl">
+            <h1 className="mt-4 text-3xl font-bold text-[#F2EFE9] sm:text-4xl">
               {service.title}
             </h1>
 
-            <p className="mt-3 text-sm leading-relaxed text-[#D8CCBF] sm:text-base">
+            <p className="mt-3 text-sm leading-relaxed text-[#8D9B93] sm:text-base">
               {service.fullDesc}
             </p>
 
-            <div className="mt-5 inline-flex items-center gap-2 rounded-2xl border border-white/12 bg-black/35 px-4 py-2.5 text-xs text-[#EAD8B0]">
+            <div className="mt-5 inline-flex items-center gap-2 rounded-2xl border border-white/12 bg-black/35 px-4 py-2.5 text-xs text-[#F2EFE9]">
               <Clock className="h-4 w-4 shrink-0" />
               <span>مدت و تعداد جلسات: {service.durationLabel}</span>
             </div>
@@ -81,7 +81,7 @@ export const ServiceDetailPage: React.FC = () => {
               </a>
               <Link
                 to="/services"
-                className="luxury-glass-subtle inline-flex items-center gap-2 rounded-full px-5 py-3 text-sm font-medium text-[#F5F0E6] hover:border-[#EAD8B0]/50"
+                className="luxury-glass-subtle inline-flex items-center gap-2 rounded-full px-5 py-3 text-sm font-medium text-[#F2EFE9] hover:border-[#F2EFE9]/50"
               >
                 <span>سایر خدمات</span>
               </Link>
@@ -92,7 +92,7 @@ export const ServiceDetailPage: React.FC = () => {
             <img
               src={service.image}
               alt={service.title}
-              className="aspect-[16/11] w-full rounded-3xl border border-[#EAD8B0]/25 object-cover shadow-2xl"
+              className="aspect-[16/11] w-full rounded-3xl border border-[#F2EFE9]/25 object-cover shadow-2xl"
             />
           </div>
         </div>
@@ -101,11 +101,11 @@ export const ServiceDetailPage: React.FC = () => {
       {/* Ideal For & Steps */}
       <section className="mt-10 grid gap-6 lg:grid-cols-12">
         <div className="luxury-glass rounded-3xl p-6 sm:p-8 lg:col-span-5">
-          <span className="text-xs font-semibold text-[#EAD8B0]">موارد کاربرد</span>
-          <h2 className="mt-1 text-xl font-bold text-[#F5F0E6]">
+          <span className="text-xs font-semibold text-[#F2EFE9]">موارد کاربرد</span>
+          <h2 className="mt-1 text-xl font-bold text-[#F2EFE9]">
             این درمان برای چه افرادی مناسب است؟
           </h2>
-          <ul className="mt-5 space-y-3.5 text-sm text-[#D8CCBF]">
+          <ul className="mt-5 space-y-3.5 text-sm text-[#8D9B93]">
             {service.idealFor.map((item) => (
               <li
                 key={item}
@@ -119,8 +119,8 @@ export const ServiceDetailPage: React.FC = () => {
         </div>
 
         <div className="luxury-glass rounded-3xl p-6 sm:p-8 lg:col-span-7">
-          <span className="text-xs font-semibold text-[#EAD8B0]">مسیر درمان در آویدا</span>
-          <h2 className="mt-1 text-xl font-bold text-[#F5F0E6]">
+          <span className="text-xs font-semibold text-[#F2EFE9]">مسیر درمان در آویدا</span>
+          <h2 className="mt-1 text-xl font-bold text-[#F2EFE9]">
             مراحل انجام {service.title}
           </h2>
           <ol className="mt-5 space-y-3.5">
@@ -129,12 +129,12 @@ export const ServiceDetailPage: React.FC = () => {
                 key={st.title}
                 className="flex items-start gap-4 rounded-2xl border border-white/10 bg-black/30 p-4"
               >
-                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-[#EAD8B0]/40 bg-[#EAD8B0]/15 text-xs font-bold text-[#EAD8B0]">
+                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-[#F2EFE9]/40 bg-[#F2EFE9]/15 text-xs font-bold text-[#F2EFE9]">
                   {idx + 1}
                 </span>
                 <div>
-                  <h3 className="text-base font-bold text-[#F5F0E6]">{st.title}</h3>
-                  <p className="mt-1 text-xs leading-relaxed text-[#D8CCBF]/85">{st.desc}</p>
+                  <h3 className="text-base font-bold text-[#F2EFE9]">{st.title}</h3>
+                  <p className="mt-1 text-xs leading-relaxed text-[#8D9B93]/85">{st.desc}</p>
                 </div>
               </li>
             ))}
@@ -145,11 +145,11 @@ export const ServiceDetailPage: React.FC = () => {
       {/* FAQs & Booking Form */}
       <section id="service-booking" className="mt-12 grid gap-8 lg:grid-cols-12 lg:items-start">
         <div className="luxury-glass rounded-3xl p-6 sm:p-8 lg:col-span-6">
-          <div className="flex items-center gap-2 text-xs font-semibold text-[#EAD8B0]">
+          <div className="flex items-center gap-2 text-xs font-semibold text-[#F2EFE9]">
             <HelpCircle className="h-4 w-4" />
             <span>پرسش‌های متداول</span>
           </div>
-          <h2 className="mt-1 text-xl font-bold text-[#F5F0E6]">
+          <h2 className="mt-1 text-xl font-bold text-[#F2EFE9]">
             سوالات پرتکرار درباره {service.title}
           </h2>
           <div className="mt-5 space-y-4">
@@ -158,8 +158,8 @@ export const ServiceDetailPage: React.FC = () => {
                 key={faq.q}
                 className="rounded-2xl border border-white/10 bg-black/35 p-4"
               >
-                <h3 className="text-sm font-bold text-[#EAD8B0]">{faq.q}</h3>
-                <p className="mt-2 text-xs leading-relaxed text-[#D8CCBF]">{faq.a}</p>
+                <h3 className="text-sm font-bold text-[#F2EFE9]">{faq.q}</h3>
+                <p className="mt-2 text-xs leading-relaxed text-[#8D9B93]">{faq.a}</p>
               </div>
             ))}
           </div>
