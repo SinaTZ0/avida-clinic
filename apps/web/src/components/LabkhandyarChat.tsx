@@ -291,7 +291,14 @@ export const LabkhandyarChat: React.FC = () => {
             <div ref={endRef} />
           </div>
 
-          <div className="flex gap-1.5 overflow-x-auto border-t border-[#A8C8B4]/12 px-3 py-2">
+          <div
+            onWheel={(e) => {
+              if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) {
+                e.currentTarget.scrollLeft -= e.deltaY;
+              }
+            }}
+            className="no-scrollbar flex gap-1.5 overflow-x-auto border-t border-[#A8C8B4]/12 px-3 py-2"
+          >
             {QUICK_PROMPTS.map((q) => (
               <button
                 key={q}

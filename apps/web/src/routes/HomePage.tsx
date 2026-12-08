@@ -4,6 +4,7 @@ import {
   ArrowUpLeft,
   MessageCircle,
   PhoneCall,
+  Sparkles,
 } from 'lucide-react';
 import {
   CAMPAIGN_CONFIG,
@@ -99,102 +100,130 @@ export const HomePage: React.FC = () => {
         />
 
         <div className="relative grid flex-1 lg:grid-cols-2">
-          {/* RIGHT HALF (RTL first column): Faded treatment-room backdrop + emerald aura + headline & CTAs */}
-          <div className="relative flex flex-col justify-center overflow-hidden px-5 py-16 sm:px-8 lg:py-24 lg:pr-14 lg:pl-10 xl:pr-24 xl:pl-14">
-            {/* Seamless treatment room photography faded into obsidian & emerald */}
-            <div aria-hidden="true" className="pointer-events-none absolute inset-0">
-              <img
-                src="/images/hero-treatment-room-1672.webp"
-                alt=""
-                className="h-full w-full object-cover object-center opacity-45 saturate-[0.72] contrast-[1.08]"
-              />
-              {/* Emerald-tinted atmospheric veil + soft fade toward split seam */}
-              <div className="absolute inset-0 bg-gradient-to-l from-[#071D11]/55 via-[#06120B]/74 to-[#050907]" />
-              <div className="absolute inset-0 bg-[radial-gradient(60%_52%_at_65%_38%,rgba(34,154,84,0.26),transparent_72%)]" />
-              <div className="absolute inset-0 bg-gradient-to-t from-[#050907] via-transparent to-[#050907]/72" />
-            </div>
-
-            {/* Subtle luminous architectural light-beam glint (inspired by emerald reference) */}
-            <svg
-              aria-hidden="true"
-              viewBox="0 0 320 420"
-              fill="none"
-              className="pointer-events-none absolute left-0 top-12 hidden h-[380px] w-auto opacity-65 lg:block"
+          {/* RIGHT HALF (RTL first column): Top 2/3 Brand Identity + Bottom 1/3 Docked Event Band */}
+          <div className="relative flex flex-col lg:border-l lg:border-[#4CB75A]/16">
+            {/* TOP 2/3: Faded treatment-room backdrop + emerald aura + headline & CTAs */}
+            <div
+              className={`relative flex flex-1 flex-col justify-center overflow-hidden px-5 sm:px-8 lg:pr-14 lg:pl-10 xl:pr-24 xl:pl-14 ${
+                state.isActive ? 'py-12 sm:py-14 lg:py-14' : 'py-16 lg:py-24'
+              }`}
             >
-              <path
-                d="M318 0 L318 54 C318 76 306 94 286 108 L184 180 C166 192 156 210 156 232 L156 420"
-                stroke="url(#avidaHeroBeam)"
-                strokeWidth="1.25"
-              />
-              <defs>
-                <linearGradient id="avidaHeroBeam" x1="318" y1="0" x2="156" y2="420" gradientUnits="userSpaceOnUse">
-                  <stop offset="0%" stopColor="#4CB75A" stopOpacity="0" />
-                  <stop offset="28%" stopColor="#86EFAC" stopOpacity="0.85" />
-                  <stop offset="52%" stopColor="#4CB75A" stopOpacity="0.35" />
-                  <stop offset="100%" stopColor="#4CB75A" stopOpacity="0" />
-                </linearGradient>
-              </defs>
-            </svg>
-
-            <div className="relative z-10 mx-auto w-full max-w-xl animate-fade-up lg:mx-0">
-              {/* Editorial Display Heading */}
-              <h1 className="text-4xl font-bold leading-[1.24] tracking-tight text-[#F2EFE9] sm:text-5xl xl:text-[4rem]">
-                کلینیک دندانپزشکی آویـدا
-              </h1>
-
-              <p className="mt-5 max-w-lg text-base leading-relaxed text-[#9EB5A7] sm:text-lg">
-                ارائه خدمات تخصصی ایمپلنت، لمینیت، زیبایی و درمان‌های عمومی در گرگان — با تمرکز بر
-                مشاوره شفاف، تصمیم‌گیری آگاهانه و همراهی پس از درمان.
-              </p>
-
-              {/* Primary & Secondary Minimal Pill CTAs */}
-              <div className="relative z-10 mt-9 flex flex-wrap items-center gap-3.5">
-                <Link
-                  to="/black-friday"
-                  hash="campaign-lead-form"
-                  className="btn-bone inline-flex items-center gap-2 rounded-full px-7 py-3.5 text-sm font-bold"
-                >
-                  <span>{isCapacityFull ? 'مشاهده جزئیات جشنواره' : 'درخواست مشاوره رایگان'}</span>
-                  <ArrowUpLeft className="h-4 w-4" />
-                </Link>
-
-                <button
-                  type="button"
-                  onClick={() => window.dispatchEvent(new CustomEvent('open-labkhandyar'))}
-                  className="btn-ghost inline-flex items-center gap-2 rounded-full px-6 py-3.5 text-sm font-medium"
-                >
-                  <MessageCircle className="h-4 w-4 text-[#4CB75A]" />
-                  <span>گفتگو با لبخندیار</span>
-                </button>
+              {/* Seamless treatment room photography faded into obsidian & emerald */}
+              <div aria-hidden="true" className="pointer-events-none absolute inset-0">
+                <img
+                  src="/images/hero-treatment-room-1672.webp"
+                  alt=""
+                  className="h-full w-full object-cover object-center opacity-45 saturate-[0.72] contrast-[1.08]"
+                />
+                {/* Emerald-tinted atmospheric veil + soft fade toward split seam */}
+                <div className="absolute inset-0 bg-gradient-to-l from-[#071D11]/55 via-[#06120B]/74 to-[#050907]" />
+                <div className="absolute inset-0 bg-[radial-gradient(60%_52%_at_65%_38%,rgba(34,154,84,0.26),transparent_72%)]" />
+                <div className="absolute inset-0 bg-gradient-to-t from-[#050907] via-transparent to-[#050907]/72" />
               </div>
 
-              {/* Dynamic Event-Themed Inline Hero Strip with Under-Element Pulsing Aura */}
-              {state.isActive && (
-                <div className="relative mt-7">
-                  {/* Soft pulsing aura + dual expanding ripple rings layered strictly under the event box and neighboring hero elements */}
-                  <span
-                    aria-hidden="true"
-                    className={`animate-event-box-pulse pointer-events-none absolute -inset-x-6 -inset-y-4 z-0 rounded-2xl blur-2xl ${eventTheme.heroPulseGlowClass}`}
-                  />
-                  <span
-                    aria-hidden="true"
-                    className={`animate-event-box-ripple pointer-events-none absolute inset-0 z-0 rounded-xl ${eventTheme.heroRippleRingClass}`}
-                  />
-                  <span
-                    aria-hidden="true"
-                    className={`animate-event-box-ripple-delayed pointer-events-none absolute inset-0 z-0 rounded-xl ${eventTheme.heroRippleRingClass}`}
-                  />
-                  <Link
-                    to={eventTheme.targetTo}
-                    className={`group relative z-10 flex flex-wrap items-center justify-between gap-3 overflow-hidden rounded-xl py-3 pr-4 pl-4 transition-all duration-300 ${eventTheme.heroStripClass}`}
-                  >
-                    {/* Vertical Event Mood Glow Edge (RTL right) */}
-                    <span
-                      aria-hidden="true"
-                      className={`absolute inset-y-2 right-0 w-[3px] rounded-l-full ${eventTheme.heroGlowEdgeClass}`}
-                    />
+              {/* Subtle luminous architectural light-beam glint */}
+              <svg
+                aria-hidden="true"
+                viewBox="0 0 320 420"
+                fill="none"
+                className="pointer-events-none absolute left-0 top-10 hidden h-[340px] w-auto opacity-65 lg:block"
+              >
+                <path
+                  d="M318 0 L318 54 C318 76 306 94 286 108 L184 180 C166 192 156 210 156 232 L156 420"
+                  stroke="url(#avidaHeroBeam)"
+                  strokeWidth="1.25"
+                />
+                <defs>
+                  <linearGradient id="avidaHeroBeam" x1="318" y1="0" x2="156" y2="420" gradientUnits="userSpaceOnUse">
+                    <stop offset="0%" stopColor="#4CB75A" stopOpacity="0" />
+                    <stop offset="28%" stopColor="#86EFAC" stopOpacity="0.85" />
+                    <stop offset="52%" stopColor="#4CB75A" stopOpacity="0.35" />
+                    <stop offset="100%" stopColor="#4CB75A" stopOpacity="0" />
+                  </linearGradient>
+                </defs>
+              </svg>
 
-                    <div className="flex min-w-0 items-center gap-3 pr-1.5">
+              <div className="relative z-10 mx-auto w-full max-w-xl animate-fade-up lg:mx-0">
+                {/* Editorial Display Heading */}
+                <h1 className="text-4xl font-bold leading-[1.22] tracking-tight text-[#F2EFE9] sm:text-5xl xl:text-[3.75rem]">
+                  کلینیک دندانپزشکی آویـدا
+                </h1>
+
+                <p className="mt-4 max-w-lg text-sm leading-relaxed text-[#9EB5A7] sm:text-base lg:text-[1.05rem]">
+                  ارائه خدمات تخصصی ایمپلنت، لمینیت، زیبایی و درمان‌های عمومی در گرگان — با تمرکز بر
+                  مشاوره شفاف، تصمیم‌گیری آگاهانه و همراهی پس از درمان.
+                </p>
+
+                {/* Primary & Secondary Minimal Pill CTAs */}
+                <div className="mt-7 flex flex-wrap items-center gap-3.5">
+                  <Link
+                    to="/black-friday"
+                    hash="campaign-lead-form"
+                    className="btn-bone inline-flex items-center gap-2 rounded-full px-7 py-3.5 text-sm font-bold"
+                  >
+                    <span>{isCapacityFull ? 'مشاهده جزئیات جشنواره' : 'درخواست مشاوره رایگان'}</span>
+                    <ArrowUpLeft className="h-4 w-4" />
+                  </Link>
+
+                  <button
+                    type="button"
+                    onClick={() => window.dispatchEvent(new CustomEvent('open-labkhandyar'))}
+                    className="btn-ghost inline-flex items-center gap-2 rounded-full px-6 py-3.5 text-sm font-medium"
+                  >
+                    <MessageCircle className="h-4 w-4 text-[#4CB75A]" />
+                    <span>گفتگو با لبخندیار</span>
+                  </button>
+                </div>
+
+                {/* Quiet Meta Strip */}
+                <div className="mt-6 flex flex-wrap items-center gap-x-5 gap-y-2 text-xs text-[#606E66]">
+                  <span>ایمپلنت دیجیتال</span>
+                  <span aria-hidden="true">·</span>
+                  <span>لمینیت و طرح لبخند</span>
+                  <span aria-hidden="true">·</span>
+                  <span>درمان ریشه و عمومی</span>
+                  <span aria-hidden="true">·</span>
+                  <a
+                    href={CLINIC_INFO.landlineHref}
+                    dir="ltr"
+                    className="tabular-nums text-[#8D9B93] transition hover:text-[#F2EFE9]"
+                  >
+                    {CLINIC_INFO.landlineDisplay}
+                  </a>
+                </div>
+              </div>
+            </div>
+
+            {/* BOTTOM 1/3: Full-Bleed Docked Event Band (Event-Mood Themed + Pulsing Aura & Ripple) */}
+            {state.isActive && (
+              <Link
+                to={eventTheme.targetTo}
+                className={`group relative block overflow-hidden px-5 py-7 transition-colors duration-300 sm:px-8 lg:min-h-[215px] lg:py-8 lg:pr-14 lg:pl-10 xl:pr-24 xl:pl-14 ${eventTheme.heroDockBgClass} ${eventTheme.heroDockBorderClass}`}
+              >
+                {/* Luminous Event Top Specular Seam */}
+                <span
+                  aria-hidden="true"
+                  className={`pointer-events-none absolute inset-x-10 top-0 z-20 h-[1.5px] ${eventTheme.heroDockTopBeamClass}`}
+                />
+
+                {/* Pulsing Radial Aura + Dual Ripple Waves Layered Strictly Underneath Content */}
+                <span
+                  aria-hidden="true"
+                  className={`animate-event-box-pulse pointer-events-none absolute -inset-6 z-0 blur-2xl ${eventTheme.heroPulseGlowClass}`}
+                />
+                <span
+                  aria-hidden="true"
+                  className={`animate-event-box-ripple pointer-events-none absolute right-6 top-6 z-0 h-28 w-28 rounded-full ${eventTheme.heroRippleRingClass}`}
+                />
+                <span
+                  aria-hidden="true"
+                  className={`animate-event-box-ripple-delayed pointer-events-none absolute right-6 top-6 z-0 h-28 w-28 rounded-full ${eventTheme.heroRippleRingClass}`}
+                />
+
+                <div className="relative z-10 mx-auto flex h-full w-full max-w-xl flex-col justify-between gap-4 lg:mx-0">
+                  {/* Top Row: Event Mood Badge + Title + Live Capacity */}
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex flex-wrap items-center gap-2.5">
                       <span className="relative flex h-2 w-2 shrink-0">
                         <span
                           className={`absolute inline-flex h-full w-full animate-ping rounded-full opacity-75 ${eventTheme.ribbonDotClass}`}
@@ -203,80 +232,84 @@ export const HomePage: React.FC = () => {
                           className={`relative inline-flex h-2 w-2 rounded-full ${eventTheme.ribbonDotClass}`}
                         />
                       </span>
+                      {eventTheme.badgeEn && (
+                        <span
+                          dir="ltr"
+                          className={`rounded-full px-2.5 py-0.5 text-[10px] font-bold tracking-[0.16em] ${eventTheme.heroBadgeClass}`}
+                        >
+                          {eventTheme.badgeEn}
+                        </span>
+                      )}
+                      <span className="text-xs font-bold text-[#F7F5F2] sm:text-sm">
+                        {eventTheme.titleFa}
+                      </span>
+                    </div>
 
-                      <div className="min-w-0">
-                        <div className="flex flex-wrap items-center gap-2">
-                          {eventTheme.badgeEn && (
-                            <span
-                              dir="ltr"
-                              className={`rounded px-1.5 py-0.5 text-[9px] font-bold tracking-[0.14em] ${eventTheme.heroBadgeClass}`}
-                            >
-                              {eventTheme.badgeEn}
-                            </span>
-                          )}
-                          <span className="text-xs font-bold text-[#F7F5F2]">
-                            {eventTheme.titleFa}
+                    <span className="text-[11px] text-[#C8B8BE]">{capacityText}</span>
+                  </div>
+
+                  {/* Middle Row: Heroic Discount Headline + Action */}
+                  <div className="flex flex-wrap items-end justify-between gap-4">
+                    <div>
+                      <div className="flex items-baseline gap-2.5">
+                        <span
+                          className={`tabular-nums text-3xl font-bold leading-none tracking-tight sm:text-4xl ${eventTheme.heroHighlightClass}`}
+                        >
+                          تا {formatFa(maxDiscount)}٪
+                        </span>
+                        <span className="text-sm font-bold text-[#F7F5F2] sm:text-base">
+                          تسهیلات پرداخت نقدی و اقساطی
+                        </span>
+                      </div>
+
+                      {/* Compact Service Discount Chips */}
+                      <div className="mt-3 flex flex-wrap items-center gap-2">
+                        {state.discounts.map((offer) => (
+                          <span
+                            key={offer.id}
+                            className={`rounded-full px-2.5 py-0.5 text-[11px] font-medium ${eventTheme.heroDockChipClass}`}
+                          >
+                            {offer.title}{' '}
+                            <strong className={`font-bold ${eventTheme.heroHighlightClass}`}>
+                              {formatFa(offer.cashPercent)}٪
+                            </strong>
                           </span>
-                        </div>
-                        <div className="mt-0.5 flex flex-wrap items-center gap-x-2 text-[11px] text-[#B8A9AE]">
-                          <span className={`font-bold ${eventTheme.heroHighlightClass}`}>
-                            تا {formatFa(maxDiscount)}٪ تخفیف نقدی و اقساطی
-                          </span>
-                          <span aria-hidden="true" className="opacity-45">·</span>
-                          <span>{capacityText}</span>
-                        </div>
+                        ))}
                       </div>
                     </div>
 
                     <span
-                      className={`inline-flex shrink-0 items-center gap-1 text-xs font-bold transition-colors ${eventTheme.heroLinkClass}`}
+                      className={`inline-flex shrink-0 items-center gap-1.5 rounded-full px-4 py-2 text-xs font-bold transition ${eventTheme.ribbonCtaClass}`}
                     >
-                      <span>مشاهده شرایط</span>
+                      <span>{eventTheme.ctaLabelFa}</span>
                       <ArrowUpLeft className="h-3.5 w-3.5 transition-transform duration-300 group-hover:-translate-x-0.5 group-hover:-translate-y-0.5" />
                     </span>
-                  </Link>
+                  </div>
                 </div>
-              )}
+              </Link>
+            )}
 
-              {/* Quiet Meta Strip */}
-              <div className="relative z-10 mt-6 flex flex-wrap items-center gap-x-5 gap-y-2 text-xs text-[#606E66]">
-                <span>ایمپلنت دیجیتال</span>
-                <span aria-hidden="true">·</span>
-                <span>لمینیت و طرح لبخند</span>
-                <span aria-hidden="true">·</span>
-                <span>درمان ریشه و عمومی</span>
-                <span aria-hidden="true">·</span>
-                <a
-                  href={CLINIC_INFO.landlineHref}
-                  dir="ltr"
-                  className="tabular-nums text-[#8D9B93] transition hover:text-[#F2EFE9]"
-                >
-                  {CLINIC_INFO.landlineDisplay}
-                </a>
+            {/* Compact Mobile Slogan & Editorial Strip */}
+            <div className="border-t border-[#A8C8B4]/12 bg-[#050A07] px-5 py-8 sm:px-8 lg:hidden">
+              <div className="text-center">
+                <span className="editorial-eyebrow">( آویدا · گرگان )</span>
+                <p className="mt-1.5 text-lg font-bold tracking-tight text-[#F2EFE9]">
+                  لبخند طبیعی، درمان شفاف
+                </p>
               </div>
-
-              {/* Compact Mobile Slogan & Editorial Strip */}
-              <div className="mt-10 border-t border-[#A8C8B4]/12 pt-6 lg:hidden">
-                <div className="text-center">
-                  <span className="editorial-eyebrow">( آویدا · گرگان )</span>
-                  <p className="mt-1.5 text-lg font-bold tracking-tight text-[#F2EFE9]">
-                    لبخند طبیعی، درمان شفاف
-                  </p>
-                </div>
-                <div className="mt-4 grid grid-cols-3 gap-2.5">
-                  {[HERO_REEL_COL_A[0], HERO_REEL_COL_B[0], HERO_REEL_COL_B[1]].map((item) => (
-                    <div
-                      key={item.src}
-                      className="aspect-[4/5] overflow-hidden rounded-sm border border-[#A8C8B4]/12 bg-[#0B1611]"
-                    >
-                      <img
-                        src={item.src}
-                        alt={item.alt}
-                        className="h-full w-full object-cover opacity-75 saturate-[0.75] contrast-[1.05]"
-                      />
-                    </div>
-                  ))}
-                </div>
+              <div className="mt-4 grid grid-cols-3 gap-2.5">
+                {[HERO_REEL_COL_A[0], HERO_REEL_COL_B[0], HERO_REEL_COL_B[1]].map((item) => (
+                  <div
+                    key={item.src}
+                    className="aspect-[4/5] overflow-hidden rounded-sm border border-[#A8C8B4]/12 bg-[#0B1611]"
+                  >
+                    <img
+                      src={item.src}
+                      alt={item.alt}
+                      className="h-full w-full object-cover opacity-75 saturate-[0.75] contrast-[1.05]"
+                    />
+                  </div>
+                ))}
               </div>
             </div>
           </div>
@@ -679,75 +712,129 @@ export const HomePage: React.FC = () => {
           </div>
 
           {/* Left 5 Columns: Labkhandyar Smart Guide */}
-          <div className="flex flex-col justify-between border-t border-[#A8C8B4]/12 bg-[#09120E]/45 px-5 py-16 sm:px-6 lg:col-span-5 lg:border-t-0 lg:py-20 lg:pr-10">
+          <div className="relative flex flex-col justify-between overflow-hidden border-t border-[#4CB75A]/14 bg-[radial-gradient(85%_55%_at_85%_6%,rgba(76,183,90,0.16),transparent_68%),linear-gradient(180deg,rgba(7,16,12,0.72)_0%,rgba(5,10,8,0.92)_100%)] px-5 py-16 sm:px-6 lg:col-span-5 lg:border-t-0 lg:py-20 lg:pr-10">
             <div>
-              <span className="editorial-eyebrow">( ۰۳ · راهنمای هوشمند )</span>
-              <div className="mt-3 flex items-center gap-3.5">
-                <div className="relative">
+              {/* Eyebrow + Live Status */}
+              <div className="flex items-center justify-between gap-2">
+                <span className="editorial-eyebrow">( ۰۳ · راهنمای هوشمند )</span>
+                <span className="inline-flex items-center gap-1.5 rounded-full border border-[#4CB75A]/25 bg-[#0C1F15]/80 px-2.5 py-0.5 text-[11px] font-medium text-[#86EFAC]">
+                  <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-[#4CB75A] shadow-[0_0_8px_#4CB75A]" />
+                  <span>آنلاین · پاسخ فوری</span>
+                </span>
+              </div>
+
+              {/* Assistant Identity */}
+              <div className="mt-4 flex items-center gap-3.5">
+                <div className="relative shrink-0">
                   <img
                     src="/images/labkhandyar-avatar-320.webp"
                     alt="لبخندیار، دستیار هوشمند آویدا"
-                    className="h-14 w-14 rounded-full border border-[#A8C8B4]/20 object-cover"
+                    className="h-14 w-14 rounded-full object-cover ring-1 ring-[#4CB75A]/45 shadow-[0_0_24px_rgba(76,183,90,0.28)]"
                   />
-                  <span className="absolute -bottom-0.5 -right-0.5 h-3 w-3 rounded-full border-2 border-[#09120E] bg-[#4CB75A]" />
+                  <span className="absolute -bottom-0.5 -right-0.5 h-3.5 w-3.5 rounded-full border-2 border-[#07100C] bg-[#4CB75A] shadow-[0_0_8px_rgba(76,183,90,0.8)]" />
                 </div>
                 <div>
-                  <h2 className="text-xl font-bold text-[#F2EFE9]">لبخندیار آویدا</h2>
-                  <p className="text-xs text-[#8D9B93]">پاسخگویی سریع درباره خدمات و تعرفه‌ها</p>
+                  <h2 className="text-xl font-bold tracking-tight text-[#F2EFE9]">
+                    لبخندیار آویدا
+                  </h2>
+                  <p className="mt-0.5 text-xs text-[#8D9B93]">
+                    دستیار هوشمند مشاوره، خدمات و تعرفه‌ها
+                  </p>
                 </div>
               </div>
 
-              {/* Topic Selector Pills */}
-              <div className="mt-6 flex flex-wrap gap-2">
-                {LABKHANDYAR_CHIPS.map((chip) => (
-                  <button
-                    key={chip.id}
-                    type="button"
-                    onClick={() => setActiveChip(chip)}
-                    className={`rounded-full px-3.5 py-1.5 text-xs font-medium transition ${
-                      activeChip.id === chip.id
-                        ? 'bg-[#F2EFE9] text-[#060807]'
-                        : 'border border-[#A8C8B4]/16 text-[#8D9B93] hover:border-[#F2EFE9]/40 hover:text-[#F2EFE9]'
-                    }`}
-                  >
-                    {chip.label}
-                  </button>
-                ))}
-              </div>
+              {/* Unified Live Conversation Preview Surface */}
+              <div className="mt-6 overflow-hidden rounded-2xl border border-[#4CB75A]/18 bg-[#050A08]/85 shadow-[0_18px_48px_rgba(0,0,0,0.45)]">
+                <div
+                  aria-hidden="true"
+                  className="h-px w-full bg-gradient-to-l from-transparent via-[#4CB75A]/55 to-transparent"
+                />
 
-              {/* Quiet Seaweed Reply Panel */}
-              <div className="mt-5 border-r-2 border-[#4CB75A]/60 bg-[#0D1A14]/70 py-4 pr-4 pl-3">
-                <div className="text-xs font-semibold text-[#F2EFE9]">{activeChip.label}</div>
-                <p className="mt-2 text-xs leading-relaxed text-[#8D9B93]">{activeChip.reply}</p>
+                {/* Simulated Live Exchange */}
+                <div className="space-y-3 p-4">
+                  {/* User Prompt Bubble */}
+                  <div className="flex justify-start">
+                    <div className="rounded-2xl rounded-tr-sm border border-[#4CB75A]/30 bg-[#10251A]/90 px-3.5 py-2 text-xs font-semibold text-[#F2EFE9]">
+                      {activeChip.label}
+                    </div>
+                  </div>
+
+                  {/* Assistant Reply Bubble */}
+                  <div className="flex justify-end">
+                    <div className="w-full rounded-2xl rounded-tl-sm border border-[#A8C8B4]/12 bg-[#0B1510]/95 p-3.5">
+                      <div className="flex items-center gap-1.5 text-[11px] font-medium text-[#86EFAC]/90">
+                        <Sparkles className="h-3 w-3 text-[#4CB75A]" />
+                        <span>پاسخ لبخندیار</span>
+                      </div>
+                      <p className="mt-1.5 text-xs leading-6 text-[#D6E0DA]">
+                        {activeChip.reply}
+                      </p>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Integrated Quick-Prompt Switcher */}
+                <div className="border-t border-[#A8C8B4]/10 bg-[#08120D]/80 px-3.5 py-3">
+                  <div className="mb-2 text-[11px] text-[#7D9186]">
+                    پرسش‌های پرتکرار را امتحان کنید:
+                  </div>
+                  <div className="flex flex-wrap gap-1.5">
+                    {LABKHANDYAR_CHIPS.map((chip) => {
+                      const isSelected = activeChip.id === chip.id;
+                      return (
+                        <button
+                          key={chip.id}
+                          type="button"
+                          onClick={() => setActiveChip(chip)}
+                          className={`rounded-full border px-3 py-1.5 text-[11px] font-medium transition ${
+                            isSelected
+                              ? 'border-[#4CB75A]/55 bg-[#122B1E] text-[#F2EFE9] shadow-[0_0_14px_rgba(76,183,90,0.22)]'
+                              : 'border-[#A8C8B4]/14 bg-[#060C09]/80 text-[#8D9B93] hover:border-[#4CB75A]/35 hover:text-[#F2EFE9]'
+                          }`}
+                        >
+                          {chip.label}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
               </div>
             </div>
 
-            <div className="mt-8 space-y-4">
+            {/* Primary Action & Direct Call Footer */}
+            <div className="mt-6 space-y-4">
               <button
                 type="button"
                 onClick={() => window.dispatchEvent(new CustomEvent('open-labkhandyar'))}
-                className="btn-bone flex w-full items-center justify-center gap-2 rounded-full px-6 py-3.5 text-xs font-bold"
+                className="btn-bone group flex w-full items-center justify-between rounded-full px-5 py-3.5 text-xs font-bold shadow-[0_10px_30px_rgba(76,183,90,0.12)]"
               >
-                <MessageCircle className="h-4 w-4" />
-                <span>شروع گفتگو و ثبت شماره مشاوره</span>
+                <span className="inline-flex items-center gap-2">
+                  <MessageCircle className="h-4 w-4" />
+                  <span>شروع گفتگو و ثبت شماره مشاوره</span>
+                </span>
+                <ArrowUpLeft className="h-4 w-4 transition-transform group-hover:-translate-x-0.5 group-hover:-translate-y-0.5" />
               </button>
 
-              <div className="flex items-center justify-between border-t border-[#A8C8B4]/12 pt-4 text-xs text-[#8D9B93]">
-                <a
-                  href={CLINIC_INFO.landlineHref}
-                  dir="ltr"
-                  className="inline-flex items-center gap-1.5 tabular-nums transition hover:text-[#F2EFE9]"
-                >
-                  <PhoneCall className="h-3.5 w-3.5 text-[#4CB75A]" />
-                  <span>{CLINIC_INFO.landlineDisplay}</span>
-                </a>
-                <a
-                  href={CLINIC_INFO.mobileHref}
-                  dir="ltr"
-                  className="inline-flex items-center gap-1.5 tabular-nums transition hover:text-[#F2EFE9]"
-                >
-                  <span>{CLINIC_INFO.mobileDisplay}</span>
-                </a>
+              <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#4CB75A]/14 pt-4 text-xs text-[#8D9B93]">
+                <span className="text-[11px] text-[#7D9186]">تماس مستقیم پذیرش</span>
+                <div className="flex items-center gap-4">
+                  <a
+                    href={CLINIC_INFO.landlineHref}
+                    dir="ltr"
+                    className="inline-flex items-center gap-1.5 tabular-nums transition hover:text-[#F2EFE9]"
+                  >
+                    <PhoneCall className="h-3.5 w-3.5 text-[#4CB75A]" />
+                    <span>{CLINIC_INFO.landlineDisplay}</span>
+                  </a>
+                  <span aria-hidden="true" className="h-3 w-px bg-[#A8C8B4]/16" />
+                  <a
+                    href={CLINIC_INFO.mobileHref}
+                    dir="ltr"
+                    className="inline-flex items-center gap-1.5 tabular-nums transition hover:text-[#F2EFE9]"
+                  >
+                    <span>{CLINIC_INFO.mobileDisplay}</span>
+                  </a>
+                </div>
               </div>
             </div>
           </div>

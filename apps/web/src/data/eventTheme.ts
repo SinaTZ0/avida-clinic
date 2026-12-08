@@ -17,11 +17,13 @@ export interface EventThemeTokens {
   ribbonAccentTextClass: string;
   ribbonDotClass: string;
   ribbonCtaClass: string;
-  // Hero inline event strip styling
-  heroStripClass: string;
+  // Hero docked bottom-third event panel styling
+  heroDockBgClass: string;
+  heroDockBorderClass: string;
+  heroDockTopBeamClass: string;
+  heroDockChipClass: string;
   heroPulseGlowClass: string;
   heroRippleRingClass: string;
-  heroGlowEdgeClass: string;
   heroBadgeClass: string;
   heroHighlightClass: string;
   heroLinkClass: string;
@@ -112,14 +114,17 @@ export function resolveActiveEventTheme(state: CampaignState): EventThemeTokens 
         ribbonDotClass: 'bg-[#EF4444] shadow-[0_0_10px_#EF4444]',
         ribbonCtaClass:
           'border border-[#FB7185]/45 bg-[#C81E32] text-white shadow-[0_0_20px_rgba(200,30,50,0.45)] hover:bg-[#DC2626] hover:border-[#FDA4AF]/70',
-        heroStripClass:
-          'border border-[#E11D48]/32 bg-[linear-gradient(105deg,rgba(24,5,10,0.92)_0%,rgba(46,9,18,0.84)_52%,rgba(12,5,8,0.92)_100%)] shadow-[0_12px_36px_rgba(0,0,0,0.45),0_0_28px_rgba(200,30,50,0.16)] hover:border-[#FB7185]/55 hover:shadow-[0_14px_40px_rgba(0,0,0,0.5),0_0_36px_rgba(225,29,72,0.26)]',
+        heroDockBgClass:
+          'bg-[radial-gradient(85%_120%_at_85%_10%,rgba(200,30,50,0.3)_0%,rgba(42,8,16,0.92)_46%,rgba(10,4,6,0.98)_100%)]',
+        heroDockBorderClass: 'border-t border-[#E11D48]/35',
+        heroDockTopBeamClass:
+          'bg-gradient-to-r from-transparent via-[#FB7185] to-transparent shadow-[0_0_18px_rgba(225,29,72,0.85)]',
+        heroDockChipClass:
+          'border border-[#FB7185]/28 bg-[#2A0811]/85 text-[#FDE8EC]',
         heroPulseGlowClass:
-          'bg-[radial-gradient(70%_115%_at_50%_50%,rgba(225,29,72,0.58)_0%,rgba(200,30,50,0.24)_52%,transparent_78%)]',
+          'bg-[radial-gradient(65%_100%_at_75%_50%,rgba(225,29,72,0.48)_0%,rgba(200,30,50,0.18)_52%,transparent_76%)]',
         heroRippleRingClass:
-          'border border-[#FB7185]/65 shadow-[0_0_22px_rgba(225,29,72,0.45)]',
-        heroGlowEdgeClass:
-          'bg-gradient-to-b from-[#FB7185] via-[#E11D48] to-[#881337] shadow-[0_0_12px_rgba(225,29,72,0.8)]',
+          'border border-[#FB7185]/45 shadow-[0_0_24px_rgba(225,29,72,0.32)]',
         heroBadgeClass:
           'border border-[#FB7185]/35 bg-[#C81E32]/25 text-[#FDA4AF]',
         heroHighlightClass: 'text-[#FDA4AF]',
@@ -142,14 +147,17 @@ export function resolveActiveEventTheme(state: CampaignState): EventThemeTokens 
         ribbonDotClass: 'bg-[#F43F5E] shadow-[0_0_10px_#F43F5E]',
         ribbonCtaClass:
           'border border-[#FDA4AF]/40 bg-[#BE123C] text-white shadow-[0_0_18px_rgba(190,18,60,0.4)] hover:bg-[#E11D48]',
-        heroStripClass:
-          'border border-[#F43F5E]/30 bg-[linear-gradient(105deg,rgba(26,6,13,0.9)_0%,rgba(14,32,22,0.88)_100%)] shadow-[0_12px_36px_rgba(0,0,0,0.45),0_0_26px_rgba(244,63,94,0.14)] hover:border-[#FDA4AF]/50',
+        heroDockBgClass:
+          'bg-[radial-gradient(85%_120%_at_85%_10%,rgba(244,63,94,0.26)_0%,rgba(24,10,16,0.92)_48%,rgba(8,18,12,0.96)_100%)]',
+        heroDockBorderClass: 'border-t border-[#F43F5E]/35',
+        heroDockTopBeamClass:
+          'bg-gradient-to-r from-transparent via-[#FDA4AF] to-transparent shadow-[0_0_16px_rgba(244,63,94,0.75)]',
+        heroDockChipClass:
+          'border border-[#FDA4AF]/25 bg-[#260B14]/80 text-[#FDE8EC]',
         heroPulseGlowClass:
-          'bg-[radial-gradient(70%_115%_at_50%_50%,rgba(244,63,94,0.52)_0%,rgba(76,183,90,0.2)_55%,transparent_78%)]',
+          'bg-[radial-gradient(65%_100%_at_75%_50%,rgba(244,63,94,0.44)_0%,rgba(76,183,90,0.16)_55%,transparent_76%)]',
         heroRippleRingClass:
-          'border border-[#FDA4AF]/60 shadow-[0_0_20px_rgba(244,63,94,0.4)]',
-        heroGlowEdgeClass:
-          'bg-gradient-to-b from-[#FDA4AF] via-[#E11D48] to-[#4CB75A]',
+          'border border-[#FDA4AF]/45 shadow-[0_0_20px_rgba(244,63,94,0.32)]',
         heroBadgeClass: 'border border-[#FDA4AF]/35 bg-[#BE123C]/25 text-[#FDA4AF]',
         heroHighlightClass: 'text-[#FDA4AF]',
         heroLinkClass: 'text-[#FDE8EC] group-hover:text-[#FDA4AF]',
@@ -171,13 +179,17 @@ export function resolveActiveEventTheme(state: CampaignState): EventThemeTokens 
         ribbonDotClass: 'bg-[#E8D5A7] shadow-[0_0_10px_#E8D5A7]',
         ribbonCtaClass:
           'border border-[#E8D5A7]/45 bg-[#154229] text-[#F6F2E7] shadow-[0_0_18px_rgba(232,213,167,0.22)] hover:bg-[#1C5736]',
-        heroStripClass:
-          'border border-[#E8D5A7]/28 bg-[linear-gradient(105deg,rgba(10,30,19,0.9)_0%,rgba(30,28,16,0.84)_100%)] shadow-[0_12px_36px_rgba(0,0,0,0.45),0_0_24px_rgba(232,213,167,0.12)] hover:border-[#E8D5A7]/50',
+        heroDockBgClass:
+          'bg-[radial-gradient(85%_120%_at_85%_10%,rgba(232,213,167,0.22)_0%,rgba(13,34,22,0.92)_48%,rgba(7,16,11,0.98)_100%)]',
+        heroDockBorderClass: 'border-t border-[#E8D5A7]/30',
+        heroDockTopBeamClass:
+          'bg-gradient-to-r from-transparent via-[#E8D5A7] to-transparent shadow-[0_0_16px_rgba(232,213,167,0.65)]',
+        heroDockChipClass:
+          'border border-[#E8D5A7]/26 bg-[#13291C]/85 text-[#F6F2E7]',
         heroPulseGlowClass:
-          'bg-[radial-gradient(70%_115%_at_50%_50%,rgba(232,213,167,0.42)_0%,rgba(76,183,90,0.24)_54%,transparent_78%)]',
+          'bg-[radial-gradient(65%_100%_at_75%_50%,rgba(232,213,167,0.34)_0%,rgba(76,183,90,0.2)_54%,transparent_76%)]',
         heroRippleRingClass:
-          'border border-[#E8D5A7]/55 shadow-[0_0_20px_rgba(232,213,167,0.32)]',
-        heroGlowEdgeClass: 'bg-gradient-to-b from-[#E8D5A7] via-[#4CB75A] to-[#154229]',
+          'border border-[#E8D5A7]/42 shadow-[0_0_20px_rgba(232,213,167,0.28)]',
         heroBadgeClass: 'border border-[#E8D5A7]/35 bg-[#E8D5A7]/12 text-[#E8D5A7]',
         heroHighlightClass: 'text-[#E8D5A7]',
         heroLinkClass: 'text-[#F6F2E7] group-hover:text-[#E8D5A7]',
@@ -198,13 +210,17 @@ export function resolveActiveEventTheme(state: CampaignState): EventThemeTokens 
         ribbonDotClass: 'bg-[#F472B6] shadow-[0_0_10px_#F472B6]',
         ribbonCtaClass:
           'border border-[#F9A8D4]/40 bg-[#9D174D] text-white hover:bg-[#BE185D]',
-        heroStripClass:
-          'border border-[#F472B6]/28 bg-[linear-gradient(105deg,rgba(28,10,20,0.92)_0%,rgba(14,7,12,0.92)_100%)] shadow-[0_12px_36px_rgba(0,0,0,0.45)] hover:border-[#F9A8D4]/50',
+        heroDockBgClass:
+          'bg-[radial-gradient(85%_120%_at_85%_10%,rgba(244,114,182,0.24)_0%,rgba(30,10,20,0.92)_48%,rgba(12,6,10,0.98)_100%)]',
+        heroDockBorderClass: 'border-t border-[#F472B6]/30',
+        heroDockTopBeamClass:
+          'bg-gradient-to-r from-transparent via-[#F9A8D4] to-transparent shadow-[0_0_16px_rgba(244,114,182,0.65)]',
+        heroDockChipClass:
+          'border border-[#F9A8D4]/25 bg-[#290E1C]/85 text-[#FDF2F8]',
         heroPulseGlowClass:
-          'bg-[radial-gradient(70%_115%_at_50%_50%,rgba(244,114,182,0.5)_0%,rgba(157,23,77,0.24)_54%,transparent_78%)]',
+          'bg-[radial-gradient(65%_100%_at_75%_50%,rgba(244,114,182,0.4)_0%,rgba(157,23,77,0.2)_54%,transparent_76%)]',
         heroRippleRingClass:
-          'border border-[#F9A8D4]/55 shadow-[0_0_20px_rgba(244,114,182,0.38)]',
-        heroGlowEdgeClass: 'bg-gradient-to-b from-[#F9A8D4] via-[#DB2777] to-[#831843]',
+          'border border-[#F9A8D4]/42 shadow-[0_0_20px_rgba(244,114,182,0.32)]',
         heroBadgeClass: 'border border-[#F9A8D4]/30 bg-[#9D174D]/25 text-[#F9A8D4]',
         heroHighlightClass: 'text-[#F9A8D4]',
         heroLinkClass: 'text-[#FDF2F8] group-hover:text-[#F9A8D4]',
@@ -226,13 +242,17 @@ export function resolveActiveEventTheme(state: CampaignState): EventThemeTokens 
         ribbonDotClass: 'bg-[#4CB75A] shadow-[0_0_10px_#4CB75A]',
         ribbonCtaClass:
           'border border-[#86EFAC]/35 bg-[#15472B] text-[#ECFDF3] shadow-[0_0_18px_rgba(76,183,90,0.28)] hover:bg-[#1B5C38]',
-        heroStripClass:
-          'border border-[#4CB75A]/30 bg-[linear-gradient(105deg,rgba(10,32,20,0.9)_0%,rgba(6,18,11,0.92)_100%)] shadow-[0_12px_36px_rgba(0,0,0,0.45),0_0_24px_rgba(76,183,90,0.14)] hover:border-[#86EFAC]/50',
+        heroDockBgClass:
+          'bg-[radial-gradient(85%_120%_at_85%_10%,rgba(76,183,90,0.25)_0%,rgba(10,30,19,0.92)_48%,rgba(6,14,10,0.98)_100%)]',
+        heroDockBorderClass: 'border-t border-[#4CB75A]/30',
+        heroDockTopBeamClass:
+          'bg-gradient-to-r from-transparent via-[#86EFAC] to-transparent shadow-[0_0_16px_rgba(76,183,90,0.7)]',
+        heroDockChipClass:
+          'border border-[#86EFAC]/25 bg-[#0D2818]/85 text-[#ECFDF3]',
         heroPulseGlowClass:
-          'bg-[radial-gradient(70%_115%_at_50%_50%,rgba(76,183,90,0.5)_0%,rgba(24,118,64,0.22)_54%,transparent_78%)]',
+          'bg-[radial-gradient(65%_100%_at_75%_50%,rgba(76,183,90,0.42)_0%,rgba(24,118,64,0.18)_54%,transparent_76%)]',
         heroRippleRingClass:
-          'border border-[#86EFAC]/55 shadow-[0_0_20px_rgba(76,183,90,0.4)]',
-        heroGlowEdgeClass: 'bg-gradient-to-b from-[#86EFAC] via-[#4CB75A] to-[#14532D]',
+          'border border-[#86EFAC]/42 shadow-[0_0_20px_rgba(76,183,90,0.32)]',
         heroBadgeClass: 'border border-[#86EFAC]/30 bg-[#14532D]/40 text-[#86EFAC]',
         heroHighlightClass: 'text-[#86EFAC]',
         heroLinkClass: 'text-[#ECFDF3] group-hover:text-[#86EFAC]',
